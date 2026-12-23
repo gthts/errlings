@@ -34,7 +34,7 @@ namespace Errlings.Play
         public float Height { get; }
         public float Width { get; }
 
-        public FloatingPanel(Transform parent, int layer, string title, string body, List<MenuEntry> entries = null)
+        public FloatingPanel(Transform parent, int layer, string title, string body, List<MenuEntry> entries = null, float alpha = 1f)
         {
             _entries = entries ?? new List<MenuEntry>();
             Root = new GameObject("tafel " + title);
@@ -88,7 +88,7 @@ namespace Errlings.Play
                 mark.gameObject.SetActive(false);
             }
             foreach (var icon in icons) icon.localPosition = new Vector3(-Width * 0.4f, icon.localPosition.y, 0);
-            Sprites.Card(Root.transform, Width, Height, 0.9f, true, 100);
+            Sprites.Card(Root.transform, Width, Height, 0.9f, true, 100, alpha);
             SetLayer(Root, layer);
         }
 

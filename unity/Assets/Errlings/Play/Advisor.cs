@@ -10,7 +10,7 @@ namespace Errlings.Play
         private readonly List<(Func<Simulation, bool> when, string text)> _tips = new List<(Func<Simulation, bool>, string)>
         {
             (s => s.Time > 12, "Hand-Werkzeug: Errling halten und auf Baum, Fels oder Wasser setzen."),
-            (s => s.Time > 55, "Mit dem Bauplan (Stick) Felder und ein Sägewerk anlegen."),
+            (s => s.Time > 55, "Mit dem Bauplan (Taste 1/2) Felder und ein Sägewerk anlegen."),
             (s => s.Buildings.Exists(b => b.Faction == 0 && !b.IsComplete && !b.HasAllMaterials),
                 "Baustellen brauchen Material: einen Errling aufs Rathaus setzen, er wird Bote."),
             (s => s.Errlings.Exists(e => e.Faction == 0 && e.Activity != null && e.Activity.IsDistraction),

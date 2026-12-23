@@ -37,12 +37,13 @@ namespace Errlings.View
         private static readonly System.Collections.Generic.Dictionary<(IconKind, bool, int), Material> Materials =
             new System.Collections.Generic.Dictionary<(IconKind, bool, int), Material>();
 
-        public static Material IconMaterial(IconKind kind, bool onTop, int order = 0)
+        public static Material IconMaterial(IconKind kind, bool onTop, int order = 0, float alpha = 1f)
         {
-            var key = (kind, onTop, order);
+            var key = (kind, onTop, order * 1000 + Mathf.RoundToInt(alpha * 100));
             if (Materials.TryGetValue(key, out var m)) return m;
             m = new Material(Shader.Find("Errlings/Flat")) { mainTexture = Icons.Get(kind), renderQueue = 3000 + order };
             m.SetFloat("_ZTest", onTop ? 8 : 4);
+            m.SetColor("_Tint", new Color(1, 1, 1, alpha));
             return Materials[key] = m;
         }
 
@@ -78,9 +79,10 @@ namespace Errlings.View
         /// Kärtchen beliebiger Größe. Der gezeichnete Rand bleibt überall gleich dick, weil nur die Mitte
         /// gestreckt wird (Neun-Teile-Netz).
         /// </summary>
-        public static GameObject Card(Transform parent, float width, float height, float border, bool onTop, int order)
+        public static GameObject Card(Transform parent, float width, float height, float border, bool onTop, int order, float alpha = 1f)
         {
             var go = Icon(IconKind.Card, parent, 1f, onTop, order);
+            go.GetComponent<MeshRenderer>().sharedMaterial = IconMaterial(IconKind.Card, onTop, order, alpha);
             Resize(go.transform, width, height, border);
             return go;
         }
@@ -117,15 +119,18 @@ namespace Errlings.View
             card.localScale = Vector3.one;
         }
 
-        /// <summary>Helles Kärtchen hinter einem Text; nach jeder Textänderung erneut aufrufen.</summary>
+        /// <summary>Deckkraft der Schilder, die an Gebäuden und Errlingen hängen.</summary>
+        public const float PlaceAlpha = 0.55f;
+
+        /// <summary>Durchscheinendes Kärtchen hinter einem Text; nach jeder Textänderung erneut aufrufen.</summary>
         public static void Backing(TextMesh text)
         {
             var card = text.transform.childCount > 0
-                ? text.transform.GetChild(0) : Card(text.transform, 1, 1, 0.1f, false, 10).transform;
+                ? text.transform.GetChild(0) : Card(text.transform, 1, 1, 0.07f, false, 10, PlaceAlpha).transform;
             var bounds = text.GetComponent<MeshRenderer>().localBounds;
             card.gameObject.SetActive(text.text.Length > 0);
             card.localPosition = bounds.center + new Vector3(0, 0, 0.02f);
-            Resize(card, bounds.size.x + 0.22f, bounds.size.y * 1.12f, 0.1f);
+            Resize(card, bounds.size.x + 0.14f, bounds.size.y * 1.08f, 0.07f);
         }
 
         /// <summary>Text mit der Zeilenhöhe <paramref name="height"/> in Welteinheiten.</summary>
@@ -183,8 +188,8 @@ namespace Errlings.View
             {
                 b.transform.rotation = rotation;
                 if (b.TextHeight <= 0) continue;
-                float grow = Vector3.Distance(eye, b.transform.position) * 0.028f / b.TextHeight;
-                b.transform.localScale = b._scale * Mathf.Clamp(grow, 1f, 2.6f);
+                float grow = Vector3.Distance(eye, b.transform.position) * 0.019f / b.TextHeight;
+                b.transform.localScale = b._scale * Mathf.Clamp(grow, 1f, 2f);
             }
         }
     }

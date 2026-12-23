@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Errlings.Platform
 {
     [System.Flags]
-    public enum Buttons { None = 0, ZoomIn = 1, ZoomOut = 2, Cancel = 4, Overview = 8, NextIdle = 16, Menu = 32 }
+    public enum Buttons { None = 0, ToolPrevious = 1, ToolNext = 2, Cancel = 4, Overview = 8, NextIdle = 16, Menu = 32, StickPress = 64 }
 
     /// <summary>Momentaufnahme eines Eingabegeräts in Weltkoordinaten.</summary>
     public struct WandState
@@ -12,6 +12,8 @@ namespace Errlings.Platform
         public Ray Aim;
         public float Trigger;
         public Vector2 Stick;
+        /// <summary>Nur Maus: Mausrad zoomt direkt.</summary>
+        public float Wheel;
         public Buttons Held;
     }
 
@@ -52,14 +54,15 @@ namespace Errlings.Platform
         {
             var s = new WandState { Connected = true, Aim = _camera.ScreenPointToRay(Input.mousePosition) };
             s.Trigger = Input.GetMouseButton(0) ? 1f : 0f;
-            float scroll = Input.mouseScrollDelta.y;
-            if (Input.GetKey(KeyCode.Alpha1) || scroll > 0.1f) s.Held |= Buttons.ZoomIn;
-            if (Input.GetKey(KeyCode.Alpha2) || scroll < -0.1f) s.Held |= Buttons.ZoomOut;
+            s.Wheel = Input.mouseScrollDelta.y;
+            if (Input.GetKey(KeyCode.Alpha1) || Input.GetKey(KeyCode.Q)) s.Held |= Buttons.ToolPrevious;
+            if (Input.GetKey(KeyCode.Alpha2) || Input.GetKey(KeyCode.E)) s.Held |= Buttons.ToolNext;
+            if (Input.GetKey(KeyCode.F) || Input.GetMouseButton(2)) s.Held |= Buttons.StickPress;
             if (Input.GetMouseButton(1) || Input.GetKey(KeyCode.Space)) s.Held |= Buttons.Cancel;
             if (Input.GetKey(KeyCode.B)) s.Held |= Buttons.Overview;
             if (Input.GetKey(KeyCode.X) || Input.GetKey(KeyCode.Tab)) s.Held |= Buttons.NextIdle;
             if (Input.GetKey(KeyCode.Escape)) s.Held |= Buttons.Menu;
-            s.Stick = new Vector2((Input.GetKey(KeyCode.E) ? 1 : 0) - (Input.GetKey(KeyCode.Q) ? 1 : 0),
+            s.Stick = new Vector2((Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0),
                 (Input.GetKey(KeyCode.W) ? 1 : 0) - (Input.GetKey(KeyCode.S) ? 1 : 0));
             return s;
         }

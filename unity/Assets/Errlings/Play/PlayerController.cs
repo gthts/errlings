@@ -39,6 +39,10 @@ namespace Errlings.Play
         public IPlayerInput Input;
         /// <summary>Kopf des Spielers in Weltkoordinaten; danach richten sich alle Schilder.</summary>
         public Vector3 Eye;
+        /// <summary>Blickrichtung des Kopfes; danach richtet sich die Modusanzeige.</summary>
+        public Quaternion Look = Quaternion.identity;
+        /// <summary>Stick dreht und zoomt statt zu verschieben (umschalten durch Stick-Druck).</summary>
+        public bool Turning { get; private set; }
         /// <summary>Zeigt die Lupe gerade auf einen eigenen Errling?</summary>
         public bool Inspecting { get; private set; }
         /// <summary>Offene Tafeln (für Tests).</summary>
@@ -54,12 +58,11 @@ namespace Errlings.Play
         private readonly Transform _root;
         private readonly GameObject _cursor, _ring;
         private readonly MeshRenderer _cursorIcon;
-        private readonly Note _hint, _hud, _toast;
+        private readonly Note _hint, _hud, _toast, _mode;
 
         private bool _pressed;
         private Buttons _previous;
-        private int _stickSide;
-        private int _held;                  // Errling in der Hand (Id)
+                private int _held;                  // Errling in der Hand (Id)
         private Vec2 _heldFrom;
         private Vector3? _grab;             // gegriffener Geländepunkt beim Kartenziehen
         private ToolCarousel _carousel;
@@ -86,9 +89,10 @@ namespace Errlings.Play
             _ring.transform.localRotation = Quaternion.Euler(90, 0, 0);
             _ring.GetComponent<MeshRenderer>().material.color = player == 0 ? Color.white : Style.Gold;
 
-            _hint = new Note(_root, "hinweis");
+            _hint = new Note(_root, "hinweis", Sprites.PlaceAlpha);
             _hud = new Note(_root, "anzeige");
             _toast = new Note(_root, "meldung");
+            _mode = new Note(_root, "stickmodus");
             FloatingPanel.SetLayer(_root.gameObject, layer);
         }
 
@@ -104,6 +108,7 @@ namespace Errlings.Play
             CancelAll();
             _held = 0;
             Tool = Tool.Hand;
+            Turning = false;
             View.Center = new Vector3(home.X, 0, home.Y);
             View.Span = 16f;
             View.Yaw = 0;
@@ -150,7 +155,7 @@ namespace Errlings.Play
             var pushed = state.Held & ~_previous;
             _previous = state.Held;
 
-            Navigate(state, pushed, dt);
+            if (_gamePanel == null) Navigate(state, pushed, dt);
             var panel = GamePanel();
             bool onGround = Pointing.Ground(state.Aim, _host.World.Terrain, out var ground);
             Vector3 cursor = onGround ? ground : state.Aim.GetPoint(View.Span * 0.6f);
@@ -170,7 +175,7 @@ namespace Errlings.Play
                 if ((pushed & Buttons.NextIdle) != 0) JumpToIdle();
                 if ((pushed & Buttons.Cancel) != 0) CancelAll();
 
-                bool busy = StickTools(state, down, dt);
+                bool busy = PickTool(pushed, down, dt);
                 var lesson = Lesson();
                 if (!busy && _menu == null && _held == 0 && !_grab.HasValue && lesson != null && lesson.Point(state.Aim, out var on))
                 {
@@ -276,11 +281,28 @@ namespace Errlings.Play
 
         private void Navigate(WandState state, Buttons pushed, float dt)
         {
-            float zoom = ((state.Held & Buttons.ZoomOut) != 0 ? 1 : 0) - ((state.Held & Buttons.ZoomIn) != 0 ? 1 : 0);
-            View.Span *= Mathf.Exp(zoom * 1.5f * dt);
-            // Stick nach oben/unten dreht die Karte.
-            if (_carousel == null && Mathf.Abs(state.Stick.y) > 0.6f && Mathf.Abs(state.Stick.x) < 0.4f)
-                View.Yaw += state.Stick.y * 70f * dt;
+            if ((pushed & Buttons.StickPress) != 0)
+            {
+                Turning = !Turning;
+                _host.Sound.For(Player, Sound.Tick);
+            }
+            var stick = state.Stick;
+            if (Turning)
+            {
+                // Nur die stärkere Richtung zählt, damit beim Drehen nicht nebenbei gezoomt wird.
+                if (Mathf.Abs(stick.x) > Mathf.Abs(stick.y)) View.Yaw += stick.x * 80f * dt;
+                else View.Span *= Mathf.Exp(-stick.y * 1.5f * dt);
+            }
+            else if (stick != Vector2.zero)
+            {
+                // Verschoben wird aus Sicht des Spielers, egal an welcher Brettseite er steht.
+                var ahead = View.Center - Eye;
+                ahead.y = 0;
+                ahead = ahead.sqrMagnitude > 0.01f ? ahead.normalized : Vector3.forward;
+                var right = Vector3.Cross(Vector3.up, ahead);
+                View.Center += (right * stick.x + ahead * stick.y) * (View.Span * 0.6f * dt);
+            }
+            View.Span *= Mathf.Exp(-state.Wheel * 0.12f);
             View.Clamp(_host.Sim.Map.Width, _host.Sim.Map.Height);
         }
 
@@ -297,20 +319,24 @@ namespace Errlings.Play
 
         // ---- Werkzeugwahl ---------------------------------------------------------
 
-        private bool StickTools(WandState state, bool down, float dt)
+        private const float SettleSeconds = 2f;
+
+        /// <summary>
+        /// Tasten 1 und 2 blättern durch die Werkzeuge. Nach zwei Sekunden Ruhe (oder mit dem Trigger) gilt
+        /// das Werkzeug in der Mitte.
+        /// </summary>
+        private bool PickTool(Buttons pushed, bool down, float dt)
         {
-            int side = state.Stick.x > 0.6f ? 1 : state.Stick.x < -0.6f ? -1 : Mathf.Abs(state.Stick.x) < 0.3f ? 0 : _stickSide;
-            bool flick = side != 0 && side != _stickSide;
-            _stickSide = side;
-            if (flick && _held == 0)
+            int step = ((pushed & Buttons.ToolNext) != 0 ? 1 : 0) - ((pushed & Buttons.ToolPrevious) != 0 ? 1 : 0);
+            if (step != 0 && _held == 0)
             {
                 if (_carousel == null)
                 {
                     CancelAll();
                     _carousel = new ToolCarousel(_root, Layer, Tool);
                 }
-                _carousel.Move(side);
-                _carouselTime = 4f;
+                _carousel.Move(step);
+                _carouselTime = SettleSeconds;
                 _host.Sound.For(Player, Sound.Tick);
             }
             if (_carousel == null) return false;
@@ -322,16 +348,13 @@ namespace Errlings.Play
             t.position = View.Center + Vector3.up * (View.Span * 0.2f);
             t.rotation = Gaze;
             _carouselTime -= dt;
-            if (down)
+            if (down || _carouselTime <= 0)
             {
                 Tool = _carousel.Selected;
                 _host.Sound.For(Player, Sound.Chime);
-            }
-            if (down || _carouselTime <= 0)
-            {
                 _carousel.Destroy();
                 _carousel = null;
-                if (down && Tool == Tool.Build) OpenBuildMenu();
+                if (Tool == Tool.Build) OpenBuildMenu();
             }
             return true;
         }
@@ -608,10 +631,10 @@ namespace Errlings.Play
             if (_card == null || _cardText != title + body)
             {
                 CloseCard();
-                _card = new FloatingPanel(_root, Layer, title, body);
+                _card = new FloatingPanel(_root, Layer, title, body, null, 0.65f);
                 _cardText = title + body;
             }
-            Hover(_card, above, 0.85f);
+            Hover(_card, above, 0.7f);
             _cardTime = 0.25f;
         }
 
@@ -674,10 +697,31 @@ namespace Errlings.Play
                 t.rotation = Gaze;
             }
 
+            PlaceMode();
+
             if ((_toastTime -= dt) <= 0) _toast.Write("");
             _toast.Visible = !covered;
             var far = _lesson != null ? View.Center - near * View.Span * 0.25f : View.Center + near * View.Span * 0.3f;
             _toast.Place(far + Vector3.up * View.Span * 0.13f, text, Gaze);
+        }
+
+        /// <summary>
+        /// Die Modusanzeige folgt dem Blick nach oben rechts. Sichtbar ist nur, was über dem Brett liegt,
+        /// darum wird sie auf die Fläche begrenzt.
+        /// </summary>
+        private void PlaceMode()
+        {
+            var ray = new Ray(Eye, Look * new Vector3(0.26f, 0.17f, 1f).normalized);
+            var plane = new Plane(Vector3.up, new Vector3(0, View.Center.y + View.Span * 0.1f, 0));
+            var at = plane.Raycast(ray, out float d) ? ray.GetPoint(d) : View.Center;
+            var turn = Quaternion.Euler(0, View.Yaw, 0);
+            var local = Quaternion.Inverse(turn) * (at - View.Center);
+            float limit = View.Span * 0.43f;
+            local.x = Mathf.Clamp(local.x, -limit, limit);
+            local.z = Mathf.Clamp(local.z, -limit, limit);
+            at = View.Center + turn * local;
+            _mode.Write(_host.GamePanel(Player) != null ? "" : Turning ? "Stick: Drehen + Zoom" : "Stick: Verschieben");
+            _mode.Place(at, Vector3.Distance(Eye, at) * 0.022f, Gaze);
         }
 
         private string Status()

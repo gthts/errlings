@@ -38,8 +38,8 @@ namespace Errlings.View
             var label = new GameObject("schild");
             label.transform.SetParent(Root.transform, false);
             label.AddComponent<Billboard>();
-            _label = Sprites.Label("", label.transform, 0.38f, Style.Ink);
-            label.GetComponent<Billboard>().TextHeight = 0.38f;
+            _label = Sprites.Label("", label.transform, 0.24f, Style.Ink);
+            label.GetComponent<Billboard>().TextHeight = 0.24f;
             _cloud = Sprites.Icon(IconKind.Cloud, Root.transform, 0.9f);
             _cloud.AddComponent<Billboard>();
             _inputs = Holder("vorrat", -b.Type.Size * 0.5f - 0.1f);
@@ -132,11 +132,12 @@ namespace Errlings.View
             if (!done)
             {
                 float minutes = b.EstimatedSecondsLeft / 60f;
-                text = $"{b.Type.Name}  {Mathf.FloorToInt(b.Progress * 100)} %\nnoch {Mathf.Max(0.1f, minutes):0.0} min";
+                text = $"{Mathf.FloorToInt(b.Progress * 100)} % · {Mathf.Max(0.1f, minutes):0.0} min";
                 if (!b.HasAllMaterials)
                 {
                     text += "\n";
-                    foreach (var (good, n) in b.Type.Cost.Items()) text += $"{Goods.Name(good)} {b.Materials[good]}/{n}  ";
+                    foreach (var (good, n) in b.Type.Cost.Items()) text += $"{Goods.Name(good)} {b.Materials[good]}/{n} ";
+                    text = text.TrimEnd();
                 }
             }
             else if (b.StuckSeconds >= Balance.StuckCloudSeconds) text = b.Problem;
@@ -218,8 +219,8 @@ namespace Errlings.View
                     tag.transform.SetParent(holder, false);
                     tag.transform.localPosition = new Vector3(0, 0.45f + Mathf.Min(n, 8) * 0.11f + row * 0.42f, -0.4f + row * 0.45f);
                     tag.AddComponent<Billboard>();
-                    Sprites.Backing(Sprites.Label($"{n} {Goods.Name(good)}", tag.transform, 0.28f, Style.Ink));
-                    tag.GetComponent<Billboard>().TextHeight = 0.28f;
+                    Sprites.Backing(Sprites.Label($"{n} {Goods.Name(good)}", tag.transform, 0.22f, Style.Ink));
+                    tag.GetComponent<Billboard>().TextHeight = 0.22f;
                 }
                 row++;
             }

@@ -1,5 +1,11 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 6
+
+Rückmeldung: Tutorial klappt; Bauschild zu groß; Steuerung umstellen. Umgesetzt: Stick verschiebt, Stick-Druck
+schaltet auf Drehen/Zoomen (Anzeige oben rechts), 1/2 blättern Werkzeuge, Ortsschilder kleiner und
+durchscheinend. **Zu prüfen an der Wand:** ob der Stick-Druck als `WandButton.Three` ankommt.
+
 ## Prototyp 5
 
 Rückmeldung: Kacheln wirkten wie Minecraft, Figuren und Häuser zu eckig. Umgesetzt: gemalter Boden mit

@@ -15,7 +15,7 @@
 
 ## Eingabe (`IPlayerInput.Read() : WandState`)
 
-`Connected, Aim (Ray in Welt), Trigger 0..1, Stick, Held (Buttons-Flags)`. Umsetzungen: Wand (`TiltFiveRig`),
+`Connected, Aim (Ray in Welt), Trigger 0..1, Stick, Wheel (nur Maus), Held (Buttons-Flags, darunter ToolPrevious, ToolNext, StickPress)`. Umsetzungen: Wand (`TiltFiveRig`),
 `MouseInput`, `SelfTest.ScriptedInput`.
 
 ## Spielablauf → Spieler (`IPlayHost`)

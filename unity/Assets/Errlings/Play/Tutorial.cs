@@ -46,16 +46,22 @@ namespace Errlings.Play
         private void Script()
         {
             Add("Willkommen!", "Die kleinen Wesen mit den grünen Haaren\nsind eure Errlinge. Ich zeige euch,\nwie man sie versorgt.\nZielt auf „Weiter“ und drückt den Trigger.");
+            Add("Umsehen", "Bewegt den Stick:\ndie Karte verschiebt sich.",
+                () => Any(p => (p.View.Center - _centers[p.Player]).magnitude > 3f));
             Add("Karte ziehen", "Zeigt mit der Hand auf eine freie Stelle,\nhaltet den Trigger und zieht.",
                 () => Any(p => (p.View.Center - _centers[p.Player]).magnitude > 3f));
-            Add("Näher und weiter", "Taste 1 holt euch heran,\nTaste 2 in die Höhe. Probiert es!",
+            Add("Stick umschalten", "Drückt auf den Stick. Oben rechts steht\ndann „Drehen + Zoom“.",
+                () => Any(p => p.Turning));
+            Add("Näher und weiter", "Stick nach oben holt euch heran,\nnach unten hebt euch in die Höhe.",
                 () => Any(p => Mathf.Abs(Mathf.Log(p.View.Span / _spans[p.Player])) > 0.25f));
-            Add("Drehen", "Stick nach oben oder unten\ndreht die Karte.",
+            Add("Drehen", "Stick nach links oder rechts\ndreht die Karte.",
                 () => Any(p => Mathf.Abs(Mathf.DeltaAngle(p.View.Yaw, _yaws[p.Player])) > 30f));
+            Add("Zurück zum Verschieben", "Drückt noch einmal auf den Stick.",
+                () => Any(p => !p.Turning));
             Add("Holz", "Greift einen Errling (Trigger halten)\nund setzt ihn auf einen Baum.\nX springt zu einem, der nichts tut.",
                 () => Working(JobKind.Lumber));
             Add("Steine", "Setzt einen zweiten Errling\nauf einen grauen Felsen.", () => Working(JobKind.Mine));
-            Add("Werkzeug wählen", "Stick nach links oder rechts blättert\ndurch die Werkzeuge. Wählt die Lupe\nmit dem Trigger.",
+            Add("Werkzeug wählen", "Tasten 1 und 2 blättern durch die\nWerkzeuge. Bleibt bei der Lupe stehen,\nnach zwei Sekunden habt ihr sie.",
                 () => Any(p => p.Tool == Tool.Lens));
             Add("Nachsehen", "Zeigt mit der Lupe auf einen Errling.\nSein Haar verrät die Laune schon von\nweitem: hängt es, ist er unzufrieden.",
                 () => Any(p => p.Inspecting));

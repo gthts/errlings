@@ -4,9 +4,10 @@
 |---|---|---|
 | Zielen | Maus | Zeiger |
 | Trigger | linke Taste | Werkzeug benutzen / Eintrag wählen |
-| Stick links/rechts | Q / E | Werkzeugwahl öffnen und blättern, Trigger wählt |
-| Stick hoch/runter | W / S | Karte drehen |
-| 1 / 2 | 1 / 2, Mausrad | näher / weiter |
+| Stick | W A S D | Karte verschieben (aus Sicht des Spielers) |
+| Stick drücken (Taste 3) | F, mittlere Taste | umschalten: links/rechts drehen, hoch/runter zoomen |
+| 1 / 2 | 1 / 2, Q / E | durch die Werkzeuge blättern; nach 2 s Ruhe oder mit Trigger gilt das mittlere |
+| (—) | Mausrad | näher / weiter |
 | A | rechte Taste, Leertaste | abbrechen, schließen |
 | B | B | Übersicht „Unser Volk“ |
 | X | X, Tab | zum nächsten untätigen oder abgelenkten Errling springen |
@@ -35,3 +36,5 @@
 - Beenden und „Partie abbrechen“ fragen nach; riskante Einträge stehen mit Abstand.
 - Alle Schilder neigen sich zur Brille. Bestände, Meldungen und die Tutorial-Tafel liegen am Brettrand auf der
   Seite, an der man steht.
+- Der Stick-Modus steht immer oben rechts im Blick (auf das Brett begrenzt, außerhalb wäre nichts zu sehen).
+- Ortsgebundene Schilder (Gebäude, Bestände, Zeigerhinweis, Lupe) sind durchscheinend.

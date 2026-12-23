@@ -81,6 +81,14 @@ namespace Errlings.Play
             yield return Frames(3);
         }
 
+        private IEnumerator Press(Buttons button)
+        {
+            _wand.State.Held = button;
+            yield return Frames(3);
+            _wand.State.Held = Buttons.None;
+            yield return Frames(3);
+        }
+
         private IEnumerator Shot(string name)
         {
             yield return Frames(4);
@@ -201,44 +209,62 @@ namespace Errlings.Play
             yield return Shot("t01-willkommen");
             yield return Click(P.ShownLesson.EntryPosition(0));
             yield return Passed(0);
-            P.View.Center += new Vector3(5, 0, 0); yield return Passed(1);
-            P.View.Span *= 1.5f; yield return Passed(2);
-            P.View.Yaw = 45; yield return Passed(3);
-            P.View.Yaw = 0;
-            Put(sim, sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30).Cell.Center); yield return Passed(4);
-            Put(sim, sim.Map.NearestNode(NodeKind.Rock, hall.Center, 40).Cell.Center); yield return Passed(5);
-            _wand.State.Stick = new Vector2(-1, 0);
-            yield return Frames(3);
+            var from = P.View.Center;
+            _wand.State.Stick = new Vector2(0, 1);
+            yield return Passed(1);
             _wand.State.Stick = Vector2.zero;
-            yield return Frames(20);
-            yield return Click(P.View.Center);
+            Check(P.View.Center.z - from.z > 1f, $"Stick verschiebt die Karte ({from.z:0.0} -> {P.View.Center.z:0.0})");
+            P.View.Center += new Vector3(5, 0, 0); yield return Passed(2);
+            yield return Press(Buttons.StickPress);
+            Check(P.Turning, "Stick-Druck schaltet auf Drehen und Zoomen");
+            yield return Passed(3);
+            float span = P.View.Span;
+            _wand.State.Stick = new Vector2(0, 1);
+            yield return Passed(4);
+            _wand.State.Stick = Vector2.zero;
+            Check(P.View.Span < span, "Stick hoch zoomt heran");
+            _wand.State.Stick = new Vector2(1, 0);
+            yield return Passed(5);
+            _wand.State.Stick = Vector2.zero;
+            yield return Shot("t06-drehen");
+            yield return Press(Buttons.StickPress);
             yield return Passed(6);
+            P.View.Yaw = 0;
+            Put(sim, sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30).Cell.Center); yield return Passed(7);
+            Put(sim, sim.Map.NearestNode(NodeKind.Rock, hall.Center, 40).Cell.Center); yield return Passed(8);
+            // Von der Hand einen Schritt zurück: die Lupe; dann zwei Sekunden nichts tun.
+            yield return Press(Buttons.ToolPrevious);
+            yield return Shot("t10-werkzeug");
+            Check(P.Tool == Tool.Hand, "Werkzeug gilt noch nicht sofort");
+            yield return new WaitForSeconds(2.3f);
+            Check(P.Tool == Tool.Lens, "nach zwei Sekunden Ruhe gilt die Lupe (" + P.Tool + ")");
+            yield return Passed(9);
             var seen = Worker(sim);
             P.View.Center = Ground(seen.Position); P.View.Span = 11;
             yield return Frames(3);
             Aim(Ground(seen.Position) + Vector3.up * 0.35f);
             yield return Frames(10);
             yield return Shot("t08-lupe");
-            yield return Passed(7);
-            field = Plan(sim, BuildingKind.Field); yield return Passed(8);
-            Put(sim, hall.Center); yield return Passed(9);
-            Put(sim, field.Center); yield return Passed(10);
-            Put(sim, field.Center); yield return Passed(11);
+            yield return Passed(10);
+            field = Plan(sim, BuildingKind.Field); yield return Passed(11);
+            Put(sim, hall.Center); yield return Passed(12);
+            Put(sim, field.Center); yield return Passed(13);
+            Put(sim, field.Center); yield return Passed(14);
             mill = Plan(sim, BuildingKind.Sawmill);
-            Put(sim, mill.Center); yield return Passed(12);
-            Put(sim, mill.Center); yield return Passed(13);
+            Put(sim, mill.Center); yield return Passed(15);
+            Put(sim, mill.Center); yield return Passed(16);
             bakery = Plan(sim, BuildingKind.Bakery);
             Put(sim, bakery.Center);
             yield return Frames(5);
             yield return Shot("t15-bauen");
-            yield return Passed(14);
-            Put(sim, bakery.Center); yield return Passed(15);
+            yield return Passed(17);
+            Put(sim, bakery.Center); yield return Passed(18);
             var dreamer = sim.Errlings.FirstOrDefault(e => e.Faction == 0 && e.Activity != null);
             Check(dreamer != null && sim.Execute(new PokeErrling(0, dreamer.Id)), "Tagträumer zum Kitzeln da");
-            yield return Passed(16);
-            sim.Execute(new ThreatenErrling(0, sim.Errlings.First(e => e.Faction == 0).Id)); yield return Passed(17);
+            yield return Passed(19);
+            sim.Execute(new ThreatenErrling(0, sim.Errlings.First(e => e.Faction == 0).Id)); yield return Passed(20);
             Check(sim.Errlings.All(e => !e.IsAsleep), "im Tutorial schläft niemand");
-            for (int step = 18; App.Tutorial != null && step < 22; step++)
+            for (int step = 21; App.Tutorial != null && step < 25; step++)
             {
                 yield return Frames(5);
                 yield return Click(P.ShownLesson.EntryPosition(0));
@@ -297,14 +323,8 @@ namespace Errlings.Play
             yield return Frames(3);
             Check((P.View.Center - before).x < -0.5f, $"Karte ziehen ({before} -> {P.View.Center})");
 
-            // Werkzeugwahl: dreimal nach rechts = Bauplan
-            for (int i = 0; i < 3; i++)
-            {
-                _wand.State.Stick = new Vector2(1, 0);
-                yield return Frames(3);
-                _wand.State.Stick = Vector2.zero;
-                yield return Frames(8);
-            }
+            // Werkzeugwahl: dreimal Taste 2 = Bauplan, der Trigger gilt sofort
+            for (int i = 0; i < 3; i++) yield return Press(Buttons.ToolNext);
             yield return Shot("04-werkzeugwahl");
             yield return Click(P.View.Center);
             Check(P.Tool == Tool.Build, "Werkzeug Bauplan gewählt (" + P.Tool + ")");

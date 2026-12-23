@@ -11,11 +11,11 @@ namespace Errlings.Play
         private readonly Transform _root, _card;
         private readonly TextMesh _text;
 
-        public Note(Transform parent, string name)
+        public Note(Transform parent, string name, float alpha = 1f)
         {
             _root = new GameObject(name).transform;
             _root.SetParent(parent, false);
-            _card = Sprites.Card(_root, 1, 1, 0.4f, true, 115).transform;
+            _card = Sprites.Card(_root, 1, 1, 0.4f, true, 115, alpha).transform;
             _text = Sprites.Label("", _root, 1f, Style.Ink, true);
             _card.gameObject.SetActive(false);
         }

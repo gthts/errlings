@@ -140,7 +140,7 @@ namespace Errlings.Play
             foreach (var p in Players)
             {
                 p.Reset(new Vec2(hall.X + (p.Player == 0 ? 0 : 1), hall.Y - 1));
-                p.Toast("Setzt eure Errlinge an die Arbeit! Stick: Werkzeug wählen. 1/2: Zoom. X: Untätige finden.", 9f);
+                p.Toast("Setzt eure Errlinge an die Arbeit! Stick: Karte schieben. 1/2: Werkzeug. X: Untätige finden.", 9f);
             }
         }
 
@@ -244,8 +244,8 @@ namespace Errlings.Play
                 else if (glasses) { p.Input = _wands[i]; anyWand = true; }
                 else if (i == 0) p.Input = _mouse;
                 else p.Input = null;
-                if (glasses && _rig.TryEye(i, out var eye)) p.Eye = eye;
-                else if (!glasses) p.Eye = Screen.transform.position;
+                if (glasses && _rig.TryEye(i, out var eye, out var look)) { p.Eye = eye; p.Look = look; }
+                else if (!glasses) { p.Eye = Screen.transform.position; p.Look = Screen.transform.rotation; }
                 p.Update(dt);
                 if (glasses) _rig.ApplyView(i, p.View.Center, p.View.Span, p.View.Yaw);
                 Sound.Listeners[i] = new Listener { Active = p.Active, Center = new Vec2(p.View.Center.x, p.View.Center.z), Span = p.View.Span };

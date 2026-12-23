@@ -75,7 +75,7 @@ Partien dauern 27–60 Minuten. Ein Volk braucht etwa 5–10 Eingriffe je Minute
 
 ## Tutorial
 
-22 Schritte (`Play/Tutorial.cs`): Bedienung, dann der Kreislauf Holz/Stein → Feld → Sägewerk → Bäckerei → Brot,
+25 Schritte (`Play/Tutorial.cs`): Bedienung, dann der Kreislauf Holz/Stein → Feld → Sägewerk → Bäckerei → Brot,
 dann Kitzeln, Drohen und Erklärungen zu Schlaf, Gewitterwolke, Hafen und Kampf. Jeder Schritt lässt sich
 überspringen. Feste kleine Karte, der Gegner tut nichts, und im ruhigen Modus (`MatchSettings.Calm`) wird
 niemand müde, lässt sich ablenken oder läuft davon.

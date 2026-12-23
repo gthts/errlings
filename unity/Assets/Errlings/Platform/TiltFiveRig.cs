@@ -45,8 +45,9 @@ namespace Errlings.Platform
                 s.Aim = _aim;
                 s.Trigger = T5Input.GetTrigger(ControllerIndex.Right, index);
                 s.Stick = _stick.Apply(tilt, Time.unscaledDeltaTime);
-                if (Held(T5Input.WandButton.One, index)) s.Held |= Buttons.ZoomIn;
-                if (Held(T5Input.WandButton.Two, index)) s.Held |= Buttons.ZoomOut;
+                if (Held(T5Input.WandButton.One, index)) s.Held |= Buttons.ToolPrevious;
+                if (Held(T5Input.WandButton.Two, index)) s.Held |= Buttons.ToolNext;
+                if (Held(T5Input.WandButton.Three, index)) s.Held |= Buttons.StickPress;
                 if (Held(T5Input.WandButton.A, index)) s.Held |= Buttons.Cancel;
                 if (Held(T5Input.WandButton.B, index)) s.Held |= Buttons.Overview;
                 if (Held(T5Input.WandButton.X, index)) s.Held |= Buttons.NextIdle;
@@ -111,11 +112,12 @@ namespace Errlings.Platform
             catch (Exception) { return false; }
         }
 
-        /// <summary>Kopfposition aus der Brillenverfolgung, in Weltkoordinaten.</summary>
-        public bool TryEye(int player, out Vector3 eye)
+        /// <summary>Kopfposition und Blickrichtung aus der Brillenverfolgung, in Weltkoordinaten.</summary>
+        public bool TryEye(int player, out Vector3 eye, out Quaternion look)
         {
             bool ok = Glasses.TryGetPose(Index(player), out var pose) && pose.position != Vector3.zero;
             eye = pose.position;
+            look = pose.rotation;
             return ok;
         }
         public IPlayerInput Input(int player) => new WandInput(this, player);
