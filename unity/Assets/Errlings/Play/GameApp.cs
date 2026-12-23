@@ -163,8 +163,8 @@ namespace Errlings.Play
         private MenuEntry QuitEntry(string text) =>
             new MenuEntry(text, () => Ask("Wirklich beenden?", Application.Quit)) { Apart = true };
 
-        public (string title, string body, List<MenuEntry> entries, int revision)? LessonPanel() =>
-            Tutorial == null || Phase != Phase.Playing ? ((string, string, List<MenuEntry>, int)?)null : Tutorial.Panel();
+        public (string title, string body, List<MenuEntry> entries, int revision)? LessonPanel(int player) =>
+            Tutorial == null || Phase != Phase.Playing ? ((string, string, List<MenuEntry>, int)?)null : Tutorial.Panel(player);
 
         public (string title, string body, List<MenuEntry> entries)? GamePanel(int player)
         {
@@ -297,7 +297,6 @@ namespace Errlings.Play
         private void Handle(SimEvent ev)
         {
             Sound.Handle(ev);
-            Tutorial?.OnEvent(ev);
             switch (ev.Kind)
             {
                 case SimEventKind.Throw:

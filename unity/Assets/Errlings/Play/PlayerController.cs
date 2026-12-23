@@ -7,6 +7,10 @@ using UnityEngine;
 
 namespace Errlings.Play
 {
+    /// <summary>Handgriffe, die das Tutorial jedem Spieler einzeln anrechnet.</summary>
+    [System.Flags]
+    public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8 }
+
     /// <summary>Was die Spieler gemeinsam haben; wird vom Spielablauf bereitgestellt.</summary>
     public interface IPlayHost
     {
@@ -18,7 +22,7 @@ namespace Errlings.Play
         /// <summary>Tafel des Spielablaufs (Start, Pause, Ende) oder null.</summary>
         (string title, string body, List<MenuEntry> entries)? GamePanel(int player);
         /// <summary>Stehende Tutorial-Tafel, die das Spielen nicht sperrt, oder null.</summary>
-        (string title, string body, List<MenuEntry> entries, int revision)? LessonPanel();
+        (string title, string body, List<MenuEntry> entries, int revision)? LessonPanel(int player);
         /// <summary>Ändert sich, wenn die Spielablauf-Tafel neu aufgebaut werden muss.</summary>
         int PanelRevision { get; }
         void TogglePause();
@@ -52,6 +56,10 @@ namespace Errlings.Play
         public float BuildingLook { get; private set; }
         /// <summary>Vom Tutorial gesetzt: dann zeigt der Zeiger an, wie lange noch.</summary>
         public float LookGoal;
+        /// <summary>Was dieser Spieler seit Beginn des Tutorial-Schritts selbst getan hat.</summary>
+        public Deed Deeds { get; private set; }
+        public void Record(Deed deed) => Deeds |= deed;
+        public void ForgetDeeds() => Deeds = Deed.None;
         /// <summary>Offene Tafeln (für Tests).</summary>
         public FloatingPanel ShownGamePanel => _gamePanel;
         public FloatingPanel ShownMenu => _menu;
@@ -263,7 +271,7 @@ namespace Errlings.Play
 
         private FloatingPanel Lesson()
         {
-            var content = _host.LessonPanel();
+            var content = _host.LessonPanel(Player);
             if (content == null || _lessonRevision != content.Value.revision)
             {
                 _lesson?.Destroy();
@@ -408,6 +416,7 @@ namespace Errlings.Play
                             ? new PokeErrling(Faction, errling.Id) : (ICommand)new ThreatenErrling(Faction, errling.Id);
                         if (sim.Execute(command))
                         {
+                            if (errling.Faction == Faction) Record(Tool == Tool.Finger ? Deed.Poked : Deed.Threatened);
                             if (Tool == Tool.Finger) _host.World.Tickle(errling.Id);
                             _host.World.ShowIcon(Tool == Tool.Finger ? IconKind.Heart : IconKind.Alarm, errling.Position, 1.1f, 0.45f);
                         }
@@ -450,6 +459,7 @@ namespace Errlings.Play
                     if (sim.Execute(new DropErrling(Faction, e.Id, spot)))
                     {
                         _host.Sound.For(Player, Sound.Fall, 0.8f, e.Id);
+                        if (e.Job.Kind == JobKind.Lumber) Record(Deed.PlacedLumberjack);
                         _host.World.Dust(spot, 4, 0.2f);
                         _held = 0;
                     }
@@ -587,7 +597,7 @@ namespace Errlings.Play
             if (building == null || building.Faction != Faction || building == _ropeFrom) return "... wohin?";
             if (down)
             {
-                _host.Sim.Execute(new SetDeliveryRoute(Faction, _ropeFrom.Id, building.Id));
+                if (_host.Sim.Execute(new SetDeliveryRoute(Faction, _ropeFrom.Id, building.Id))) Record(Deed.Roped);
                 _host.Sound.For(Player, Sound.Chime);
                 _ropeFrom = null;
                 Object.Destroy(_ropeLine);

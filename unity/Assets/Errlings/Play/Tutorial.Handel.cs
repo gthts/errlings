@@ -13,16 +13,16 @@ namespace Errlings.Play
             var bakery = Own(BuildingKind.Bakery);
 
             Add("Ein fertiges Dorf", "Hier wird schon gearbeitet, aber es hakt:\nÜber zwei Häusern hängt eine\nGewitterwolke.").Enter = () => Show(mill.Center, 18);
-            Add("Nachsehen", "Haltet die Lupe drei Sekunden auf das\nSägewerk (Dach mit Sägeblatt). Die\nTafel sagt, was klemmt.",
-                () => Any(p => p.LookedAtBuilding == mill && p.BuildingLook >= BuildingLookSeconds)).Enter = () => Show(mill.Center, 13);
+            Personal("Nachsehen", "Haltet die Lupe drei Sekunden auf das\nSägewerk (Dach mit Sägeblatt). Die\nTafel sagt, was klemmt.",
+                p => p.LookedAtBuilding == mill && p.BuildingLook >= BuildingLookSeconds).Enter = () => Show(mill.Center, 13);
             Add("Ausgang voll", "Das Sägewerk kann keine Bretter mehr\nablegen. Setzt einen Errling auf das\nRathaus: Als Bote räumt er ab.",
                 () => mill.Outputs.Total < mill.Type.OutputCapacity - 1);
             Add("Es fehlt Nachschub", "Der Bäckerei fehlt Korn. Setzt einen\nErrling auf das Feld, der Bote bringt\ndie Ernte hin.",
                 () => WorksAt(BuildingKind.Field) && (bakery.Inputs.Total > 0 || bakery.Production >= 0 || bakery.Outputs.Total > 0))
                 .Enter = () => Show(bakery.Center, 16);
             Add("Stapel lesen", "Links neben einem Haus liegt, was es\nverarbeitet, rechts, was fertig ist.\nLeer links oder voll rechts heißt:\nHier fehlt ein Bote oder Nachschub.");
-            Add("Lieferfaden", "Neues Werkzeug! Wählt den Lieferfaden,\ntippt auf das Sägewerk und dann auf das\nLagerhaus: Bretter gehen nun dorthin.",
-                () => _sim.Buildings.Exists(b => b.Faction == 0 && b.DeliveryTarget != null));
+            Personal("Lieferfaden", "Neues Werkzeug! Wählt den Lieferfaden,\ntippt auf das Sägewerk und dann auf das\nLagerhaus: Bretter gehen nun dorthin.",
+                p => (p.Deeds & Deed.Roped) != 0);
             Add("Fischerhütte", "Plant eine Fischerhütte und baut sie.\nSie räuchert den Fang.",
                 () => Has(BuildingKind.FisherHut, true));
             Add("Angeln", "Setzt einen Errling auf das Wasser nah\nam Ufer: Er angelt.", () => Working(JobKind.Fish));

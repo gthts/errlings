@@ -95,3 +95,6 @@ In allen Teilen gilt „ruhig“ (niemand wird müde oder läuft davon), der Geg
 Rathaus 150, Lagerhaus 120 (keine Stämme), Holzstapel 40 (nur Stämme), jeweils über alle Waren zusammen.
 Ist alles voll, warten Sammler und Boten. Angezeigt wird `Kiste belegt/Platz` an jedem eigenen Lager und in
 der Bestandsanzeige; Werkstätten zeigen ihre Stapel als `Anzahl/Grenze`.
+
+Zu zweit muss jeder die Bedienschritte selbst ausführen (Stick, Greifen, Werkzeuge, Lupe, Finger, Faust,
+Lieferfaden); Bauaufgaben zählen gemeinsam.

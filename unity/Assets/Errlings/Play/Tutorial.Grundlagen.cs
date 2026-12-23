@@ -6,13 +6,6 @@ namespace Errlings.Play
     /// <summary>Teil 1: Bedienung und der Kreislauf vom Baum bis zum Brot.</summary>
     public sealed partial class Tutorial
     {
-        private bool _tickled;
-
-        public void OnEvent(SimEvent ev)
-        {
-            if (ev.Kind == SimEventKind.Giggle && ev.Faction == 0) _tickled = true;
-        }
-
         private void Distract()
         {
             var e = _sim.Errlings.Find(x => x.Faction == 0 && x.Activity == null && x.HeldBy < 0 && !x.IsChild);
@@ -22,25 +15,25 @@ namespace Errlings.Play
         private void Basics()
         {
             Add("Willkommen!", "Die kleinen Wesen mit den grünen Haaren\nsind eure Errlinge. Ich zeige euch,\nwie man sie versorgt.\nZielt auf „Weiter“ und drückt den Trigger.");
-            Add("Umsehen", "Bewegt den Stick:\ndie Karte verschiebt sich.",
-                () => Any(p => (p.View.Center - _centers[p.Player]).magnitude > 3f));
-            Add("Karte ziehen", "Zeigt mit der Hand auf eine freie Stelle,\nhaltet den Trigger und zieht.",
-                () => Any(p => (p.View.Center - _centers[p.Player]).magnitude > 3f));
-            Add("Stick umschalten", "Drückt auf den Stick. Oben rechts steht\ndann „Drehen + Zoom“.",
-                () => Any(p => p.Turning));
-            Add("Näher und weiter", "Stick nach oben holt euch heran,\nnach unten hebt euch in die Höhe.",
-                () => Any(p => Mathf.Abs(Mathf.Log(p.View.Span / _spans[p.Player])) > 0.25f));
-            Add("Drehen", "Stick nach links oder rechts\ndreht die Karte.",
-                () => Any(p => Mathf.Abs(Mathf.DeltaAngle(p.View.Yaw, _yaws[p.Player])) > 30f));
-            Add("Zurück zum Verschieben", "Drückt noch einmal auf den Stick.",
-                () => Any(p => !p.Turning));
-            Add("Holz", "Greift einen Errling (Trigger halten)\nund setzt ihn auf einen Baum.\nX springt zu einem, der nichts tut.",
-                () => Working(JobKind.Lumber));
+            Personal("Umsehen", "Bewegt den Stick:\ndie Karte verschiebt sich.",
+                p => (p.View.Center - _centers[p.Player]).magnitude > 3f);
+            Personal("Karte ziehen", "Zeigt mit der Hand auf eine freie Stelle,\nhaltet den Trigger und zieht.",
+                p => (p.View.Center - _centers[p.Player]).magnitude > 3f);
+            Personal("Stick umschalten", "Drückt auf den Stick. Das Zeichen in der\nEcke rechts wird zum Kreispfeil.",
+                p => p.Turning);
+            Personal("Näher und weiter", "Stick nach oben holt euch heran,\nnach unten hebt euch in die Höhe.",
+                p => Mathf.Abs(Mathf.Log(p.View.Span / _spans[p.Player])) > 0.25f);
+            Personal("Drehen", "Stick nach links oder rechts\ndreht die Karte.",
+                p => Mathf.Abs(Mathf.DeltaAngle(p.View.Yaw, _yaws[p.Player])) > 30f);
+            Personal("Zurück zum Verschieben", "Drückt noch einmal auf den Stick.",
+                p => !p.Turning);
+            Personal("Holz", "Greift einen Errling (Trigger halten)\nund setzt ihn auf einen Baum.\nX springt zu einem, der nichts tut.",
+                p => (p.Deeds & Deed.PlacedLumberjack) != 0);
             Add("Steine", "Setzt einen zweiten Errling\nauf einen grauen Felsen.", () => Working(JobKind.Mine));
-            Add("Werkzeug wählen", "Tasten 1 und 2 blättern durch die\nWerkzeuge. Bleibt bei der Lupe stehen,\nnach zwei Sekunden habt ihr sie.",
-                () => Any(p => p.Tool == Tool.Lens));
-            Add("Nachsehen", "Zeigt fünf Sekunden lang mit der Lupe\nauf denselben Errling. Sein Haar verrät\ndie Laune: hängt es, ist er unzufrieden.",
-                () => Any(p => p.LookedAtErrling >= LookSeconds)).Keep = () => { foreach (var p in _players) p.LookGoal = LookSeconds; };
+            Personal("Werkzeug wählen", "Tasten 1 und 2 blättern durch die\nWerkzeuge. Bleibt bei der Lupe stehen,\nnach zwei Sekunden habt ihr sie.",
+                p => p.Tool == Tool.Lens);
+            Personal("Nachsehen", "Zeigt fünf Sekunden lang mit der Lupe\nauf denselben Errling. Sein Haar verrät\ndie Laune: hängt es, ist er unzufrieden.",
+                p => p.LookedAtErrling >= LookSeconds).Keep = () => { foreach (var p in _players) p.LookGoal = LookSeconds; };
             Add("Ein Feld planen", "Wählt das Werkzeug Bauplan,\ndann „Feld“, und setzt es\nauf eine freie Wiese.",
                 () => Has(BuildingKind.Field, false));
             Add("Material holen", "Eine Baustelle braucht Material.\nSetzt einen Errling auf das Rathaus:\nEr wird Bote und trägt Waren.",
@@ -54,17 +47,16 @@ namespace Errlings.Play
             Add("Bäckerei", "Jetzt könnt ihr eine Bäckerei\nplanen und bauen.", () => Has(BuildingKind.Bakery, true));
             Add("Brot", "Setzt einen Errling in die Bäckerei.\nAus Korn wird Brot: Damit ist der\nKreislauf geschlossen!",
                 () => WorksAt(BuildingKind.Bakery));
-            Add("Abgelenkt!", "Ein Errling träumt vor sich hin.\nWählt den Zeigefinger und kitzelt ihn.\nX bringt euch hin.",
-                () => _tickled);
-            var dream = _steps[_steps.Count - 1];
+            var dream = Personal("Abgelenkt!", "Ein Errling träumt vor sich hin.\nWählt den Zeigefinger und kitzelt ihn.\nX bringt euch hin.",
+                p => (p.Deeds & Deed.Poked) != 0);
             dream.Enter = Distract;
             // Die Tagträumerei vergeht von selbst: dann träumt der Nächste.
             dream.Keep = () =>
             {
-                if (!_tickled && !_sim.Errlings.Exists(e => e.Faction == 0 && e.Activity is DaydreamActivity)) Distract();
+                if (Waiting(p => true) && !_sim.Errlings.Exists(e => e.Faction == 0 && e.Activity is DaydreamActivity)) Distract();
             };
-            Add("Streng sein", "Mit der Faust droht ihr einem Errling.\nEr passt dann besser auf,\nist aber beleidigt.",
-                () => _sim.Errlings.Exists(e => e.Faction == 0 && e.ThreatSeconds > 0));
+            Personal("Streng sein", "Mit der Faust droht ihr einem Errling.\nEr passt dann besser auf,\nist aber beleidigt.",
+                p => (p.Deeds & Deed.Threatened) != 0);
             Add("Grundlagen geschafft!", "Ihr kennt jetzt die Grundlagen.\nTeil 2 zeigt Engpässe und Handel,\nTeil 3 Streit und Türme.");
         }
     }

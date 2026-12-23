@@ -7,7 +7,7 @@ namespace Errlings.Audio
     {
         Chop, Pick, Knock, Splash, Giggle, Grumble, Eek, Pop, Bell, Stork, Throw, Hit, Coin, Horn, Fanfare, Snore, Babble,
         Chime, Click, Tick, Baby, Crumble, Music,
-        /// <summary>Errling-Stimmen (siehe <see cref="Voice"/>): hochgehoben, losgelassen, Meckern.</summary>
+        /// <summary>Errling-Stimmen aus Tondateien (Resources/Stimmen): hochgehoben, losgelassen, Meckern.</summary>
         Lift, Fall, Moan
     }
 
@@ -15,12 +15,14 @@ namespace Errlings.Audio
     public static class SoundBank
     {
         public const int Rate = 44100;
+        /// <summary>Stimmlagen je Laut.</summary>
+        public const int Voices = 3;
         private static readonly Dictionary<(Sound, int), float[]> Cache = new Dictionary<(Sound, int), float[]>();
 
         /// <param name="voice">Stimmlage, nur bei Errling-Stimmen von Belang.</param>
         public static float[] Get(Sound s, int voice = 0)
         {
-            voice = s >= Sound.Lift ? voice % Voice.Count : 0;
+            voice = s >= Sound.Lift ? voice % Voices : 0;
             if (!Cache.TryGetValue((s, voice), out var data)) Cache[(s, voice)] = data = Make(s, voice);
             return data;
         }
@@ -122,11 +124,20 @@ namespace Errlings.Audio
                 case Sound.Tick: return Gen(0.03f, (t, u) => Sin(900, t) * (1 - u) * 0.16f);
                 case Sound.Baby: return Notes(new[] { 1047f, 1319f, 1568f, 1319f }, 0.1f, 0.3f, 0.15f);
                 case Sound.Crumble: return Mix(Noise(1.1f, 0.08f, 3.5f, 1.8f, 5), Noise(0.6f, 0.4f, 8, 0.5f, 6));
-                case Sound.Lift: return Voice.Lift(voice);
-                case Sound.Fall: return Voice.Fall(voice);
-                case Sound.Moan: return Voice.Moan(voice);
+                case Sound.Lift: return Recorded("oooo" + voice);
+                case Sound.Fall: return Recorded("aaaa" + voice);
+                case Sound.Moan: return Recorded("meckern" + voice);
                 default: return Music();
             }
+        }
+
+        private static float[] Recorded(string name)
+        {
+            var clip = UnityEngine.Resources.Load<UnityEngine.AudioClip>("Stimmen/" + name);
+            if (clip == null) throw new InvalidOperationException("Tondatei fehlt: Stimmen/" + name);
+            var data = new float[clip.samples * clip.channels];
+            clip.GetData(data, 0);
+            return data;
         }
 
         private static float Noise01(float t) => (float)(Math.Sin(t * 12971.0) * Math.Sin(t * 4793.0));

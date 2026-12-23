@@ -7,7 +7,8 @@ namespace Errlings.Play
 {
     /// <summary>
     /// Führt Schritt für Schritt durch ein Thema. Jeder Schritt wartet, bis einer der Spieler ihn ausgeführt
-    /// hat (reine Erklärungen: „Weiter“). Überspringen geht immer. Die Lektionen der drei Teile stehen in
+    /// hat (reine Erklärungen: „Weiter“). Bedienschritte muss jeder mitspielende Spieler selbst ausführen,
+    /// Bauaufgaben zählen gemeinsam. Überspringen geht immer. Die Lektionen der drei Teile stehen in
     /// den Dateien Tutorial.*.cs.
     /// </summary>
     public sealed partial class Tutorial
@@ -20,6 +21,8 @@ namespace Errlings.Play
         {
             public string Title, Text;
             public Func<bool> Done;
+            /// <summary>Gesetzt bei Bedienschritten: gilt für jeden Spieler einzeln.</summary>
+            public Func<PlayerController, bool> Each;
             /// <summary>Einmal beim Betreten.</summary>
             public Action Enter;
             /// <summary>Jeden Takt, solange der Schritt offen ist.</summary>
@@ -36,6 +39,8 @@ namespace Errlings.Play
         private readonly Vector3[] _centers = new Vector3[2];
         private readonly float[] _spans = new float[2], _yaws = new float[2];
         private float _praise;
+        /// <summary>Wer den laufenden Bedienschritt schon geschafft hat.</summary>
+        private readonly bool[] _passed = new bool[2];
         private int _revision;
 
         public int Chapter { get; }
@@ -60,6 +65,32 @@ namespace Errlings.Play
             var step = new Step { Title = title, Text = text, Done = done };
             _steps.Add(step);
             return step;
+        }
+
+        private Step Personal(string title, string text, Func<PlayerController, bool> each)
+        {
+            var step = Add(title, text);
+            step.Each = each;
+            step.Done = () =>
+            {
+                bool all = true, someone = false;
+                foreach (var p in _players)
+                {
+                    if (!p.Active) continue;
+                    someone = true;
+                    if (!_passed[p.Player] && each(p)) { _passed[p.Player] = true; _revision++; }
+                    all &= _passed[p.Player];
+                }
+                return someone && all;
+            };
+            return step;
+        }
+
+        private bool Waiting(Func<PlayerController, bool> test)
+        {
+            foreach (var p in _players)
+                if (p.Active && !_passed[p.Player] && test(p)) return true;
+            return false;
         }
 
         private bool Any(Func<PlayerController, bool> test)
@@ -96,7 +127,6 @@ namespace Errlings.Play
         {
             _revision++;
             _praise = 0;
-            _tickled = false;
             var step = _steps[Index];
             step.Enter?.Invoke();
             foreach (var p in _players)
@@ -104,6 +134,8 @@ namespace Errlings.Play
                 _centers[p.Player] = p.View.Center;
                 _spans[p.Player] = p.View.Span;
                 _yaws[p.Player] = p.View.Yaw;
+                p.ForgetDeeds();
+                _passed[p.Player] = false;
             }
         }
 
@@ -136,7 +168,7 @@ namespace Errlings.Play
             return true;
         }
 
-        public (string title, string body, List<MenuEntry> entries, int revision) Panel()
+        public (string title, string body, List<MenuEntry> entries, int revision) Panel(int player)
         {
             var step = _steps[Index];
             var entries = new List<MenuEntry>();
@@ -150,7 +182,14 @@ namespace Errlings.Play
                 else entries.Add(new MenuEntry("Überspringen", SkipStep));
             }
             string title = _praise > 0 ? "Prima!" : $"{Index + 1}/{_steps.Count}  {step.Title}";
-            return (title, step.Text, entries, _revision);
+            string body = step.Text;
+            bool two = _players[0].Active && _players[1].Active;
+            if (_praise <= 0 && two && step.Each != null)
+            {
+                if (_passed[player]) { title = "Prima!"; body = "Jetzt noch der andere Spieler."; }
+                else title += "  (jeder)";
+            }
+            return (title, body, entries, _revision);
         }
     }
 }

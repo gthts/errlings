@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 12
+
+Zu zweit macht jeder die Bedienschritte selbst. Stimmen aus einer Sprechstimme statt aus dem Synthesizer
+(Variante B, höher gestimmt).
+
 ## Prototyp 11
 
 Wunsch: Stimmen und mehr Leben. Umgesetzt: „oooo“ beim Hochheben, „aaaa“ beim Loslassen, Meckern bei Warenstau,

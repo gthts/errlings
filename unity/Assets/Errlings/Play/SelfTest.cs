@@ -181,7 +181,9 @@ namespace Errlings.Play
         private bool Put(Simulation sim, Vec2 where)
         {
             var e = Worker(sim);
-            return sim.Execute(new PickUpErrling(0, 0, e.Id)) && sim.Execute(new DropErrling(0, e.Id, where));
+            bool ok = sim.Execute(new PickUpErrling(0, 0, e.Id)) && sim.Execute(new DropErrling(0, e.Id, where));
+            if (ok && e.Job.Kind == JobKind.Lumber) P.Record(Deed.PlacedLumberjack);
+            return ok;
         }
 
         private Building Plan(Simulation sim, BuildingKind kind)
@@ -212,9 +214,24 @@ namespace Errlings.Play
             yield return Shot("t01-willkommen");
             yield return Click(P.ShownLesson.EntryPosition(0));
             yield return Passed(0);
+            // Bedienschritte gelten je Spieler: erst wenn beide verschoben haben, geht es weiter.
+            var mate = new ScriptedInput { Eye = App.Screen.transform.position };
+            App.Players[1].Input = mate;
+            yield return Frames(5);
+            _wand.State.Stick = new Vector2(0, 1);
+            yield return Frames(90);
+            _wand.State.Stick = Vector2.zero;
+            yield return Frames(120);
+            Check(App.Tutorial.Index == 1, "Ein Spieler allein genügt nicht");
+            yield return Shot("t02-zweiter");
+            mate.State.Stick = new Vector2(0, 1);
+            yield return Passed(1);
+            mate.State.Stick = Vector2.zero;
+            App.Players[1].Input = null;
+            yield return Frames(5);
             var from = P.View.Center;
             _wand.State.Stick = new Vector2(0, 1);
-            yield return Passed(1);
+            yield return Frames(30);
             _wand.State.Stick = Vector2.zero;
             Check(P.View.Center.z - from.z > 1f, $"Stick verschiebt die Karte ({from.z:0.0} -> {P.View.Center.z:0.0})");
             P.View.Center += new Vector3(5, 0, 0); yield return Passed(2);
@@ -271,8 +288,9 @@ namespace Errlings.Play
             Put(sim, bakery.Center); yield return Passed(18);
             var dreamer = sim.Errlings.FirstOrDefault(e => e.Faction == 0 && e.Activity != null);
             Check(dreamer != null && sim.Execute(new PokeErrling(0, dreamer.Id)), "Tagträumer zum Kitzeln da");
+            P.Record(Deed.Poked);
             yield return Passed(19);
-            sim.Execute(new ThreatenErrling(0, sim.Errlings.First(e => e.Faction == 0).Id)); yield return Passed(20);
+            sim.Execute(new ThreatenErrling(0, sim.Errlings.First(e => e.Faction == 0).Id)); P.Record(Deed.Threatened); yield return Passed(20);
             Check(sim.Errlings.All(e => !e.IsAsleep), "im Tutorial schläft niemand");
             yield return Frames(5);
             yield return Shot("t21-ende");
@@ -309,7 +327,7 @@ namespace Errlings.Play
             yield return Frames(5);
             yield return Click(P.ShownLesson.EntryPosition(0));
             yield return Passed(4);
-            sim.Execute(new SetDeliveryRoute(0, mill.Id, depot.Id)); yield return Passed(5);
+            sim.Execute(new SetDeliveryRoute(0, mill.Id, depot.Id)); P.Record(Deed.Roped); yield return Passed(5);
             var hut = Plan(sim, BuildingKind.FisherHut);
             Put(sim, hut.Center); yield return Passed(6);
             var water = sim.Map.FindNear(hall.Center.ToCell(), 30, c => sim.Map[c].Terrain == TerrainKind.Water &&
@@ -372,32 +390,20 @@ namespace Errlings.Play
             Check(App.Phase == Phase.Title && App.Tutorial == null, "Tutorial endet im Startmenü");
         }
 
-        /// <summary>Die Stimmen als WAV ablegen: zum Anhören, ohne dass der Testlauf selbst Ton macht.</summary>
-        private void WriteVoices()
+        /// <summary>Alle Stimmen lassen sich laden und sind nicht stumm (der Testlauf selbst macht keinen Ton).</summary>
+        private void CheckVoices()
         {
-            foreach (var (sound, name) in new[] { (Audio.Sound.Lift, "oooo"), (Audio.Sound.Fall, "aaaa"), (Audio.Sound.Moan, "meckern") })
+            foreach (var sound in new[] { Audio.Sound.Lift, Audio.Sound.Fall, Audio.Sound.Moan })
+            for (int voice = 0; voice < Audio.SoundBank.Voices; voice++)
             {
-                var all = new System.Collections.Generic.List<float>();
-                for (int voice = 0; voice < 3; voice++)
-                {
-                    all.AddRange(Audio.SoundBank.Get(sound, voice));
-                    all.AddRange(new float[Audio.SoundBank.Rate / 2]);
-                }
-                using (var w = new BinaryWriter(File.Create(Path.Combine(_folder, "stimme-" + name + ".wav"))))
-                {
-                    int bytes = all.Count * 2, rate = Audio.SoundBank.Rate;
-                    w.Write("RIFF".ToCharArray()); w.Write(36 + bytes); w.Write("WAVEfmt ".ToCharArray());
-                    w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2);
-                    w.Write((short)2); w.Write((short)16); w.Write("data".ToCharArray()); w.Write(bytes);
-                    foreach (var v in all) w.Write((short)(Mathf.Clamp(v, -1, 1) * 32767));
-                }
-                Check(all.Any(v => Mathf.Abs(v) > 0.3f) && all.All(v => !float.IsNaN(v)), "Stimme " + name + " klingt");
+                var data = Audio.SoundBank.Get(sound, voice);
+                Check(data.Length > Audio.SoundBank.Rate / 3 && data.Any(v => Mathf.Abs(v) > 0.3f), $"Stimme {sound} {voice} klingt");
             }
         }
 
         private IEnumerator Run()
         {
-            WriteVoices();
+            CheckVoices();
             yield return Menus();
             yield return TutorialRun();
             yield return TradingRun();

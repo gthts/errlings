@@ -86,7 +86,8 @@ in `Tutorial.Grundlagen.cs`, `Tutorial.Handel.cs`, `Tutorial.Streit.cs`. Die vor
 
 ## Stimmen und Bewegung
 
-`Audio/Voice.cs` errechnet die Errling-Stimmen (Formanten, drei Stimmlagen, `Errling.Id % 3`). Gemeckert wird,
+Die Errling-Stimmen sind Tondateien in `Resources/Stimmen` (drei Stimmlagen, `Errling.Id % 3`), erzeugt mit
+`tools/stimmen/bauen.ps1` aus der Windows-Stimme Hedda; vor einer Weitergabe des Spiels deren Nutzungsrecht klären
+oder eigene Aufnahmen einsetzen. Gemeckert wird,
 solange `Building.Jammed` gilt und jemand dort arbeiten will. Bäume wiegen sich im Shader (`_Sway`,
-`Style.Foliage`), Fische sind reine Darstellung (`WorldView.UpdateFish`). Der Selbsttest legt Hörproben als
-`releases/selftest/stimme-*.wav` ab.
+`Style.Foliage`), Fische sind reine Darstellung (`WorldView.UpdateFish`).
