@@ -121,12 +121,23 @@ namespace Errlings.View
             }
         }
 
+        /// <summary>Eigene Baustellen ohne Bauleute und eigene Werkstätten ohne Arbeiter.</summary>
+        private bool Unstaffed(Building b)
+        {
+            if (b.Faction != 0 || b.IsComplete && b.Type.MaxWorkers == 0) return false;
+            foreach (var e in _sim.Errlings)
+                if (!e.Gone && e.Job.Building == b &&
+                    (e.Job.Kind == JobKind.Build || e.Job.Kind == JobKind.Workshop || e.Job.Kind == JobKind.Train)) return false;
+            return true;
+        }
+
         private void UpdateBuildings()
         {
             foreach (var b in _sim.Buildings)
             {
                 if (!_buildings.TryGetValue(b, out var v))
                     _buildings[b] = v = new BuildingView(b, Root.transform, ViewHeight(b.Center));
+                v.Unstaffed = Unstaffed(b);
                 v.Update(_sim.Time);
             }
             foreach (var pair in _buildings)

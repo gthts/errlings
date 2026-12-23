@@ -387,6 +387,61 @@ namespace Errlings.Play
             yield return Passed(5);
             yield return Frames(5);
             yield return Click(P.ShownLesson.EntryPosition(0));
+            Check(App.Tutorial != null && App.Tutorial.Chapter == 3, "weiter mit Teil 4");
+        }
+
+        /// <summary>Teil 4: Launen und Tageslauf.</summary>
+        private IEnumerator MoodRun()
+        {
+            var sim = App.Sim;
+            yield return Frames(30);
+            yield return Shot("w01-dorf");
+            yield return Click(P.ShownLesson.EntryPosition(0));
+            yield return Passed(0);
+            yield return Press(Buttons.ToolPrevious);
+            yield return new WaitForSeconds(2.3f);
+            var seen = sim.Errlings.First(e => e.Faction == 0);
+            for (float t = 0; t < 7f && App.Tutorial.Index == 1; t += Time.deltaTime)
+            {
+                P.View.Center = Ground(seen.Position);
+                Aim(Ground(seen.Position) + Vector3.up * 0.35f);
+                yield return null;
+            }
+            yield return Passed(1);
+            // Der Gelangweilte bekommt eine andere Arbeit.
+            var bored = sim.Errlings.First(e => e.Faction == 0 && e.Monotony > Balance.BoredAfterHours);
+            sim.Execute(new PickUpErrling(0, 0, bored.Id));
+            sim.Execute(new DropErrling(0, bored.Id, sim.Map.NearestNode(NodeKind.Rock, sim.TownHall(0).Center, 40).Cell.Center));
+            yield return Passed(2);
+            var chatty = sim.Errlings.First(e => e.Activity is GossipActivity);
+            sim.Execute(new PokeErrling(0, chatty.Id));
+            P.Record(Deed.Poked);
+            yield return Passed(3);
+            yield return Frames(20);
+            yield return Shot("w05-kreuz");
+            foreach (var e in sim.Errlings.Where(e => e.Faction == 0 && e.Job.Kind == JobKind.Idle).ToList())
+            {
+                sim.Execute(new PickUpErrling(0, 0, e.Id));
+                sim.Execute(new DropErrling(0, e.Id, sim.Map.NearestNode(NodeKind.Tree, sim.TownHall(0).Center, 30).Cell.Center));
+            }
+            yield return Passed(4);
+            sim.Execute(new PokeErrling(0, sim.Errlings.First(e => e.Faction == 0 && e.Mood < 42).Id));
+            yield return Passed(5);
+            yield return Frames(5);
+            yield return Click(P.ShownLesson.EntryPosition(0));
+            yield return Passed(6);
+            yield return Passed(7);
+            yield return Shot("w08-schlaf");
+            var sleeper = sim.Errlings.First(e => e.Faction == 0 && e.IsAsleep);
+            sim.Execute(new PokeErrling(0, sleeper.Id));
+            P.Record(Deed.Woke);
+            yield return Passed(8);
+            for (int step = 9; App.Tutorial != null && step < 11; step++)
+            {
+                yield return Frames(5);
+                yield return Click(P.ShownLesson.EntryPosition(0));
+                yield return Frames(5);
+            }
             Check(App.Phase == Phase.Title && App.Tutorial == null, "Tutorial endet im Startmenü");
         }
 
@@ -408,6 +463,7 @@ namespace Errlings.Play
             yield return TutorialRun();
             yield return TradingRun();
             yield return FightingRun();
+            yield return MoodRun();
 
             App.NewLandscape(7);
             yield return Shot("01-start");
@@ -480,6 +536,16 @@ namespace Errlings.Play
                 yield return Frames(3);
             }
             else Check(false, "Baumenü ist offen");
+            // Bauen will gehalten werden: ein Klick genügt nicht.
+            yield return Click(P.ShownMenu.EntryPosition(0));
+            Check(P.ShownMenu != null, "Kurzer Klick baut noch nichts");
+            _wand.State.Trigger = 1;
+            yield return new WaitForSeconds(1f);
+            yield return Shot("05-halten");
+            yield return new WaitForSeconds(1.4f);
+            Check(P.ShownMenu == null, "Zwei Sekunden halten wählt aus");
+            _wand.State.Trigger = 0;
+            yield return Frames(3);
             yield return Shot("05-baumenue");
             _wand.State.Held = Buttons.Cancel;
             yield return Frames(3);

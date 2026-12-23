@@ -9,7 +9,7 @@ namespace Errlings.Play
 {
     /// <summary>Handgriffe, die das Tutorial jedem Spieler einzeln anrechnet.</summary>
     [System.Flags]
-    public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8 }
+    public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8, Woke = 16 }
 
     /// <summary>Was die Spieler gemeinsam haben; wird vom Spielablauf bereitgestellt.</summary>
     public interface IPlayHost
@@ -90,6 +90,10 @@ namespace Errlings.Play
         private FloatingPanel _menu, _card, _gamePanel;
         /// <summary>Woran die offenen Tafeln hängen; danach werden sie in jedem Bild neu ausgerichtet.</summary>
         private Vector3? _menuAt, _cardAt;
+        /// <summary>So lange muss der Trigger auf folgenreichen Einträgen bleiben.</summary>
+        public const float HoldSeconds = 2f;
+        private MenuEntry _charging;
+        private float _charge;
         private int _gameRevision = -1;
         private BuildingKind? _placing;
         private GameObject _preview;
@@ -168,7 +172,7 @@ namespace Errlings.Play
             _held = 0;
         }
 
-        private void CloseMenu() { _menu?.Destroy(); _menu = null; }
+        private void CloseMenu() { _menu?.Destroy(); _menu = null; _charging = null; }
         private void CloseCard() { _card?.Destroy(); _card = null; }
 
         public void Update(float dt)
@@ -225,9 +229,12 @@ namespace Errlings.Play
                     if (over) { cursor = at; _ring.SetActive(false); }
                     if (down)
                     {
-                        if (_menu.Hovered != null) Choose(_menu.Hovered);
-                        else if (!over) CloseMenu();
+                        var entry = _menu.Hovered;
+                        if (entry == null) { if (!over) CloseMenu(); }
+                        else if (entry.Hold) { _charging = entry; _charge = 0; }
+                        else Choose(entry);
                     }
+                    Charge(dt);
                     SetCursor(IconKind.Finger);
                 }
                 else if (!busy && onGround && _host.Playing)
@@ -235,6 +242,24 @@ namespace Errlings.Play
                 else SetCursor(Tools.Icon(Tool));
             }
             Place(cursor, hint, dt);
+        }
+
+        /// <summary>Folgenreiches gilt erst, wenn der Trigger lange genug auf demselben Eintrag bleibt.</summary>
+        private void Charge(float dt)
+        {
+            if (_menu == null || _charging == null) return;
+            if (!_pressed || _menu.Hovered != _charging)
+            {
+                _charging = null;
+                _menu.Charge(0);
+                return;
+            }
+            _charge += dt;
+            _menu.Charge(_charge / HoldSeconds);
+            if (_charge < HoldSeconds) return;
+            var entry = _charging;
+            _charging = null;
+            Choose(entry);
         }
 
         private void Choose(MenuEntry entry)
@@ -412,10 +437,12 @@ namespace Errlings.Play
                     if (errling == null) return "";
                     if (down)
                     {
+                        bool slept = errling.Faction == Faction && errling.IsAsleep;
                         ICommand command = Tool == Tool.Finger
                             ? new PokeErrling(Faction, errling.Id) : (ICommand)new ThreatenErrling(Faction, errling.Id);
                         if (sim.Execute(command))
                         {
+                            if (slept && Tool == Tool.Finger) Record(Deed.Woke);
                             if (errling.Faction == Faction) Record(Tool == Tool.Finger ? Deed.Poked : Deed.Threatened);
                             if (Tool == Tool.Finger) _host.World.Tickle(errling.Id);
                             _host.World.ShowIcon(Tool == Tool.Finger ? IconKind.Heart : IconKind.Alarm, errling.Position, 1.1f, 0.45f);
@@ -480,8 +507,10 @@ namespace Errlings.Play
             }
             if (errling != null && errling.Faction == Faction)
             {
+                bool sleeping = errling.IsAsleep;
                 if (down && sim.Execute(new PickUpErrling(Faction, Player, errling.Id)))
                 {
+                    if (sleeping) Record(Deed.Woke);
                     _held = errling.Id;
                     _heldFrom = errling.Position;
                     _host.Sound.For(Player, Sound.Lift, 0.8f, errling.Id);
@@ -516,8 +545,9 @@ namespace Errlings.Play
                 var kind = type.Kind;
                 entries.Add(new MenuEntry(text, () => StartPlacing(kind), unlocked));
             }
+            foreach (var entry in entries) entry.Hold = true;
             CloseMenu();
-            _menu = new FloatingPanel(_root, Layer, "Was bauen wir?", "", entries);
+            _menu = new FloatingPanel(_root, Layer, "Was bauen wir?", "Trigger halten, bis der Balken voll ist.", entries);
             _menuAt = null;
             Hover(_menu, View.Center, 0.95f);
         }
@@ -574,6 +604,9 @@ namespace Errlings.Play
                 entries.Add(new MenuEntry("Lieferfaden lösen", () => sim.Execute(new SetDeliveryRoute(Faction, b.Id, 0))));
             if (b.Type.Kind != BuildingKind.TownHall && b.Type.Kind != BuildingKind.Harbor)
                 entries.Add(new MenuEntry(b.IsComplete ? "Abreißen" : "Bauplan verwerfen", () => sim.Execute(new DemolishBuilding(Faction, b.Id))));
+            // Alles, was etwas verändert, will gehalten werden; Schließen nicht.
+            if (entries.Count > 0) body += "\nZum Ausführen den Trigger halten.";
+            foreach (var entry in entries) entry.Hold = true;
             entries.Add(new MenuEntry("Schließen", null));
             CloseMenu();
             _menu = new FloatingPanel(_root, Layer, b.Type.Name, body, entries);
@@ -629,6 +662,8 @@ namespace Errlings.Play
             return text;
         }
 
+        private int Jobs(JobKind kind) => _host.Sim.Errlings.FindAll(e => e.Faction == Faction && e.Job.Kind == kind).Count;
+
         private string Describe(Building b)
         {
             var text = b.Type.Description;
@@ -638,6 +673,7 @@ namespace Errlings.Play
                 text += $"\nArbeiter {_host.Sim.CountJobs(b, b.Type.Kind == BuildingKind.BrawlSchool ? JobKind.Train : JobKind.Workshop)}/{b.Type.MaxWorkers}";
             if (b.Type.IsStorage)
             {
+                text += $"\nBoten im Dorf: {Jobs(JobKind.Carrier)}";
                 text += $"\nLager {b.Stored.Total}/{b.Type.StorageCapacity}";
                 foreach (var (good, n) in b.Stored.Items()) text += $"\n{IconText.Of(good)} {Goods.Name(good)}: {n}";
             }
@@ -700,6 +736,7 @@ namespace Errlings.Play
             int enemy = sim.Errlings.FindAll(e => e.Faction != Faction).Count;
             string body = $"Errlinge: {mine.Count}   Raufbolde: {fighters}\nohne Arbeit: {idle}\nabgelenkt: {distracted}\n" +
                           $"schlafen: {asleep}\nschlecht gelaunt: {unhappy}\nLaune  {Bar(mine.Count > 0 ? mood / mine.Count / 100f : 0)}\n" +
+                          $"Boten {Jobs(JobKind.Carrier)} · Holz {Jobs(JobKind.Lumber)} · Stein {Jobs(JobKind.Mine)} · Bau {Jobs(JobKind.Build)}\n" +
                           $"Essen im Vorrat: {sim.FoodStock(Faction)}\nGegner: {enemy} Errlinge\n" +
                           "{Log} Stämme  {Plank} Bretter  {Stone} Steine\n{Grain} Korn  {Bread} Brot  {Fish} Fisch\n" +
                           "{Smoked} Räucherfisch  {Gold} Gold\n{Food} Essen  {Person} Errlinge  {Idle} ohne Arbeit\n{Store} Lagerplatz";

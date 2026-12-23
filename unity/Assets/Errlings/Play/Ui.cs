@@ -13,6 +13,8 @@ namespace Errlings.Play
         public Action Choose;
         /// <summary>Zusätzlicher Abstand darüber, damit man nicht versehentlich danebengreift.</summary>
         public bool Apart;
+        /// <summary>Folgenreich: erst nach zwei Sekunden gehaltenem Trigger ausgeführt.</summary>
+        public bool Hold;
         public MenuEntry(string text, Action choose, bool enabled = true, IconKind? icon = null)
         {
             Text = text; Choose = choose; Enabled = enabled; Icon = icon;
@@ -120,6 +122,31 @@ namespace Errlings.Play
         }
 
         public MenuEntry Hovered => Hover >= 0 ? _entries[Hover] : null;
+
+        private Transform _fill;
+        private static Material _fillMaterial;
+
+        /// <summary>Ladebalken über dem Eintrag unter dem Zeiger; 0 blendet ihn aus.</summary>
+        public void Charge(float fraction)
+        {
+            if (fraction <= 0 || Hover < 0) { if (_fill != null) _fill.gameObject.SetActive(false); return; }
+            if (_fill == null)
+            {
+                if (_fillMaterial == null)
+                {
+                    _fillMaterial = new Material(Sprites.IconMaterial(IconKind.Card, true, 106));
+                    _fillMaterial.SetColor("_Tint", Style.Good);
+                }
+                var card = Sprites.Card(Root.transform, 1, 1, 0.4f, true, 106);
+                card.GetComponent<MeshRenderer>().sharedMaterial = _fillMaterial;
+                SetLayer(card, Root.layer);
+                _fill = card.transform;
+            }
+            float full = Width * 0.92f, width = Mathf.Max(0.8f, full * Mathf.Clamp01(fraction));
+            Sprites.Resize(_fill, width, Row * 0.98f, 0.4f);
+            _fill.localPosition = new Vector3((width - full) / 2, _rows[Hover].y, 0);
+            _fill.gameObject.SetActive(true);
+        }
 
         /// <summary>Bildschirm-Mittelpunkt eines Eintrags (für Tests).</summary>
         public Vector3 EntryPosition(int index) => Root.transform.TransformPoint(new Vector3(0, _rows[index].y, 0));

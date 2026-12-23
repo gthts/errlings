@@ -99,6 +99,7 @@ namespace Errlings.Play
             Phase = Phase.Playing;
             if (chapter == 1) Scenario.TradingVillage(Sim);
             if (chapter == 2) Scenario.Stronghold(Sim);
+            if (chapter == 3) Scenario.Homestead(Sim);
             var hall = Sim.TownHall(0).Center;
             foreach (var p in Players) p.Reset(new Vec2(hall.X, hall.Y - 1));
             _ai = null;

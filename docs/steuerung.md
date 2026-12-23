@@ -39,3 +39,6 @@
 - Der Stick-Modus schwebt als Symbol hoch über der hinteren rechten Brettecke (vom Spieler aus): vier Pfeile = Verschieben,
   Kreispfeil mit Lupe = Drehen und Zoomen.
 - Ortsgebundene Schilder (Gebäude, Bestände, Zeigerhinweis, Lupe) sind durchscheinend.
+
+Folgenreiche Menüeinträge (bauen, aufwerten, abreißen, Lieferfaden lösen) führt erst 2 Sekunden gehaltener Trigger
+aus; ein grüner Balken füllt sich. Abrutschen oder Loslassen bricht ab (`MenuEntry.Hold`).

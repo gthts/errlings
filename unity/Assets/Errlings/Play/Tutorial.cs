@@ -13,7 +13,7 @@ namespace Errlings.Play
     /// </summary>
     public sealed partial class Tutorial
     {
-        public static readonly string[] Chapters = { "Grundlagen", "Handel und Engpässe", "Streit und Türme" };
+        public static readonly string[] Chapters = { "Grundlagen", "Handel und Engpässe", "Streit und Türme", "Launen und Feierabend" };
         /// <summary>So lange muss die Lupe auf demselben Errling oder Haus bleiben.</summary>
         public const float LookSeconds = 5f, BuildingLookSeconds = 3f;
 
@@ -56,7 +56,8 @@ namespace Errlings.Play
             _continue = next;
             if (chapter == 0) Basics();
             else if (chapter == 1) Trading();
-            else Fighting();
+            else if (chapter == 2) Fighting();
+            else Moods();
             Enter();
         }
 

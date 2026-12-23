@@ -44,6 +44,9 @@ namespace Errlings.View
             _labelRoot = label.transform;
             _cloud = Sprites.Icon(IconKind.Cloud, Root.transform, 0.9f);
             _cloud.AddComponent<Billboard>();
+            _missing = Sprites.Icon(IconKind.Missing, Root.transform, 0.42f);
+            _missing.AddComponent<Billboard>();
+            _missing.SetActive(false);
             _inputs = Holder("vorrat", -b.Type.Size * 0.5f - 0.1f);
             _outputs = Holder("ertrag", b.Type.Size * 0.5f + 0.1f);
             _contents = Holder("inhalt", 0);
@@ -113,6 +116,10 @@ namespace Errlings.View
             }
         }
 
+        private readonly GameObject _missing;
+        /// <summary>Niemand arbeitet oder baut hier: ein rotes X wippt über dem Haus.</summary>
+        public bool Unstaffed;
+
         public void Update(float time)
         {
             var b = Building;
@@ -152,6 +159,9 @@ namespace Errlings.View
             bool cloudy = b.StuckSeconds >= Balance.StuckCloudSeconds && b.Faction == 0;
             _cloud.SetActive(cloudy);
             if (cloudy) _cloud.transform.localPosition = new Vector3(Mathf.Sin(time * 1.3f) * 0.15f, Top + 1.4f, 0);
+            _missing.SetActive(Unstaffed);
+            if (Unstaffed)
+                _missing.transform.localPosition = new Vector3(0, Top + (done ? 0.45f : 0.65f) + Mathf.Sin(Time.time * 1.6f) * 0.1f, 0);
             // Ein Treffer lässt das Haus wackeln.
             Root.transform.localRotation = Quaternion.Euler(0, 0, b.SinceHit < 0.3f ? Mathf.Sin(b.SinceHit * 60f) * 2.5f : 0);
 

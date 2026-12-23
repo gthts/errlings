@@ -1,5 +1,9 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 13
+
+Halten mit Ladebalken, rotes X, Boten-Anzeige, Tutorial-Teil 4 (Launen und Feierabend).
+
 ## Prototyp 12
 
 Zu zweit macht jeder die Bedienschritte selbst. Stimmen aus einer Sprechstimme statt aus dem Synthesizer

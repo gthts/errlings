@@ -50,6 +50,26 @@ namespace Errlings.Sim
             Gather(sim, hall);
         }
 
+        /// <summary>Teil 4: ein kleines Dorf, in dem jeder eine Arbeit hat.</summary>
+        public static void Homestead(Simulation sim)
+        {
+            var hall = Stock(sim, planks: 12, stone: 20, logs: 16, bread: 50);
+            var mill = Build(sim, 0, BuildingKind.Sawmill, -5, 0);
+            var bakery = Build(sim, 0, BuildingKind.Bakery, 5, -1);
+            var field = Build(sim, 0, BuildingKind.Field, 4, 4);
+            Build(sim, 0, BuildingKind.House, -5, -4);
+            Build(sim, 0, BuildingKind.House, -5, 4);
+            Settle(sim, 9);
+
+            Employ(sim, new WorkshopJob(mill), mill.Door);
+            Employ(sim, new WorkshopJob(bakery), bakery.Door);
+            Employ(sim, new WorkshopJob(field), field.Door);
+            Employ(sim, new CarrierJob(null), hall.Door);
+            Employ(sim, new CarrierJob(null), hall.Door);
+            Gather(sim, hall);
+            Gather(sim, hall);
+        }
+
         /// <summary>Ein kleiner Trupp der Roten, der auf das Rathaus losgeht (geschwächt, zum Üben).</summary>
         public static List<Errling> Raiders(Simulation sim, int count)
         {

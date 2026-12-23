@@ -98,3 +98,7 @@ der Bestandsanzeige; Werkstätten zeigen ihre Stapel als `Anzahl/Grenze`.
 
 Zu zweit muss jeder die Bedienschritte selbst ausführen (Stick, Greifen, Werkzeuge, Lupe, Finger, Faust,
 Lieferfaden); Bauaufgaben zählen gemeinsam.
+
+Ein wippendes rotes X steht über eigenen Baustellen ohne Bauleute und Werkstätten ohne Arbeiter.
+Die Zahl der Boten zeigen Rathaus-/Lagertafel und „Unser Volk“. Tutorial-Teil 4 erklärt Launen, Ablenkungen und
+den Tageslauf (`Scenario.Homestead`, `Tutorial.Launen.cs`).
