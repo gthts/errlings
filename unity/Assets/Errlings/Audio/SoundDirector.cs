@@ -41,6 +41,19 @@ namespace Errlings.Audio
 
         public void Shutdown() => _glasses?.Dispose();
 
+        // Windows verrät nicht, welches Tongerät zu welchem Spieler gehört.
+        private const string SwapKey = "ton.tausch";
+        private int _swap = PlayerPrefs.GetInt(SwapKey, 0);
+        private int Speaker(int player) => _glasses.Count > 1 ? player ^ _swap : player;
+
+        public bool CanSwap => _glasses != null && _glasses.Count > 1;
+
+        public void SwapGlasses()
+        {
+            _swap ^= 1;
+            PlayerPrefs.SetInt(SwapKey, _swap);
+        }
+
         private AudioClip Clip(Sound s)
         {
             if (_clips.TryGetValue(s, out var c)) return c;
@@ -70,7 +83,7 @@ namespace Errlings.Audio
                 for (int p = 0; p < 2; p++)
                 {
                     float v = Loudness(p, at) * volume * Master;
-                    if (v > 0.02f) _glasses.Play(p, SoundBank.Get(s), v);
+                    if (v > 0.02f) _glasses.Play(Speaker(p), SoundBank.Get(s), v);
                 }
                 return;
             }
@@ -84,7 +97,7 @@ namespace Errlings.Audio
             if (_mute) return;
             if (!UsesGlasses) { _source.PlayOneShot(Clip(s), volume * Master); return; }
             for (int p = 0; p < 2; p++)
-                if (player < 0 || player == p) _glasses.Play(p, SoundBank.Get(s), volume * Master);
+                if (player < 0 || player == p) _glasses.Play(Speaker(p), SoundBank.Get(s), volume * Master);
         }
 
         public void Update(Simulation sim, bool playing, float dt)

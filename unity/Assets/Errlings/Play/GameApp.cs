@@ -143,12 +143,19 @@ namespace Errlings.Play
                         new MenuEntry("Beenden", Quit)
                     });
                 case Phase.Paused:
-                    return ("Pause", "", new List<MenuEntry>
+                    var pause = new List<MenuEntry>
                     {
                         new MenuEntry("Weiterspielen", TogglePause),
                         new MenuEntry("Zurück zum Start", () => NewLandscape(UnityEngine.Random.Range(1, 100000))),
                         new MenuEntry("Spiel beenden", Quit)
-                    });
+                    };
+                    if (Sound.CanSwap)
+                        pause.Insert(1, new MenuEntry("Ton der Brillen tauschen", () =>
+                        {
+                            Sound.SwapGlasses();
+                            Sound.For(player, Audio.Sound.Chime); // Hörprobe auf dem neuen Gerät
+                        }));
+                    return ("Pause", "", pause);
                 case Phase.Over:
                     bool won = Sim.Winner == 0;
                     return (won ? "Gewonnen!" : "Verloren ...",

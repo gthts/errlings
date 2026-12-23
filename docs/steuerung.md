@@ -22,3 +22,9 @@
 | Bauplan | Menü öffnen, Gebäude wählen, Platz antippen |
 | Lieferfaden | Quelle antippen, dann Ziel |
 | Lupe | zeigen = Steckbrief, Trigger hält ihn fest |
+
+## Bei echten Brillen
+
+- Verliert die Wand die Verfolgung, bleibt der Zeiger stehen, bis sie wieder gesehen wird.
+- Kommt der Ton in der falschen Brille an: Pause → „Ton der Brillen tauschen“ (nur bei zwei Brillen, wird gemerkt).
+- Beim XE-Brett liegt der Blickpunkt in der Mitte der Fläche, nicht im Ursprung des Bretts.

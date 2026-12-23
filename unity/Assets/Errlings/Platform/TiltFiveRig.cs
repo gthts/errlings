@@ -24,16 +24,25 @@ namespace Errlings.Platform
             private readonly int _player;
             private readonly StickCalibrator _stick = new StickCalibrator();
             public WandInput(TiltFiveRig rig, int player) { _rig = rig; _player = player; }
+            private Ray _aim;
+            private bool _seen;
 
             public WandState Read()
             {
                 var index = Index(_player);
                 var s = new WandState();
                 if (!Player.IsConnected(index) || !T5Input.TryGetStickTilt(out var tilt, ControllerIndex.Right, index)) return s;
+                // Ohne Verfolgung liefert das SDK eine Null-Lage: dann bleibt der Zeiger, wo er zuletzt war.
+                if (Wand.IsTracked(ControllerIndex.Right, index))
+                {
+                    var position = Wand.GetPosition(ControllerIndex.Right, ControllerPosition.Aim, index);
+                    var rotation = Wand.GetRotation(ControllerIndex.Right, index);
+                    _aim = new Ray(position, rotation * Vector3.forward);
+                    _seen = true;
+                }
+                if (!_seen) return s;
                 s.Connected = true;
-                var position = Wand.GetPosition(ControllerIndex.Right, ControllerPosition.Aim, index);
-                var rotation = Wand.GetRotation(ControllerIndex.Right, index);
-                s.Aim = new Ray(position, rotation * Vector3.forward);
+                s.Aim = _aim;
                 s.Trigger = T5Input.GetTrigger(ControllerIndex.Right, index);
                 s.Stick = _stick.Apply(tilt, Time.unscaledDeltaTime);
                 if (Held(T5Input.WandButton.One, index)) s.Held |= Buttons.ZoomIn;
@@ -113,11 +122,26 @@ namespace Errlings.Platform
             // Welteinheiten je Meter messen statt die Skalenrichtung des SDK anzunehmen.
             float wanted = span / BoardMeters;
             float current = UnitsPerMeter(player);
-            if (current < 0.0001f || Mathf.Abs(current - wanted) < wanted * 0.001f) return;
-            float before = board.localScale.x;
-            board.localScale = Vector3.one * (before * 2f);
-            bool proportional = UnitsPerMeter(player) > current;
-            board.localScale = Vector3.one * (proportional ? before * wanted / current : before * current / wanted);
+            if (current < 0.0001f) return;
+            if (Mathf.Abs(current - wanted) >= wanted * 0.001f)
+            {
+                float before = board.localScale.x;
+                board.localScale = Vector3.one * (before * 2f);
+                bool proportional = UnitsPerMeter(player) > current;
+                board.localScale = Vector3.one * (proportional ? before * wanted / current : before * current / wanted);
+            }
+            // Die Blickmitte gehört in die Mitte der Fläche, nicht in den Ursprung des Bretts.
+            board.position = center - board.rotation * SurfaceCenter(player) * UnitsPerMeter(player);
+        }
+
+        /// <summary>Ursprung zur Flächenmitte in Metern; beim XE-Brett nicht null.</summary>
+        private static Vector3 SurfaceCenter(int player)
+        {
+            if (!TiltFive.GameBoard.TryGetGameboardType(Index(player), out var type) || type == GameboardType.GameboardType_None
+                || !TiltFive.GameBoard.TryGetGameboardExtents(type, out var extents)) return Vector3.zero;
+            var offset = extents.GetPhysicalCenterPositionInGameboardSpace();
+            offset.y = 0;
+            return offset;
         }
 
         private float UnitsPerMeter(int player)

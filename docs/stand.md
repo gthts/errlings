@@ -1,5 +1,11 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 3
+
+Aus den Erfahrungen der Nachbarsitzungen (Marbles, Forest): Blickpunkt in der Flächenmitte des XE-Bretts,
+Zeiger bleibt bei verlorener Wandverfolgung stehen, Brillenton tauschbar. Alles drei nur ohne Brillen gebaut,
+nicht an echter Hardware erprobt.
+
 ## Prototyp 2
 
 Neu seit Prototyp 1:
