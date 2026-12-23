@@ -1,0 +1,41 @@
+namespace Errlings.Sim
+{
+    /// <summary>Wachtürme bewerfen Gegner in Reichweite.</summary>
+    public static class WatchtowerSystem
+    {
+        public const float Range = 6f;
+
+        public static void Tick(Simulation sim, float dt)
+        {
+            foreach (var b in sim.Buildings)
+            {
+                if (b.Destroyed || !b.IsComplete || b.Type.Kind != BuildingKind.Watchtower) continue;
+                b.ShootCooldown -= dt;
+                if (b.ShootCooldown > 0) continue;
+                var foe = sim.NearestErrling(1 - b.Faction, b.Center, Range, e => e.HeldBy < 0 && !e.IsChild);
+                if (foe == null) continue;
+                b.ShootCooldown = 1.4f;
+                sim.Emit(SimEventKind.Throw, b.Center, b.Faction, b.Id, foe.Position);
+                sim.DamageErrling(foe, 5f);
+            }
+        }
+    }
+
+    /// <summary>Sieg und Niederlage.</summary>
+    public sealed class DefeatSystem
+    {
+        private readonly int[] _abandoned = new int[2];
+
+        public void Tick(Simulation sim)
+        {
+            for (int f = 0; f < 2; f++)
+            {
+                bool people = sim.Errlings.Exists(e => e.Faction == f && !e.Gone);
+                bool houses = sim.Buildings.Exists(b => b.Faction == f && !b.Destroyed && b.Type.Kind != BuildingKind.Harbor);
+                // Verlassene Häuser verfallen nach kurzer Zeit.
+                _abandoned[f] = people ? 0 : _abandoned[f] + 1;
+                if (!people && (!houses || _abandoned[f] > 10)) sim.Win(1 - f);
+            }
+        }
+    }
+}

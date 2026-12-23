@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+
+namespace Errlings.Sim
+{
+    /// <summary>Fähigkeiten des Gegners je Schwierigkeitsgrad: er ist nur schneller und entschlossener.</summary>
+    public sealed class AiProfile
+    {
+        public float ThinkSeconds;
+        public int ActionsPerThought;
+        /// <summary>Früheste Sekunde eines Angriffs.</summary>
+        public float FirstAttack;
+        public float AttackPause;
+        public int AttackSize;
+        public bool UsesThreats;
+        /// <summary>Raufbolde, die der Gegner heranzieht.</summary>
+        public int Army;
+
+        public static AiProfile For(Difficulty d)
+        {
+            switch (d)
+            {
+                case Difficulty.Leicht:
+                    return new AiProfile { ThinkSeconds = 7f, ActionsPerThought = 1, FirstAttack = 24 * 60, AttackPause = 300, AttackSize = 4, Army = 4 };
+                case Difficulty.Mittel:
+                    return new AiProfile { ThinkSeconds = 3.5f, ActionsPerThought = 1, FirstAttack = 18 * 60, AttackPause = 220, AttackSize = 6, Army = 8 };
+                default:
+                    return new AiProfile { ThinkSeconds = 1.8f, ActionsPerThought = 2, FirstAttack = 17 * 60, AttackPause = 150, AttackSize = 8, Army = 12, UsesThreats = true };
+            }
+        }
+    }
+
+    /// <summary>
+    /// Regelbasierter Gegner. Er sieht den Spielzustand, handelt aber ausschließlich über Befehle
+    /// mit begrenzter Geschwindigkeit. Auch als Autopilot für Balancing-Tests verwendbar.
+    /// </summary>
+    public sealed class AiController
+    {
+        private readonly int _faction;
+        public readonly AiProfile Profile;
+        private float _timer, _nextAttack;
+        private int _budget;
+        private const int Hand = 10;
+
+        public AiController(int faction, Difficulty difficulty)
+        {
+            _faction = faction;
+            Profile = AiProfile.For(difficulty);
+            _nextAttack = Profile.FirstAttack;
+        }
+
+        /// <summary>Zahl der bisher ausgeführten Eingriffe (Messgröße für das Balancing).</summary>
+        public int Actions { get; private set; }
+
+        public void Tick(Simulation sim, float dt)
+        {
+            _timer -= dt;
+            if (_timer > 0 || sim.Winner >= 0) return;
+            _timer = Profile.ThinkSeconds;
+            _budget = Profile.ActionsPerThought;
+            var hall = sim.TownHall(_faction);
+            if (hall == null) { LastStand(sim); return; }
+
+            Defend(sim, hall);
+            if (_budget > 0) Plan(sim, hall);
+            Attack(sim);
+            Care(sim);
+            Assign(sim, hall);
+        }
+
+        private void Do(Simulation sim, ICommand command)
+        {
+            if (!sim.Execute(command)) return;
+            _budget--;
+            Actions++;
+        }
+
+        private List<Errling> Mine(Simulation sim, Func<Errling, bool> predicate = null) =>
+            sim.Errlings.FindAll(e => e.Faction == _faction && !e.Gone && !e.IsChild && e.HeldBy < 0 && (predicate == null || predicate(e)));
+
+        private bool Move(Simulation sim, Errling e, Vec2 to)
+        {
+            var choice = DropRules.Evaluate(sim, e, to);
+            if (!choice.Allowed || !sim.Execute(new PickUpErrling(_faction, Hand, e.Id))) return false;
+            sim.Execute(new DropErrling(_faction, e.Id, to));
+            _budget--;
+            Actions++;
+            return true;
+        }
+
+        private void Care(Simulation sim)
+        {
+            foreach (var e in Mine(sim))
+            {
+                if (_budget <= 0) return;
+                bool distracted = e.Activity != null && e.Activity.IsDistraction;
+                if (distracted && e.Job.Kind != JobKind.Idle)
+                    Do(sim, Profile.UsesThreats && e.Mood > 88 ? (ICommand)new ThreatenErrling(_faction, e.Id) : new PokeErrling(_faction, e.Id));
+                else if (e.Mood < 40 && e.Activity == null && e.PokeCooldown <= 0)
+                    Do(sim, new PokeErrling(_faction, e.Id));
+            }
+        }
+
+        // ---- Bauplanung ---------------------------------------------------------
+
+        private int Count(Simulation sim, BuildingKind kind) =>
+            sim.Buildings.FindAll(b => b.Faction == _faction && !b.Destroyed && b.Type.Kind == kind).Count;
+
+        private void Plan(Simulation sim, Building hall)
+        {
+            if (sim.Buildings.FindAll(b => b.Faction == _faction && !b.IsComplete).Count >= 2) return;
+            int people = Mine(sim).Count;
+            int beds = 0;
+            foreach (var b in sim.Buildings) if (b.Faction == _faction) beds += b.Type.Beds;
+
+            BuildingKind? wanted = null;
+            if (Count(sim, BuildingKind.Field) < 2) wanted = BuildingKind.Field;
+            else if (Count(sim, BuildingKind.Sawmill) < 1) wanted = BuildingKind.Sawmill;
+            else if (Count(sim, BuildingKind.House) < 1) wanted = BuildingKind.House;
+            else if (Count(sim, BuildingKind.Bakery) < 1) wanted = BuildingKind.Bakery;
+            else if (beds <= people + 1 && Count(sim, BuildingKind.House) < 4) wanted = BuildingKind.House;
+            else if (Count(sim, BuildingKind.Field) < 3 && people > 11 || Count(sim, BuildingKind.Field) < 5 && sim.FoodStock(_faction) < people) wanted = BuildingKind.Field;
+            else if (hall.Level >= 2 && Count(sim, BuildingKind.BrawlSchool) < 1) wanted = BuildingKind.BrawlSchool;
+            else if (hall.Level >= 2 && Count(sim, BuildingKind.Watchtower) < 2) wanted = BuildingKind.Watchtower;
+
+            if (hall.Level < 2 && people >= 9 && UpgradeTownHall.Affordable(sim, _faction)) { Do(sim, new UpgradeTownHall(_faction)); return; }
+            if (wanted == null || !sim.IsUnlocked(wanted.Value, _faction)) return;
+            var spot = FindSpot(sim, wanted.Value, hall);
+            if (spot != null) Do(sim, new PlaceBuilding(_faction, wanted.Value, spot.Value));
+        }
+
+        private Cell? FindSpot(Simulation sim, BuildingKind kind, Building hall)
+        {
+            var center = hall.Center.ToCell();
+            // Türme stehen in Richtung des Gegners.
+            if (kind == BuildingKind.Watchtower)
+            {
+                var other = sim.Starts[1 - _faction];
+                center = new Cell(center.X + Math.Sign(other.X - center.X) * 5, center.Y + Math.Sign(other.Y - center.Y) * 5);
+            }
+            return sim.Map.FindNear(center, 16, c => sim.CanPlace(kind, c) && sim.Map.IsWalkable(new Cell(c.X, c.Y - 1)));
+        }
+
+        // ---- Arbeit zuteilen ----------------------------------------------------
+
+        private void Assign(Simulation sim, Building hall)
+        {
+            int guard = 0;
+            while (_budget > 0 && guard++ < 4)
+            {
+                var free = Mine(sim, e => e.Job.Kind == JobKind.Idle && e.Activity == null);
+                Errling worker = free.Count > 0 ? free[0] : null;
+                var want = NextNeed(sim, hall);
+                if (want == null) return;
+                if (worker == null)
+                {
+                    worker = Spare(sim);
+                    if (worker == null) return;
+                }
+                if (!Move(sim, worker, want.Value)) return;
+            }
+        }
+
+        /// <summary>Wen kann man am ehesten abziehen? Wartende zuerst, dann überzählige Sammler.</summary>
+        private Errling Spare(Simulation sim)
+        {
+            var busy = Mine(sim, e => e.Activity == null);
+            var waiting = busy.Find(e => e.Job.Building != null && e.Job.Building.StuckSeconds > 20 &&
+                                         (e.Job.Kind == JobKind.Build || e.Job.Kind == JobKind.Workshop));
+            if (waiting != null) return waiting;
+            bool noStone = sim.StockOf(_faction, Good.Stone) < 4 && !busy.Exists(e => e.Job.Kind == JobKind.Mine);
+            bool noWood = sim.StockOf(_faction, Good.Log) < 2 && !busy.Exists(e => e.Job.Kind == JobKind.Lumber);
+            if (noStone || noWood)
+                return busy.Find(e => e.Job.Kind == (noStone ? JobKind.Lumber : JobKind.Mine) || e.Job.Kind == JobKind.Fish);
+            return busy.Find(e => (e.Job.Kind == JobKind.Lumber || e.Job.Kind == JobKind.Mine) && e.Monotony > Balance.BoredAfterHours);
+        }
+
+        private Vec2? NextNeed(Simulation sim, Building hall)
+        {
+            var mine = Mine(sim);
+            int Jobs(JobKind k) => mine.FindAll(e => e.Job.Kind == k).Count;
+            int carriers = Jobs(JobKind.Carrier);
+            var sites = sim.Buildings.FindAll(b => b.Faction == _faction && !b.IsComplete);
+
+            if (carriers < 1) return hall.Center;
+            foreach (var site in sites)
+                if (sim.CountJobs(site, JobKind.Build) < site.Type.MaxBuilders) return site.Center;
+
+            var quarry = sim.Map.NearestNode(NodeKind.Rock, hall.Center, 30);
+            if (quarry != null && sim.StockOf(_faction, Good.Stone) < 4 && Jobs(JobKind.Mine) < 1) return quarry.Cell.Center;
+
+            int food = sim.FoodStock(_faction);
+            foreach (var b in sim.Buildings)
+            {
+                if (b.Faction != _faction || !b.IsComplete || b.Type.Recipe == null) continue;
+                if (sim.CountJobs(b, JobKind.Workshop) >= 1) continue;
+                if (b.Type.Kind == BuildingKind.Sawmill && sim.StockOf(_faction, Good.Plank) > 20) continue;
+                return b.Center;
+            }
+            if (carriers < 1 + mine.Count / 6) return hall.Center;
+
+            bool logs = sim.StockOf(_faction, Good.Log) < 12, stones = sim.StockOf(_faction, Good.Stone) < 14;
+            var tree = sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30);
+            var rock = sim.Map.NearestNode(NodeKind.Rock, hall.Center, 30);
+            if (tree != null && (Jobs(JobKind.Lumber) < 1 || logs && Jobs(JobKind.Lumber) < 3)) return tree.Cell.Center;
+            if (rock != null && (Jobs(JobKind.Mine) < 1 || stones && Jobs(JobKind.Mine) < 3)) return rock.Cell.Center;
+
+            if (food < mine.Count * 2 && Jobs(JobKind.Fish) < 2)
+            {
+                var water = sim.Map.FindNear(hall.Center.ToCell(), 18, c => sim.Map[c].Terrain == TerrainKind.Water);
+                if (water != null) return water.Value.Center;
+            }
+            int surplus = sim.StockOf(_faction, Good.Stone) + sim.StockOf(_faction, Good.Plank) + Math.Max(0, food - mine.Count * 2);
+            if (hall.Level < 2 && mine.Count >= 9 && Jobs(JobKind.Caravan) < 1 && surplus > 18) return sim.Harbors[_faction].Center;
+
+            var school = sim.Buildings.Find(b => b.Faction == _faction && b.IsComplete && b.Type.Kind == BuildingKind.BrawlSchool);
+            if (school != null && mine.FindAll(e => e.IsFighter).Count < Profile.Army &&
+                sim.CountJobs(school, JobKind.Train) < school.Type.MaxWorkers) return school.Center;
+
+            if (tree != null && Jobs(JobKind.Lumber) < 3) return tree.Cell.Center;
+            if (rock != null) return rock.Cell.Center;
+            return tree?.Cell.Center;
+        }
+
+        // ---- Kampf --------------------------------------------------------------
+
+        private void Defend(Simulation sim, Building hall)
+        {
+            Errling intruder = null;
+            foreach (var b in sim.Buildings)
+            {
+                if (b.Faction != _faction) continue;
+                intruder = sim.NearestErrling(1 - _faction, b.Center, 5f);
+                if (intruder != null) break;
+            }
+            if (intruder == null) return;
+            int attackers = sim.Errlings.FindAll(e => e.Faction != _faction && Vec2.Distance(e.Position, intruder.Position) < 6f).Count;
+            var defenders = Mine(sim, e => e.Job.Kind == JobKind.Fight && Vec2.Distance(e.Position, intruder.Position) < 8f).Count;
+            var helpers = Mine(sim, e => e.Job.Kind != JobKind.Fight && !e.IsAsleep);
+            helpers.Sort((a, b) => (b.IsFighter ? 1 : 0) - (a.IsFighter ? 1 : 0));
+            int wanted = Math.Min(attackers + 2 - defenders, 2 * Profile.ActionsPerThought);
+            for (int i = 0; i < wanted && i < helpers.Count; i++) Move(sim, helpers[i], intruder.Position);
+        }
+
+        private void Attack(Simulation sim)
+        {
+            if (sim.Time < _nextAttack) return;
+            bool desperate = sim.Time > Profile.FirstAttack * 2;
+            var fighters = Mine(sim, e => e.Job.Kind != JobKind.Fight && !e.IsAsleep && (e.IsFighter || desperate));
+            if (fighters.Count < Profile.AttackSize) return;
+            // Kein Angriff gegen eine klare Übermacht.
+            int foes = sim.Errlings.FindAll(e => e.Faction != _faction && e.IsFighter).Count;
+            if (!desperate && fighters.Count < foes) return;
+            var target = sim.NearestBuilding(1 - _faction, sim.TownHall(_faction).Center, b => b.Type.Kind != BuildingKind.Harbor);
+            if (target == null) return;
+            _nextAttack = sim.Time + Profile.AttackPause;
+            foreach (var f in fighters)
+                Move(sim, f, sim.ApproachPoint(target, sim.TownHall(_faction).Center));
+        }
+
+        private void LastStand(Simulation sim)
+        {
+            var target = sim.NearestBuilding(1 - _faction, sim.Starts[_faction].Center, b => b.Type.Kind != BuildingKind.Harbor);
+            if (target == null) return;
+            foreach (var e in Mine(sim, x => x.Job.Kind != JobKind.Fight && x.Activity == null)) Move(sim, e, target.Center);
+        }
+    }
+}

@@ -1,0 +1,163 @@
+using System;
+using System.Diagnostics;
+using System.Linq;
+using Errlings.Sim;
+
+/// <summary>Tests der Simulation ohne Unity. Aufruf: tools\test.ps1 [balance]</summary>
+internal static class Program
+{
+    private static int _failed;
+
+    private static int Main(string[] args)
+    {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        if (args.Contains("balance")) { Balancing.Verbose = args.Contains("-v"); Balancing.Run(); return 0; }
+        Run("Karten sind reproduzierbar und begehbar", Maps);
+        Run("Absetzen bestimmt die Arbeit", Drops);
+        Run("Holzfäller liefert Stämme", Lumber);
+        Run("Bauen mit Bote und Bauarbeitern", Building);
+        Run("Klemmt 60/180 s", Stuck);
+        Run("Stupsen, Drohen, Wecken", Hands);
+        Run("Partie KI gegen KI läuft", Match);
+        Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
+        return _failed;
+    }
+
+    private static void Run(string name, Action test)
+    {
+        try { test(); Console.WriteLine("ok    " + name); }
+        catch (Exception ex) { _failed++; Console.WriteLine("FEHLT " + name + ": " + ex.Message + "\n" + ex.StackTrace); }
+    }
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new Exception(message);
+    }
+
+    private static Simulation NewSim(int seed = 3) => new Simulation(new MatchSettings { Seed = seed });
+
+    private static void Run(Simulation sim, float seconds, Action<Simulation> keep = null)
+    {
+        for (float t = 0; t < seconds; t += 1f) { keep?.Invoke(sim); sim.Advance(1f); }
+    }
+
+    /// <summary>Hält die Errlinge für gezielte Tests bei der Sache.</summary>
+    private static void Calm(Simulation sim)
+    {
+        sim.Animals.Animals.Clear();
+        foreach (var e in sim.Errlings) { e.ThreatSeconds = 5; e.Tiredness = 0; e.Mood = 80; }
+    }
+
+    private static void Maps()
+    {
+        foreach (MapSize size in Enum.GetValues(typeof(MapSize)))
+            for (int seed = 1; seed <= 8; seed++)
+            {
+                var a = MapGenerator.Generate(size, seed);
+                var b = MapGenerator.Generate(size, seed);
+                Check(a.Map.Nodes.Count == b.Map.Nodes.Count, "nicht reproduzierbar");
+                var sim = new Simulation(new MatchSettings { Size = size, Seed = seed });
+                var path = new Pathfinder(sim.Map);
+                for (int f = 0; f < 2; f++)
+                {
+                    var door = sim.TownHall(f).Door;
+                    Check(path.Find(door, sim.Harbors[f].Door) != null, $"Hafen {f} unerreichbar ({size}, {seed})");
+                    Check(sim.Map.NearestNode(NodeKind.Tree, door, 14) != null, "kein Baum");
+                    Check(sim.Map.NearestNode(NodeKind.Rock, door, 14) != null, "kein Fels");
+                }
+                Check(path.Find(sim.TownHall(0).Door, sim.TownHall(1).Door) != null, $"Völker getrennt ({size}, {seed})");
+            }
+    }
+
+    private static void Drops()
+    {
+        var sim = NewSim();
+        var e = sim.Errlings[0];
+        var tree = sim.Map.NearestNode(NodeKind.Tree, sim.TownHall(0).Center, 30);
+        Check(DropRules.Evaluate(sim, e, tree.Cell.Center).Job.Kind == JobKind.Lumber, "Baum");
+        var rock = sim.Map.NearestNode(NodeKind.Rock, sim.TownHall(0).Center, 30);
+        Check(DropRules.Evaluate(sim, e, rock.Cell.Center).Job.Kind == JobKind.Mine, "Fels");
+        Check(DropRules.Evaluate(sim, e, sim.TownHall(0).Center).Job.Kind == JobKind.Carrier, "Rathaus");
+        Check(DropRules.Evaluate(sim, e, sim.Harbors[0].Center).Job.Kind == JobKind.Caravan, "Hafen");
+        Check(DropRules.Evaluate(sim, e, sim.TownHall(1).Center).Job.Kind == JobKind.Fight, "Gegner");
+    }
+
+    private static void Assign(Simulation sim, Errling e, Vec2 p)
+    {
+        Check(sim.Execute(new PickUpErrling(e.Faction, 0, e.Id)), "greifen");
+        Check(sim.Execute(new DropErrling(e.Faction, e.Id, p)), "absetzen " + DropRules.Evaluate(sim, e, p).Hint);
+    }
+
+    private static void Lumber()
+    {
+        var sim = NewSim();
+        var tree = sim.Map.NearestNode(NodeKind.Tree, sim.TownHall(0).Center, 30);
+        int before = sim.StockOf(0, Good.Log);
+        Assign(sim, sim.Errlings[0], tree.Cell.Center);
+        Run(sim, 90, Calm);
+        Check(sim.StockOf(0, Good.Log) > before, "keine Stämme angekommen");
+    }
+
+    private static Cell Spot(Simulation sim, BuildingKind kind) =>
+        sim.Map.FindNear(sim.TownHall(0).Center.ToCell(), 20, c => sim.CanPlace(kind, c)).Value;
+
+    private static void Building()
+    {
+        var sim = NewSim();
+        Check(sim.Execute(new PlaceBuilding(0, BuildingKind.Sawmill, Spot(sim, BuildingKind.Sawmill))), "platzieren");
+        var site = sim.Buildings.Last();
+        var mine = sim.Errlings.Where(x => x.Faction == 0).ToList();
+        Assign(sim, mine[0], sim.TownHall(0).Center);
+        Assign(sim, mine[1], site.Center);
+        Assign(sim, mine[2], site.Center);
+        Check(!DropRules.Evaluate(sim, mine[3], site.Center).Allowed, "Bauarbeiter-Grenze");
+        Run(sim, 180, Calm);
+        Check(site.IsComplete, $"nicht fertig ({site.Progress:P0}, {site.Problem}, {site.Materials.Total})");
+        Assign(sim, mine[1], site.Center);
+        Run(sim, 120, Calm);
+        Check(sim.StockOf(0, Good.Plank) > 4, "keine Bretter");
+    }
+
+    private static void Stuck()
+    {
+        var sim = NewSim();
+        var bakery = sim.AddBuilding(BuildingKind.Bakery, 0, Spot(sim, BuildingKind.Bakery), complete: true);
+        var e = sim.Errlings[0];
+        Assign(sim, e, bakery.Center);
+        Run(sim, 70, Calm);
+        Check(bakery.Problem != null && bakery.StuckSeconds > 60, "kein Problem erkannt");
+        Run(sim, 130, Calm);
+        Check(e.Job.Kind == JobKind.Idle, "Arbeiter blieb");
+    }
+
+    private static void Hands()
+    {
+        var sim = NewSim();
+        var e = sim.Errlings[0];
+        e.Mood = 50;
+        sim.Execute(new PokeErrling(0, e.Id));
+        Check(e.Mood > 55, "Stupsen");
+        sim.Execute(new ThreatenErrling(0, e.Id));
+        Check(e.ThreatSeconds > 0 && e.Efficiency > 1f, "Drohen");
+        e.Tiredness = 8;
+        e.ThreatSeconds = 0;
+        Run(sim, 40);
+        Check(e.IsAsleep, "schläft nicht");
+        float mood = e.Mood;
+        sim.Execute(new PokeErrling(0, e.Id));
+        Check(!e.IsAsleep && e.Mood < mood, "Wecken");
+    }
+
+    private static void Match()
+    {
+        var sim = NewSim(11);
+        var a = new AiController(0, Difficulty.Mittel);
+        var b = new AiController(1, Difficulty.Mittel);
+        for (int t = 0; t < 600 * 10 && sim.Winner < 0; t++)
+        {
+            a.Tick(sim, 0.1f); b.Tick(sim, 0.1f); sim.Advance(0.1f);
+            sim.Events.Clear();
+        }
+        Check(sim.Buildings.Count(x => x.Faction == 0 && x.IsComplete) >= 4, "KI baut nicht");
+    }
+}

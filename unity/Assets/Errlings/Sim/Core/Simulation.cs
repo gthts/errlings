@@ -1,0 +1,429 @@
+using System;
+using System.Collections.Generic;
+
+namespace Errlings.Sim
+{
+    public enum Difficulty { Leicht, Mittel, Schwer }
+
+    public sealed class MatchSettings
+    {
+        public MapSize Size = MapSize.Mittel;
+        public Difficulty Difficulty = Difficulty.Mittel;
+        public int Seed = 1;
+        /// <summary>Errlinge je Volk zu Beginn.</summary>
+        public int StartErrlings = 7;
+    }
+
+    /// <summary>
+    /// Die gesamte Spielwelt einer Partie. Kennt keine Engine: Darstellung liest den Zustand,
+    /// Eingaben und Computergegner verändern ihn nur über <see cref="ICommand"/>.
+    /// </summary>
+    public sealed class Simulation
+    {
+        public const float Step = 0.1f;
+
+        public readonly MatchSettings Settings;
+        public readonly GameMap Map;
+        public readonly Rng Rng;
+        public readonly List<Errling> Errlings = new List<Errling>();
+        public readonly List<Building> Buildings = new List<Building>();
+        public readonly AnimalSystem Animals = new AnimalSystem();
+        public readonly Cell[] Starts;
+        public readonly Building[] Harbors = new Building[2];
+        /// <summary>Meldungen seit dem letzten Abholen.</summary>
+        public readonly Queue<SimEvent> Events = new Queue<SimEvent>();
+        /// <summary>Beschwerden je Errling (für die Lupe), verfallen nach kurzer Zeit.</summary>
+        private readonly Dictionary<int, (string text, float until)> _complaints = new Dictionary<int, (string, float)>();
+
+        public float Time { get; private set; }
+        /// <summary>-1 solange die Partie läuft, sonst das siegreiche Volk.</summary>
+        public int Winner { get; private set; } = -1;
+
+        private readonly Pathfinder _paths;
+        private readonly MoodSystem _mood = new MoodSystem();
+        private readonly StuckSystem _stuck = new StuckSystem();
+        private readonly PopulationSystem _population = new PopulationSystem();
+        private readonly DefeatSystem _defeat = new DefeatSystem();
+        private float _accumulator, _secondTimer;
+        private int _nextErrlingId = 1, _nextBuildingId = 1;
+
+        public Simulation(MatchSettings settings)
+        {
+            Settings = settings;
+            var generated = MapGenerator.Generate(settings.Size, settings.Seed);
+            Map = generated.Map;
+            Starts = generated.Starts;
+            Rng = new Rng(settings.Seed * 31 + 5);
+            _paths = new Pathfinder(Map);
+
+            for (int f = 0; f < 2; f++)
+            {
+                var hall = AddBuilding(BuildingKind.TownHall, f, Starts[f], complete: true);
+                hall.Stored.Add(Good.Log, 16);
+                hall.Stored.Add(Good.Plank, 4);
+                hall.Stored.Add(Good.Stone, 12);
+                hall.Stored.Add(Good.Bread, 24);
+                Harbors[f] = AddBuilding(BuildingKind.Harbor, f, generated.Harbors[f], complete: true);
+                for (int i = 0; i < settings.StartErrlings; i++)
+                {
+                    var p = hall.Door + new Vec2((i % 4) - 1.5f, -0.6f - (i / 4) * 0.8f);
+                    AddErrling(f, Map.IsWalkable(p.ToCell()) ? p : hall.Door);
+                }
+            }
+            Events.Clear();
+        }
+
+        // ---- Takt -------------------------------------------------------------
+
+        /// <summary>Rechnet in festen Schritten, unabhängig von der Bildrate.</summary>
+        public void Advance(float seconds)
+        {
+            _accumulator += seconds;
+            while (_accumulator >= Step)
+            {
+                _accumulator -= Step;
+                Tick(Step);
+            }
+        }
+
+        private void Tick(float dt)
+        {
+            if (Winner >= 0) return;
+            Time += dt;
+            Animals.Tick(this, dt);
+
+            for (int i = 0; i < Errlings.Count; i++)
+            {
+                var e = Errlings[i];
+                e.Moving = false;
+                e.Working = false;
+                if (e.Gone || e.HeldBy >= 0) continue;
+                _mood.Tick(this, e, dt);
+                if (e.Activity != null)
+                {
+                    var activity = e.Activity;
+                    if (!activity.Tick(this, e, dt) && e.Activity == activity) EndActivity(e);
+                }
+                else if (!e.Job.Tick(this, e, dt)) SetJob(e, new IdleJob());
+            }
+
+            foreach (var b in Buildings) b.SinceHit += dt;
+            _secondTimer += dt;
+            if (_secondTimer >= 1f)
+            {
+                _secondTimer -= 1f;
+                _stuck.Tick(this);
+                _population.Tick(this);
+                _defeat.Tick(this);
+                Regrow();
+            }
+            WatchtowerSystem.Tick(this, dt);
+            Errlings.RemoveAll(e => e.Gone);
+            Buildings.RemoveAll(b => b.Destroyed);
+        }
+
+        // ---- Errlinge -----------------------------------------------------------
+
+        public Errling AddErrling(int faction, Vec2 position)
+        {
+            int id = _nextErrlingId++;
+            var trait = (Trait)Rng.Range(0, Enum.GetValues(typeof(Trait)).Length);
+            var e = new Errling(id, Names.Next(Rng, id), trait, faction, position);
+            e.Tiredness = Rng.Range(0f, 2f);
+            Errlings.Add(e);
+            return e;
+        }
+
+        public Errling FindErrling(int id) => Errlings.Find(e => e.Id == id && !e.Gone);
+
+        public Errling NearestErrling(int faction, Vec2 from, float radius, Func<Errling, bool> predicate = null)
+        {
+            Errling best = null;
+            float bestDist = radius;
+            foreach (var e in Errlings)
+            {
+                if (e.Faction != faction || e.Gone) continue;
+                float d = Vec2.Distance(from, e.Position);
+                if (d >= bestDist || (predicate != null && !predicate(e))) continue;
+                best = e; bestDist = d;
+            }
+            return best;
+        }
+
+        public void SetJob(Errling e, Job job)
+        {
+            e.Job.Abort(this, e);
+            if (e.Job.Kind != job.Kind) e.Monotony = 0;
+            e.Job = job;
+            e.Path = null;
+        }
+
+        public void Interrupt(Errling e, Activity activity)
+        {
+            e.Activity = activity;
+            e.Path = null;
+        }
+
+        private void EndActivity(Errling e)
+        {
+            var activity = e.Activity;
+            e.Activity = null;
+            e.Path = null;
+            if (!activity.IsDistraction) return;
+            // Errlinge sind doof: nach der Ablenkung ist der Auftrag meist vergessen.
+            float remember = e.Trait == Trait.Fleissig ? 0.7f : e.Mood > 70 ? 0.35f : 0.1f;
+            if (e.ThreatSeconds > 0) remember += 0.3f;
+            if (!Rng.Chance(remember)) SetJob(e, new IdleJob());
+        }
+
+        public void WokeUp(Errling e, bool rested)
+        {
+            Emit(SimEventKind.WakeUp, e.Position, e.Faction, e.Id);
+            // Ausgeschlafen und gut gelaunt findet man meistens zur Arbeit zurück.
+            float remember = e.Mood > 70 ? 0.85f : e.Mood > 45 ? 0.6f : 0.25f;
+            if (!rested) remember = 1f;
+            if (!Rng.Chance(remember)) SetJob(e, new IdleJob());
+        }
+
+        /// <summary>Errling läuft Richtung Ziel; true, wenn er angekommen ist.</summary>
+        public bool MoveTowards(Errling e, Vec2 goal, float speed, float dt)
+        {
+            if (Vec2.Distance(e.Position, goal) < 0.12f) { e.Path = null; return true; }
+            if (e.Path == null || Vec2.Distance(e.PathGoal, goal) > 0.7f || e.PathIndex >= e.Path.Count)
+            {
+                e.Path = _paths.Find(e.Position, goal) ?? new List<Vec2> { goal };
+                e.PathGoal = goal;
+                e.PathIndex = 0;
+            }
+            float move = speed * dt * (e.IsChild ? 0.8f : 1f);
+            while (move > 0 && e.PathIndex < e.Path.Count)
+            {
+                var next = e.Path[e.PathIndex];
+                var diff = next - e.Position;
+                float d = diff.Length;
+                if (d > 0.001f) e.Facing = diff;
+                if (d <= move) { e.Position = next; move -= d; e.PathIndex++; }
+                else { e.Position += diff * (move / d); move = 0; }
+            }
+            e.Moving = true;
+            return Vec2.Distance(e.Position, goal) < 0.12f;
+        }
+
+        public void Complain(Errling e, string text) => _complaints[e.Id] = (text, Time + 3f);
+
+        public string ComplaintOf(Errling e) =>
+            _complaints.TryGetValue(e.Id, out var c) && c.until > Time ? c.text : null;
+
+        // ---- Gebäude ------------------------------------------------------------
+
+        public Building AddBuilding(BuildingKind kind, int faction, Cell origin, bool complete)
+        {
+            var type = BuildingCatalog.Get(kind);
+            var b = new Building(_nextBuildingId++, type, faction, origin, complete);
+            Buildings.Add(b);
+            for (int dx = 0; dx < type.Size; dx++)
+            for (int dy = 0; dy < type.Size; dy++)
+            {
+                var c = new Cell(origin.X + dx, origin.Y + dy);
+                if (!Map.InBounds(c)) continue;
+                var t = Map[c];
+                if (t.Node != null) Map.RemoveNode(t.Node);
+                t.Building = b;
+                if (t.Terrain == TerrainKind.Water) t.Terrain = TerrainKind.Sand;
+            }
+            return b;
+        }
+
+        /// <summary>Freie, ebene Fläche ohne Fundstellen und mit Luft zum Vorbeilaufen.</summary>
+        public bool CanPlace(BuildingKind kind, Cell origin)
+        {
+            int size = BuildingCatalog.Get(kind).Size;
+            for (int dx = -1; dx <= size; dx++)
+            for (int dy = -1; dy <= size; dy++)
+            {
+                var c = new Cell(origin.X + dx, origin.Y + dy);
+                bool inside = dx >= 0 && dy >= 0 && dx < size && dy < size;
+                if (!Map.InBounds(c)) return false;
+                var t = Map[c];
+                if (t.Building != null) return false;
+                if (inside && (t.Terrain == TerrainKind.Water || t.Node != null)) return false;
+            }
+            return true;
+        }
+
+        public bool IsUnlocked(BuildingKind kind, int faction)
+        {
+            var type = BuildingCatalog.Get(kind);
+            var hall = TownHall(faction);
+            if (hall == null || hall.Level < type.RequiredTownHallLevel) return false;
+            return type.RequiredBuilding == null ||
+                   Buildings.Exists(b => b.Faction == faction && b.IsComplete && !b.Destroyed && b.Type.Kind == type.RequiredBuilding);
+        }
+
+        public Building TownHall(int faction) =>
+            Buildings.Find(b => b.Faction == faction && !b.Destroyed && b.Type.Kind == BuildingKind.TownHall);
+
+        public Building FindBuilding(int id) => Buildings.Find(b => b.Id == id && !b.Destroyed);
+
+        public Building BuildingAt(Vec2 p)
+        {
+            var c = p.ToCell();
+            return Map.InBounds(c) ? Map[c].Building : null;
+        }
+
+        public Building NearestBuilding(int faction, Vec2 from, Func<Building, bool> predicate)
+        {
+            Building best = null;
+            float bestDist = float.MaxValue;
+            foreach (var b in Buildings)
+            {
+                if (b.Faction != faction || b.Destroyed) continue;
+                float d = Vec2.Distance(from, b.Center);
+                if (d >= bestDist || !predicate(b)) continue;
+                best = b; bestDist = d;
+            }
+            return best;
+        }
+
+        public int CountJobs(Building b, JobKind kind)
+        {
+            int n = 0;
+            foreach (var e in Errlings) if (!e.Gone && e.Job.Kind == kind && e.Job.Building == b) n++;
+            return n;
+        }
+
+        public Vec2 ApproachPoint(Building b, Vec2 from)
+        {
+            float x = Math.Max(b.Origin.X - 0.4f, Math.Min(from.X, b.Origin.X + b.Type.Size + 0.4f));
+            float y = Math.Max(b.Origin.Y - 0.4f, Math.Min(from.Y, b.Origin.Y + b.Type.Size + 0.4f));
+            return new Vec2(x, y);
+        }
+
+        public void FinishBuilding(Building b)
+        {
+            b.Progress = 1f;
+            // Restmaterial wird verbaut.
+            foreach (var (good, n) in b.Type.Cost.Items()) b.Materials.TryRemove(good, n);
+            Emit(SimEventKind.BuildingFinished, b.Center, b.Faction, b.Id);
+        }
+
+        public void DamageBuilding(Building b, float damage)
+        {
+            if (b.Destroyed || b.Type.Kind == BuildingKind.Harbor) return;
+            b.Health -= damage;
+            b.SinceHit = 0;
+            if (b.Health <= 0) RemoveBuilding(b);
+        }
+
+        public void RemoveBuilding(Building b)
+        {
+            b.Destroyed = true;
+            for (int dx = 0; dx < b.Type.Size; dx++)
+            for (int dy = 0; dy < b.Type.Size; dy++)
+            {
+                var c = new Cell(b.Origin.X + dx, b.Origin.Y + dy);
+                if (Map.InBounds(c) && Map[c].Building == b) Map[c].Building = null;
+            }
+            Emit(SimEventKind.BuildingDestroyed, b.Center, b.Faction, b.Id);
+        }
+
+        public void DamageErrling(Errling e, float damage)
+        {
+            e.Health -= damage;
+            e.SinceHit = 0;
+            // Wer angegriffen wird und nicht rauft, läuft erschrocken davon – außer Raufbolde, die wehren sich.
+            if (e.Health <= 0)
+            {
+                SetJob(e, new IdleJob());
+                e.Gone = true;
+                Emit(SimEventKind.Defeated, e.Position, e.Faction, e.Id);
+                return;
+            }
+            if (e.Job.Kind == JobKind.Fight || e.IsAsleep || e.IsChild) return;
+            if (e.IsFighter) { e.Activity = null; SetJob(e, new FightJob(e.Position)); }
+        }
+
+        // ---- Versorgung -------------------------------------------------------
+
+        public Building FindHome(Errling e)
+        {
+            return NearestBuilding(e.Faction, e.Position, b => b.IsComplete && b.Type.Beds > 0);
+        }
+
+        public int FoodStock(int faction)
+        {
+            int n = 0;
+            foreach (var b in Buildings)
+            {
+                if (b.Faction != faction || b.Destroyed) continue;
+                foreach (var g in Goods.All)
+                    if (Goods.IsFood(g)) n += b.Stored[g] + (b.Type.Recipe != null && b.Type.Recipe.Output == g ? b.Outputs[g] : 0);
+            }
+            return n;
+        }
+
+        public int StockOf(int faction, Good g)
+        {
+            int n = 0;
+            foreach (var b in Buildings)
+                if (b.Faction == faction && !b.Destroyed) n += b.Stored[g] + b.Outputs[g];
+            return n;
+        }
+
+        public void Eat(Errling e, Building home)
+        {
+            int portions = e.Trait == Trait.Naschkatze ? 2 : 1;
+            var from = e.Position;
+            for (int i = 0; i < portions; i++)
+            {
+                Building larder = null;
+                Good food = default;
+                foreach (var g in new[] { Good.Bread, Good.SmokedFish, Good.Fish })
+                {
+                    larder = NearestBuilding(e.Faction, from, b => b.Stored[g] > 0 || (b.Type.Recipe?.Output == g && b.Outputs[g] > 0));
+                    if (larder != null) { food = g; break; }
+                }
+                if (larder == null)
+                {
+                    e.ChangeMood(-Balance.HungryMoodPenalty);
+                    Emit(SimEventKind.Hungry, e.Position, e.Faction, e.Id);
+                    return;
+                }
+                if (!larder.Stored.TryRemove(food)) larder.Outputs.TryRemove(food);
+                e.ChangeMood(food == Good.Fish ? 3 : 9);
+            }
+            Emit(SimEventKind.Eat, e.Position, e.Faction, e.Id);
+        }
+
+        // ---- Sonstiges ----------------------------------------------------------
+
+        public void FellTree(ResourceNode tree)
+        {
+            // Der Stumpf treibt neu aus.
+            tree.Amount = 4;
+            tree.Growth = 0f;
+            Emit(SimEventKind.TreeFelled, tree.Cell.Center, -1, tree.Id);
+        }
+
+        private void Regrow()
+        {
+            foreach (var n in Map.Nodes)
+                if (n.Kind == NodeKind.Tree && n.Growth < 1f) n.Growth = Math.Min(1f, n.Growth + 1f / 240f);
+        }
+
+        public void Win(int faction)
+        {
+            if (Winner >= 0) return;
+            Winner = faction;
+            Emit(SimEventKind.Victory, TownHall(faction)?.Center ?? Starts[faction].Center, faction, faction);
+        }
+
+        public void Emit(SimEventKind kind, Vec2 position, int faction, int subject, Vec2 target = default)
+        {
+            if (Events.Count > 500) Events.Dequeue();
+            Events.Enqueue(new SimEvent(kind, position, faction, subject, target));
+        }
+
+        public bool Execute(ICommand command) => Winner < 0 && command.Execute(this);
+    }
+}

@@ -1,0 +1,49 @@
+namespace Errlings.Sim
+{
+    /// <summary>
+    /// Erkennt klemmende Gebäude (1 Aufruf je Sekunde). Ab 60 s Gewitterwolke, ab 120 s schlechte
+    /// Laune, ab 180 s laufen die Arbeiter davon.
+    /// </summary>
+    public sealed class StuckSystem
+    {
+        public void Tick(Simulation sim)
+        {
+            foreach (var b in sim.Buildings)
+            {
+                if (b.Destroyed) continue;
+                b.Problem = Diagnose(sim, b);
+                b.StuckSeconds = b.Problem == null ? 0 : b.StuckSeconds + 1;
+                if (b.StuckSeconds < Balance.StuckMoodSeconds) continue;
+                foreach (var e in sim.Errlings)
+                {
+                    if (e.Gone || e.Job.Building != b || e.Activity != null) continue;
+                    e.ChangeMood(-0.4f);
+                    if (b.StuckSeconds < Balance.StuckQuitSeconds) continue;
+                    var away = b.Door + new Vec2(sim.Rng.Range(-7f, 7f), sim.Rng.Range(-7f, 7f));
+                    if (!sim.Map.IsWalkable(away.ToCell())) away = b.Door;
+                    sim.SetJob(e, new IdleJob());
+                    sim.Interrupt(e, new PanicActivity(away, "hat die Nase voll"));
+                    sim.Emit(SimEventKind.Grumble, e.Position, e.Faction, e.Id);
+                }
+            }
+        }
+
+        private static string Diagnose(Simulation sim, Building b)
+        {
+            if (!b.IsComplete)
+            {
+                if (b.HasAllMaterials) return null;
+                foreach (var (good, n) in b.Type.Cost.Items())
+                    if (b.Materials[good] < n) return "Es fehlt: " + Goods.Name(good);
+                return null;
+            }
+            var recipe = b.Type.Recipe;
+            if (recipe == null) return null;
+            if (b.Outputs[recipe.Output] + recipe.Amount > b.Type.OutputCapacity) return "Ausgang voll";
+            if (b.Production >= 0 || b.Inputs.Contains(recipe.Inputs)) return null;
+            if (sim.CountJobs(b, JobKind.Workshop) == 0) return null;
+            foreach (var (good, _) in recipe.Inputs.Items()) return "Es fehlt: " + Goods.Name(good);
+            return null;
+        }
+    }
+}
