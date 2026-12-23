@@ -8,6 +8,7 @@ namespace Errlings.Sim
             float hours = dt / Balance.SecondsPerGameHour;
             e.ThreatSeconds = System.Math.Max(0, e.ThreatSeconds - dt);
             e.RumorSeconds = System.Math.Max(0, e.RumorSeconds - dt);
+            e.AwakeSeconds = System.Math.Max(0, e.AwakeSeconds - dt);
             e.PokeCooldown = System.Math.Max(0, e.PokeCooldown - dt);
             e.ChildSeconds = System.Math.Max(0, e.ChildSeconds - dt);
             e.SinceHit += dt;
@@ -31,8 +32,8 @@ namespace Errlings.Sim
                 if (e.Mood < 65) e.ChangeMood(3 * hours);
             }
 
-            bool bedtime = e.Tiredness >= Balance.WorkHoursUntilTired ||
-                           DayCycle.IsNight(sim.Hour) && e.Tiredness >= Balance.TiredEnoughForNight;
+            bool bedtime = e.AwakeSeconds <= 0 && (e.Tiredness >= Balance.WorkHoursUntilTired ||
+                           DayCycle.IsNight(sim.Hour) && e.Tiredness >= Balance.TiredEnoughForNight);
             if (bedtime && e.Job.Kind != JobKind.Fight)
             {
                 sim.Emit(SimEventKind.Yawn, e.Position, e.Faction, e.Id);

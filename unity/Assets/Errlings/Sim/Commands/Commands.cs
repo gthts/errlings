@@ -143,6 +143,7 @@ namespace Errlings.Sim
             e.ChangeMood(e.Trait == Trait.Schlafmuetze ? -18 : -10);
             e.Activity = null;
             e.Path = null;
+            e.AwakeSeconds = Balance.WokenSeconds;
             sim.WokeUp(e, rested: false);
         }
     }

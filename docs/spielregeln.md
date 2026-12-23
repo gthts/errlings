@@ -118,3 +118,6 @@ hinteren Brettecke zeigt Sonne bzw. Mond. Die Färbung setzt der globale Shaderw
 - **Wachturm:** wirft nur mit Wache (1 Platz); ein Raufbold wirft doppelt so schnell. Die Wache ist oben unerreichbar.
 - Angegriffene Schläfer wachen auf (schlecht gelaunt).
 - Solange `MatchSettings.Calm` gilt (Tutorial bis zum „Feierabend“ in Teil 4), steht die Tagesuhr.
+- **Wecken** hält 40 Sekunden vor, dann darf der Geweckte wieder ins Bett.
+- **Nachtangriff** (nur „Schwer“): nach der Schonzeit, wenn wache gegnerische Raufbolde plus dreifach gezählte
+  Turmwachen höchstens halb so viele sind wie die eigene Truppe; die weckt der Gegner dafür einzeln.

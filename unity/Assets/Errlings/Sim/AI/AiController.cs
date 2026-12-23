@@ -13,6 +13,8 @@ namespace Errlings.Sim
         public float AttackPause;
         public int AttackSize;
         public bool UsesThreats;
+        /// <summary>Überfällt Schlafende, wenn die Gelegenheit günstig ist.</summary>
+        public bool NightRaids;
         /// <summary>Raufbolde, die der Gegner heranzieht.</summary>
         public int Army;
 
@@ -25,7 +27,7 @@ namespace Errlings.Sim
                 case Difficulty.Mittel:
                     return new AiProfile { ThinkSeconds = 3.5f, ActionsPerThought = 1, FirstAttack = 18 * 60, AttackPause = 220, AttackSize = 6, Army = 8 };
                 default:
-                    return new AiProfile { ThinkSeconds = 1.8f, ActionsPerThought = 2, FirstAttack = 17 * 60, AttackPause = 150, AttackSize = 8, Army = 12, UsesThreats = true };
+                    return new AiProfile { ThinkSeconds = 1.8f, ActionsPerThought = 2, FirstAttack = 17 * 60, AttackPause = 150, AttackSize = 8, Army = 12, UsesThreats = true, NightRaids = true };
             }
         }
     }
@@ -39,6 +41,8 @@ namespace Errlings.Sim
         private readonly int _faction;
         public readonly AiProfile Profile;
         private float _timer, _nextAttack;
+        /// <summary>Bis dahin werden die eigenen Raufbolde für einen Nachtangriff geweckt.</summary>
+        private float _wakeUntil;
         private int _budget;
         private const int Hand = 10;
 
@@ -64,6 +68,7 @@ namespace Errlings.Sim
             Defend(sim, hall);
             if (_budget > 0) Plan(sim, hall);
             Attack(sim);
+            NightRaid(sim);
             Care(sim);
             Assign(sim, hall);
         }
@@ -265,6 +270,33 @@ namespace Errlings.Sim
             var target = sim.NearestBuilding(1 - _faction, sim.TownHall(_faction).Center, b => b.Type.Kind != BuildingKind.Harbor);
             if (target == null) return;
             _nextAttack = sim.Time + Profile.AttackPause;
+            Raid(sim, sim.ApproachPoint(target, sim.TownHall(_faction).Center));
+        }
+
+        /// <summary>
+        /// Nachts, wenn beim Gegner kaum jemand Wache hält, die eigene Truppe aus den Betten holen und
+        /// losschlagen. Die Geweckten sind danach schlecht gelaunt, das ist der Preis.
+        /// </summary>
+        private void NightRaid(Simulation sim)
+        {
+            if (!Profile.NightRaids) return;
+            var troop = Mine(sim, e => e.IsFighter && e.Job.Kind != JobKind.Guard);
+            if (sim.Time < _wakeUntil)
+            {
+                foreach (var e in troop)
+                    if (_budget > 0 && e.IsAsleep) Do(sim, new PokeErrling(_faction, e.Id));
+                return;
+            }
+            // Früh genug in der Nacht, und erst nach der Schonzeit.
+            if (!DayCycle.IsNight(sim.Hour) || sim.Hour > DayCycle.Dawn - 1f || sim.Time < _nextAttack) return;
+            if (troop.Count < Profile.AttackSize - 2) return;
+            int awake = sim.Errlings.FindAll(e => e.Faction != _faction && e.IsFighter && !e.IsAsleep).Count;
+            int towers = sim.Errlings.FindAll(e => e.Faction != _faction && e.InTower && e.Activity == null).Count;
+            if (awake + 3 * towers > troop.Count / 2) return;
+            var target = sim.NearestBuilding(1 - _faction, sim.TownHall(_faction).Center, b => b.Type.Kind != BuildingKind.Harbor);
+            if (target == null) return;
+            _nextAttack = sim.Time + Profile.AttackPause;
+            _wakeUntil = sim.Time + 30f;
             Raid(sim, sim.ApproachPoint(target, sim.TownHall(_faction).Center));
         }
 

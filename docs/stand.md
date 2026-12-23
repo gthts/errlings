@@ -1,5 +1,9 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 17
+
+Nachtangriffe des schweren Gegners; Geweckte bleiben 40 s wach (vorher legten sie sich nachts sofort wieder hin).
+
 ## Prototyp 16
 
 Raufmarken, bemannte Türme, Klopfen/Gerangel/Gähnen, 1 s Halten, Tutorialtafel über der Statusleiste,

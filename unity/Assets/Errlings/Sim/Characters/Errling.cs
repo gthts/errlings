@@ -86,6 +86,8 @@ namespace Errlings.Sim
         public bool Gone;
         /// <summary>Steht oben auf dem Wachturm: unerreichbar, solange der Turm steht.</summary>
         public bool InTower;
+        /// <summary>So lange bleibt ein Geweckter auf den Beinen, auch wenn es Nacht ist.</summary>
+        public float AwakeSeconds;
 
         /// <summary>Bewegungszustand, gepflegt von <see cref="Simulation.MoveTowards"/>.</summary>
         internal List<Vec2> Path;

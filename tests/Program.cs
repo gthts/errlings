@@ -20,6 +20,7 @@ internal static class Program
         Run("Stupsen, Drohen, Wecken", Hands);
         Run("Nachts wird geschlafen", Night);
         Run("Raufmarken und Turmwache", Raids);
+        Run("Wecken hält vor, Nachtangriff nur auf Schwer", NightRaid);
         Run("Partie KI gegen KI läuft", Match);
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -194,6 +195,30 @@ internal static class Program
         float health = foe.Health;
         Run(sim, 3);
         Check(foe.Gone || foe.Health < health, "bemannter Turm wirft nicht");
+    }
+
+    private static void NightRaid()
+    {
+        foreach (var level in new[] { Difficulty.Mittel, Difficulty.Schwer })
+        {
+            var sim = NewSim();
+            var ai = new AiController(1, level);
+            Run(sim, ai.Profile.FirstAttack + 5);
+            for (int i = 0; i < 10; i++)
+            {
+                var e = sim.AddErrling(1, sim.TownHall(1).Door);
+                e.IsFighter = true;
+                e.Tiredness = 6;
+            }
+            sim.SkipTo(DayCycle.Nightfall + 0.1f);
+            Run(sim, 20);
+            var troop = sim.Errlings.FindAll(e => e.Faction == 1 && e.IsFighter);
+            Check(troop.FindAll(e => e.IsAsleep).Count >= 8, "Truppe schläft nicht");
+            for (int t = 0; t < 200; t++) { ai.Tick(sim, 0.1f); sim.Advance(0.1f); }
+            bool attacked = sim.Marks.Exists(m => m.Faction == 1);
+            Check(attacked == (level == Difficulty.Schwer), "Nachtangriff auf " + level + ": " + attacked);
+            if (attacked) Check(troop.FindAll(e => e.Job is FightJob).Count >= 6, "Geweckte ziehen nicht los");
+        }
     }
 
     private static void Match()
