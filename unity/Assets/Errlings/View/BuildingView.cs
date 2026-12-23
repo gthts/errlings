@@ -144,6 +144,8 @@ namespace Errlings.View
             }
             else if (b.StuckSeconds >= Balance.StuckCloudSeconds) text = IconText.Replace(b.Problem);
             else if (b.SinceHit < 4f) text = $"{Mathf.CeilToInt(100 * b.Health / b.Type.Health)} %";
+            // Eigene Lager zeigen, wie voll sie sind.
+            else if (b.Type.IsStorage && b.Faction == 0) text = $"{{Store}} {b.Stored.Total}/{b.Type.StorageCapacity}";
             _label.Write(text, b.SinceHit < 4f ? Style.Bad * 0.8f : Style.Ink);
             _labelRoot.localPosition = new Vector3(0, Top + (done ? 0.85f : 0.2f), 0);
 
@@ -219,7 +221,8 @@ namespace Errlings.View
                     // Über Dachhöhe, sonst schneidet das Schild ins Haus.
                     tag.transform.localPosition = new Vector3(0, Top + 0.15f + row * 0.4f, -0.4f + row * 0.45f);
                     tag.AddComponent<Billboard>();
-                    new IconSign(tag.transform, 0.22f).Write($"{n} {IconText.Of(good)}", Style.Ink);
+                    int limit = holder == _outputs ? type.OutputCapacity : type.InputCapacity;
+                    new IconSign(tag.transform, 0.22f).Write($"{n}/{limit} {IconText.Of(good)}", Style.Ink);
                     tag.GetComponent<Billboard>().TextHeight = 0.22f;
                 }
                 row++;

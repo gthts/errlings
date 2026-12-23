@@ -36,6 +36,6 @@
 - Beenden und „Partie abbrechen“ fragen nach; riskante Einträge stehen mit Abstand.
 - Alle Schilder neigen sich zur Brille. Bestände, Meldungen und die Tutorial-Tafel liegen am Brettrand auf der
   Seite, an der man steht.
-- Der Stick-Modus liegt als Symbol in der Spielfeldecke rechts vom Spieler aus: vier Pfeile = Verschieben,
+- Der Stick-Modus schwebt als Symbol hoch über der hinteren rechten Brettecke (vom Spieler aus): vier Pfeile = Verschieben,
   Kreispfeil mit Lupe = Drehen und Zoomen.
 - Ortsgebundene Schilder (Gebäude, Bestände, Zeigerhinweis, Lupe) sind durchscheinend.

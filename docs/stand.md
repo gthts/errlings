@@ -1,5 +1,9 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 9
+
+Rückmeldung: Lagergrenzen anzeigen; Stick-Symbol höher und weiter rechts. Umgesetzt wie beschrieben.
+
 ## Prototyp 8
 
 Rückmeldung zu 6: Tutorial prima; Bestandsschilder ragten ins Haus; Stick-Modus als festes Symbol; Ende zu

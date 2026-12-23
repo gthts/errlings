@@ -89,3 +89,9 @@ niemand müde, lässt sich ablenken oder läuft davon.
 | 3 Streit und Türme | gut versorgtes Dorf, Rathaus Stufe 2 | Raufschule, Raufbolde, Wachturm, Angriff dreier Roter, ein Haus einreißen |
 
 In allen Teilen gilt „ruhig“ (niemand wird müde oder läuft davon), der Gegner-Computer ist aus.
+
+## Lagerplatz
+
+Rathaus 250, Lagerhaus 120 (keine Stämme), Holzstapel 40 (nur Stämme), jeweils über alle Waren zusammen.
+Ist alles voll, warten Sammler und Boten. Angezeigt wird `Kiste belegt/Platz` an jedem eigenen Lager und in
+der Bestandsanzeige; Werkstätten zeigen ihre Stapel als `Anzahl/Grenze`.

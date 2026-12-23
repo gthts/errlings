@@ -681,7 +681,7 @@ namespace Errlings.Play
                           $"schlafen: {asleep}\nschlecht gelaunt: {unhappy}\nLaune  {Bar(mine.Count > 0 ? mood / mine.Count / 100f : 0)}\n" +
                           $"Essen im Vorrat: {sim.FoodStock(Faction)}\nGegner: {enemy} Errlinge\n" +
                           "{Log} Stämme  {Plank} Bretter  {Stone} Steine\n{Grain} Korn  {Bread} Brot  {Fish} Fisch\n" +
-                          "{Smoked} Räucherfisch  {Gold} Gold\n{Food} Essen  {Person} Errlinge  {Idle} ohne Arbeit";
+                          "{Smoked} Räucherfisch  {Gold} Gold\n{Food} Essen  {Person} Errlinge  {Idle} ohne Arbeit\n{Store} Lagerplatz";
             CloseMenu();
             _menu = new FloatingPanel(_root, Layer, "Unser Volk", body, new List<MenuEntry> { new MenuEntry("Schließen", null) });
             Hover(_menu, View.Center, 0.95f);
@@ -731,16 +731,25 @@ namespace Errlings.Play
             _toast.Place(far + Vector3.up * View.Span * 0.13f, text, Gaze);
         }
 
-        /// <summary>Die Modusanzeige klebt als Zeichen in der Spielfeldecke rechts vom Spieler aus gesehen.</summary>
+        /// <summary>
+        /// Die Modusanzeige sitzt, vom Spieler aus gesehen, fest über der rechten hinteren Brettecke. Sie
+        /// schwebt hoch in der Luft, denn die Landschaft wirkt wie ein Diorama unter dem Brett. Damit sie dort
+        /// trotzdem auf dem Brett zu sehen ist, liegt sie auf der Sichtlinie vom Auge zur Ecke.
+        /// </summary>
         private void PlaceMode()
         {
             _mode.SetActive(_host.GamePanel(Player) == null);
             var far = -Near();
             var right = Vector3.Cross(Vector3.up, far);
+            var corner = View.Center + right * (View.Span * 0.47f) + far * (View.Span * 0.4f);
+            float above = Mathf.Max(0.01f, Eye.y - corner.y);
+            float height = Mathf.Min(View.Span * 0.3f, above * 0.45f);
+            float nearer = height / above; // Anteil des Wegs von der Ecke zum Auge
             var t = _mode.transform;
-            t.position = View.Center + (far + right) * (View.Span * 0.42f) + Vector3.up * 0.02f;
-            t.rotation = Quaternion.LookRotation(Vector3.down, far);
-            t.localScale = Vector3.one * (View.Span * 0.085f);
+            t.position = Vector3.Lerp(corner, Eye, nearer);
+            t.rotation = Gaze;
+            // Näher am Auge entsprechend kleiner, damit sie gleich groß erscheint.
+            t.localScale = Vector3.one * (View.Span * 0.085f * (1f - nearer));
             _mode.GetComponent<MeshRenderer>().sharedMaterial =
                 Sprites.IconMaterial(Turning ? IconKind.StickTurn : IconKind.StickPan, true, 105);
         }
@@ -768,6 +777,19 @@ namespace Errlings.Play
             else if ((_buildingGap += dt) > Forgive) { BuildingLook = 0; LookedAtBuilding = null; }
         }
 
+        /// <summary>Belegter und gesamter Lagerplatz aller eigenen Lager.</summary>
+        private string StoreUse(Simulation sim)
+        {
+            int used = 0, room = 0;
+            foreach (var b in sim.Buildings)
+                if (b.Faction == Faction && b.IsComplete && b.Type.IsStorage)
+                {
+                    used += b.Stored.Total;
+                    room += b.Type.StorageCapacity;
+                }
+            return $"{{Store}} {used}/{room}";
+        }
+
         private string Status()
         {
             var sim = _host.Sim;
@@ -775,7 +797,7 @@ namespace Errlings.Play
             int idle = mine.FindAll(e => !e.IsChild && e.Job.Kind == JobKind.Idle && e.Activity == null).Count;
             return $"{{Log}} {sim.StockOf(Faction, Good.Log)}   {{Plank}} {sim.StockOf(Faction, Good.Plank)}   " +
                    $"{{Stone}} {sim.StockOf(Faction, Good.Stone)}   {{Gold}} {sim.StockOf(Faction, Good.Gold)}\n" +
-                   $"{{Food}} {sim.FoodStock(Faction)}   {{Person}} {mine.Count}   {{Idle}} {idle}";
+                   $"{{Food}} {sim.FoodStock(Faction)}   {{Person}} {mine.Count}   {{Idle}} {idle}   {StoreUse(sim)}";
         }
     }
 }

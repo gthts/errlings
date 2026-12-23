@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Errlings.View
 {
     public enum IconKind { Hand, Fist, Finger, Grab, Build, Rope, Lens, Cloud, Sleep, Alarm, Heart, Talk, Dream, Animal, Angry, Food, Dot, Ring, Card,
-        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn }
+        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store }
 
     /// <summary>
     /// Zeichnet Symbole zur Laufzeit: Formen werden als Abstandsfelder vereinigt, mit Tuscherand und
@@ -103,6 +103,11 @@ namespace Errlings.View
                     Cap(66, 22, 53, 27, 4.5f, Style.Ink); Cap(66, 22, 68, 36, 4.5f, Style.Ink);
                     Disc(47, 53, 16, Style.RoofBlue); Cap(57, 43, 65, 35, 5, Style.Ink);
                     Cap(40, 53, 54, 53, 3, Style.White); Cap(47, 46, 47, 60, 3, Style.White);
+                    break;
+                case IconKind.Store: // Kiste: Lagerplatz
+                    Cap(30, 30, 70, 30, 14, Style.WoodDark); Cap(30, 66, 70, 66, 14, Style.WoodDark);
+                    Cap(30, 48, 70, 48, 20, Style.Wood);
+                    Cap(28, 30, 72, 66, 5, Style.WoodDark); Cap(28, 66, 72, 30, 5, Style.WoodDark);
                     break;
                 case IconKind.Idle: // Errling mit Fragezeichen: hat nichts zu tun
                     Head(34, 32);
