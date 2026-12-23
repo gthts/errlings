@@ -64,6 +64,9 @@ namespace Errlings.Platform
             _manager.spectatorSettings.spectatorCamera = spectator;
             _manager.spectatorSettings.spectatedPlayer = PlayerIndex.One;
             _manager.spectatorSettings.cullingMask = ~(1 << playerLayers[1]);
+            // Weltmaßstab: beim Herauszoomen liegen viele Einheiten zwischen Kopf und Brett.
+            _manager.spectatorSettings.nearClipPlane = 0.3f;
+            _manager.spectatorSettings.farClipPlane = 1000f;
 
             for (int i = 0; i < 2; i++)
             {
@@ -83,6 +86,8 @@ namespace Errlings.Platform
                 settings.glassesSettings.headPoseCamera = _heads[i];
                 settings.glassesSettings.cullingMask = mask;
                 settings.glassesSettings.usePreviewPose = false;
+                settings.glassesSettings.nearClipPlane = 0.3f;
+                settings.glassesSettings.farClipPlane = 1000f;
                 settings.gameboardSettings.currentGameBoard = _boards[i];
                 settings.gameboardSettings.copyPlayerOneGameboard = false;
                 settings.scaleSettings.contentScaleUnit = LengthUnit.Meters;

@@ -58,5 +58,7 @@ Unity bedient nur ein Audiogerät. Jede Brille ist ein eigenes Windows-Gerät (�
 
 ## Tilt-Five-SDK
 
-DLLs aus der Marbles-Demo des Treibers (`tools\sdk-einsetzen.ps1`), nicht im Git. Das SDK 1.5-beta wird vom
+`tools\sdk-einsetzen.ps1` holt alles nach `Assets/ThirdParty/` (nicht im Git): DLLs aus der Marbles-Demo des
+Treibers, `Resources/pluginversion.txt` und die beiden SDK-Shader aus dem installierten `unitypackage`. Ohne
+`pluginversion` bricht `TiltFiveManager2.Awake` ab und die Brillen bleiben dunkel. Das SDK 1.5-beta selbst wird vom
 Treiber 1.4.2 abgewiesen.

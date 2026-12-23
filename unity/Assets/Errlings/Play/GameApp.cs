@@ -45,7 +45,8 @@ namespace Errlings.Play
             var args = Environment.GetCommandLineArgs();
             _testRun = args.Contains("-selftest");
             bool mute = _testRun || args.Contains("-stumm");
-            bool glasses = !_testRun && !args.Contains("-ohnebrille");
+            // Testläufe belegen keine Brillen; -mitbrillen nur für die Prüfung des SDK-Starts ohne angesteckte Brille.
+            bool glasses = !args.Contains("-ohnebrille") && (!_testRun || args.Contains("-mitbrillen"));
             Application.targetFrameRate = 60;
             QualitySettings.antiAliasing = 4;
             QualitySettings.shadows = ShadowQuality.Disable;
