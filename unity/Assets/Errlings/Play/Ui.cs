@@ -65,7 +65,7 @@ namespace Errlings.Play
             {
                 if (entry.Apart) y -= Gap;
                 y -= Row / 2;
-                var mark = Sprites.Icon(IconKind.Card, Root.transform, 1f, true, 105);
+                var mark = Sprites.Card(Root.transform, 1, 1, 0.4f, true, 105);
                 mark.transform.localPosition = new Vector3(0, y, 0);
                 marks.Add(mark.transform);
                 _rows.Add((y, mark.transform));
@@ -84,12 +84,11 @@ namespace Errlings.Play
             Width = Mathf.Max(MinWidth, widest + 1.2f);
             foreach (var mark in marks)
             {
-                mark.localScale = new Vector3(Width * 0.92f, Row * 0.98f, 1);
+                Sprites.Resize(mark, Width * 0.92f, Row * 0.98f, 0.4f);
                 mark.gameObject.SetActive(false);
             }
             foreach (var icon in icons) icon.localPosition = new Vector3(-Width * 0.4f, icon.localPosition.y, 0);
-            var card = Sprites.Icon(IconKind.Card, Root.transform, 1f, true, 100);
-            card.transform.localScale = new Vector3(Width * 1.04f, Height * 1.04f, 1);
+            Sprites.Card(Root.transform, Width, Height, 0.9f, true, 100);
             SetLayer(Root, layer);
         }
 
@@ -179,8 +178,7 @@ namespace Errlings.Play
             _icons = new Transform[Tools.All.Length];
             for (int i = 0; i < _icons.Length; i++)
                 _icons[i] = Sprites.Icon(Tools.Icon(Tools.All[i]), Root.transform, 1f, true, 110).transform;
-            var plate = Sprites.Icon(IconKind.Card, Root.transform, 1f, true, 100);
-            plate.transform.localScale = new Vector3(14f, 1.6f, 1);
+            var plate = Sprites.Card(Root.transform, 14f, 1.6f, 0.45f, true, 100);
             plate.transform.localPosition = new Vector3(0, -2.8f, 0);
             _caption = Sprites.Label("", Root.transform, 0.9f, Style.Ink, true);
             _caption.transform.localPosition = new Vector3(0, -2.8f, 0);

@@ -63,7 +63,7 @@ namespace Errlings.View
                 for (int x = 0; x < 6; x++)
                 for (int z = 0; z < 6; z++)
                 {
-                    var stalk = MeshBuilder.Spawn("halm", Stalk, Root.transform);
+                    var stalk = MeshBuilder.Spawn("halm", Stalk, Root.transform, Style.Terrain);
                     stalk.transform.localPosition = new Vector3(-0.75f + x * 0.3f, 0.02f, -0.75f + z * 0.3f);
                     stalk.transform.localRotation = Quaternion.Euler(0, (x * 37 + z * 71) % 360, 0);
                     _crop.Add(stalk);
@@ -72,8 +72,13 @@ namespace Errlings.View
 
         private static Mesh _stalk;
         private static Mesh Stalk => _stalk != null ? _stalk : _stalk = new MeshBuilder()
-            .Cylinder(Vector3.zero, 0.018f, 0.012f, 0.3f, Style.Grain, 4)
-            .Blob(new Vector3(0, 0.34f, 0), new Vector3(0.045f, 0.08f, 0.045f), Style.Grain, 6, 4).Build();
+            // Ähre: gebogener Halm mit Körnern und Grannen, dazu ein grünes Blatt
+            .Tuft(Vector3.zero, 0.022f, 0.34f, Quaternion.Euler(0, 0, 4), new Vector3(0, 0, -22), Style.Grain)
+            .Blob(new Vector3(0.015f, 0.27f, 0), new Vector3(0.035f, 0.05f, 0.035f), Style.Grain, 6, 4)
+            .Blob(new Vector3(0.03f, 0.33f, 0), new Vector3(0.028f, 0.045f, 0.028f), Style.Grain, 6, 4)
+            .Tuft(new Vector3(0.035f, 0.35f, 0), 0.01f, 0.11f, Quaternion.Euler(0, 0, -25), new Vector3(0, 0, -30), Style.Grain)
+            .Tuft(Vector3.zero, 0.024f, 0.18f, Quaternion.Euler(20, 0, 35), new Vector3(0, 0, 60), Style.LeafLight)
+            .Build();
 
         private Transform Holder(string name, float x)
         {
@@ -211,7 +216,7 @@ namespace Errlings.View
                     }
                     var tag = new GameObject("zahl");
                     tag.transform.SetParent(holder, false);
-                    tag.transform.localPosition = new Vector3(0, 0.45f + Mathf.Min(n, 8) * 0.11f, -0.4f + row * 0.45f);
+                    tag.transform.localPosition = new Vector3(0, 0.45f + Mathf.Min(n, 8) * 0.11f + row * 0.42f, -0.4f + row * 0.45f);
                     tag.AddComponent<Billboard>();
                     Sprites.Backing(Sprites.Label($"{n} {Goods.Name(good)}", tag.transform, 0.28f, Style.Ink));
                     tag.GetComponent<Billboard>().TextHeight = 0.28f;

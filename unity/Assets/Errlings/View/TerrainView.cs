@@ -29,7 +29,7 @@ namespace Errlings.View
                     n++;
                 }
                 // Ufer fallen zum Wasser ab
-                _corner[x, y] = water ? -0.04f : n > 0 ? sum / n : 0;
+                _corner[x, y] = water || n == 0 ? 0 : sum / n;
             }
             Build(parent);
         }
@@ -47,63 +47,74 @@ namespace Errlings.View
 
         public Vector3 World(Vec2 p) => new Vector3(p.X, HeightAt(p.X, p.Y), p.Y);
 
-        private static Color Tone(TerrainKind k)
+        private const int TexelsPerCell = 8;
+
+        /// <summary>
+        /// Weichgezeichnete Anteile je Geländeart (R Wasser, G Sand, B Wiese, A Hügel). Der Boden-Shader
+        /// zieht daraus die Grenzen; die Glocke rundet die Ecken der Felder ab.
+        /// </summary>
+        private Texture2D Fields()
         {
-            switch (k)
+            int w = _map.Width * TexelsPerCell, h = _map.Height * TexelsPerCell;
+            var pixels = new Color32[w * h];
+            for (int py = 0; py < h; py++)
+            for (int px = 0; px < w; px++)
             {
-                case TerrainKind.Water: return Style.Sand;
-                case TerrainKind.Sand: return Style.Sand;
-                case TerrainKind.Meadow: return Style.Meadow;
-                case TerrainKind.Hill: return Style.Hill;
-                default: return Style.Grass;
+                float x = (px + 0.5f) / TexelsPerCell, y = (py + 0.5f) / TexelsPerCell;
+                float total = 0, water = 0, sand = 0, meadow = 0, hill = 0;
+                for (int cx = (int)x - 1; cx <= (int)x + 1; cx++)
+                for (int cy = (int)y - 1; cy <= (int)y + 1; cy++)
+                {
+                    float dx = x - cx - 0.5f, dy = y - cy - 0.5f;
+                    float weight = Mathf.Exp(-(dx * dx + dy * dy) / 0.36f);
+                    var kind = _map[Mathf.Clamp(cx, 0, _map.Width - 1), Mathf.Clamp(cy, 0, _map.Height - 1)].Terrain;
+                    total += weight;
+                    if (kind == TerrainKind.Water) water += weight;
+                    else if (kind == TerrainKind.Sand) sand += weight;
+                    else if (kind == TerrainKind.Meadow) meadow += weight;
+                    else if (kind == TerrainKind.Hill) hill += weight;
+                }
+                float s = 255f / total;
+                pixels[py * w + px] = new Color32((byte)(water * s), (byte)(sand * s), (byte)(meadow * s), (byte)(hill * s));
             }
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false, true)
+                { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
         }
 
-        private static float Jitter(int x, int y) => Mathf.PerlinNoise(x * 0.63f + 3.1f, y * 0.63f + 7.7f) - 0.5f;
+        private Material Painted()
+        {
+            var m = new Material(Shader.Find("Errlings/Ground")) { mainTexture = null };
+            m.SetTexture("_Field", Fields());
+            m.SetVector("_Size", new Vector4(_map.Width, _map.Height, 0, 0));
+            // Als Vektoren, damit die Farben genau wie die Eckfarben der Modelle wirken.
+            m.SetVector("_Grass", Style.Grass);
+            m.SetVector("_Meadow", Style.Meadow);
+            m.SetVector("_Hill", Style.Hill);
+            m.SetVector("_Sand", Style.Sand);
+            m.SetVector("_Water", Style.Water);
+            m.SetVector("_Deep", Style.WaterDeep);
+            m.SetVector("_Ink", Style.Ink);
+            m.SetVector("_White", Style.White);
+            return m;
+        }
 
         private void Build(Transform parent)
         {
             // In Kacheln zerlegt, damit beim Heranzoomen nur das Sichtbare gezeichnet wird.
             const int chunk = 12;
-            var details = new System.Random(5);
+            var material = Painted();
             for (int cx = 0; cx < _map.Width; cx += chunk)
             for (int cy = 0; cy < _map.Height; cy += chunk)
             {
                 var ground = new MeshBuilder();
-                var water = new MeshBuilder();
-                var deco = new MeshBuilder();
                 for (int x = cx; x < Mathf.Min(cx + chunk, _map.Width); x++)
                 for (int y = cy; y < Mathf.Min(cy + chunk, _map.Height); y++)
-                {
-                    var kind = _map[x, y].Terrain;
-                    var color = Tone(kind) * (1f + Jitter(x, y) * 0.13f);
-                    color.a = 1;
                     ground.Quad(new Vector3(x, _corner[x, y], y), new Vector3(x, _corner[x, y + 1], y + 1),
-                        new Vector3(x + 1, _corner[x + 1, y + 1], y + 1), new Vector3(x + 1, _corner[x + 1, y], y), color);
-                    if (kind == TerrainKind.Water)
-                    {
-                        var wc = Color.Lerp(Style.Water, Style.WaterDeep, Jitter(x + 40, y) + 0.5f);
-                        water.Quad(new Vector3(x, 0.03f, y), new Vector3(x, 0.03f, y + 1), new Vector3(x + 1, 0.03f, y + 1),
-                            new Vector3(x + 1, 0.03f, y), wc);
-                        if (details.Next(5) == 0)
-                            deco.Box(new Vector3(x + (float)details.NextDouble(), 0.035f, y + (float)details.NextDouble()),
-                                new Vector3(0.35f, 0.006f, 0.035f), Style.White);
-                    }
-                    else if (kind != TerrainKind.Sand && details.Next(kind == TerrainKind.Meadow ? 2 : 6) == 0)
-                    {
-                        var p = World(new Vec2(x + (float)details.NextDouble(), y + (float)details.NextDouble()));
-                        if (kind == TerrainKind.Meadow && details.Next(3) == 0)
-                            deco.Blob(p + Vector3.up * 0.05f, Vector3.one * 0.045f,
-                                details.Next(2) == 0 ? Style.White : Style.RoofViolet, 6, 4);
-                        else
-                            for (int i = -1; i <= 1; i++)
-                                deco.Cylinder(p + new Vector3(i * 0.05f, 0, 0), 0.018f, 0f, 0.11f + 0.04f * (i == 0 ? 1 : 0),
-                                    Style.LeafLight, 4, Quaternion.Euler(0, 0, -i * 22f));
-                    }
-                }
-                MeshBuilder.Spawn("boden", ground.Build(), parent, Style.Terrain);
-                MeshBuilder.Spawn("wasser", water.Build(), parent, Style.Terrain);
-                MeshBuilder.Spawn("gras", deco.Build(), parent, Style.Terrain);
+                        new Vector3(x + 1, _corner[x + 1, y + 1], y + 1), new Vector3(x + 1, _corner[x + 1, y], y), Color.white);
+                MeshBuilder.Spawn("boden", ground.Build(), parent, material);
             }
             // Kartenrand als Papierkante
             var frame = new MeshBuilder();

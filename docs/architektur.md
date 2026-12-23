@@ -68,3 +68,12 @@ Treiber 1.4.2 abgewiesen.
 Die Kamera-Objekte, die man dem SDK übergibt, bewegen sich **nicht** mit dem Kopf. Die Kopfposition kommt aus
 `Glasses.TryGetPose` (`TiltFiveRig.TryEye` → `PlayerController.Eye`); daran richten sich Tafeln und Kärtchen
 (`Note`) aus. Gemeinsame Schilder in der Welt (`Billboard`) drehen sich je Kamera nach deren Sichtmatrix.
+
+## Zeichenstil
+
+- Boden: `TerrainView` erzeugt aus den Feldern eine weichgezeichnete Feldkarte (R Wasser, G Sand, B Wiese,
+  A Hügel, 8 Bildpunkte je Feld). `Ground.shader` zieht daraus je Bildpunkt geschwungene Grenzen, Tuschestriche,
+  Uferschaum, Wellen, Grasbüschel und Blüten. Die Spiellogik rechnet weiter in quadratischen Feldern.
+- Modelle: `MeshBuilder` liefert gerundete, leicht krumme Quader, knubbelige Ellipsoide, gebogene Spitzen,
+  wellige Tannensäume und Schindeldächer. `Sketch.shader` malt Stufenlicht mit fransigen Grenzen und Schraffur.
+- Schilder: Neun-Teile-Kärtchen (`Sprites.Card`), damit der gezeichnete Rand überall gleich dick ist.

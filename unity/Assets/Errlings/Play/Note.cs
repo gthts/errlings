@@ -15,7 +15,7 @@ namespace Errlings.Play
         {
             _root = new GameObject(name).transform;
             _root.SetParent(parent, false);
-            _card = Sprites.Icon(IconKind.Card, _root, 1f, true, 115).transform;
+            _card = Sprites.Card(_root, 1, 1, 0.4f, true, 115).transform;
             _text = Sprites.Label("", _root, 1f, Style.Ink, true);
             _card.gameObject.SetActive(false);
         }
@@ -29,15 +29,15 @@ namespace Errlings.Play
             _text.text = text;
             var size = _text.GetComponent<MeshRenderer>().localBounds.size;
             _card.gameObject.SetActive(text.Length > 0);
-            _card.localScale = new Vector3(size.x + 1.8f, size.y + 0.5f, 1);
+            Sprites.Resize(_card, size.x + 1f, size.y + 0.45f, 0.4f);
         }
 
         /// <param name="height">Zeilenhöhe in Welteinheiten.</param>
-        public void Place(Vector3 position, float height, Vector3 eye)
+        public void Place(Vector3 position, float height, Quaternion rotation)
         {
             _root.position = position;
             _root.localScale = Vector3.one * height;
-            _root.rotation = Quaternion.LookRotation(position - eye, Vector3.up);
+            _root.rotation = rotation;
         }
 
         public static string Wrap(string text, int columns)

@@ -71,15 +71,61 @@ namespace Errlings.View
             return onTop ? _textOnTop : _text;
         }
 
+        private static readonly System.Collections.Generic.Dictionary<Vector3Int, Mesh> Cards =
+            new System.Collections.Generic.Dictionary<Vector3Int, Mesh>();
+
+        /// <summary>
+        /// Kärtchen beliebiger Größe. Der gezeichnete Rand bleibt überall gleich dick, weil nur die Mitte
+        /// gestreckt wird (Neun-Teile-Netz).
+        /// </summary>
+        public static GameObject Card(Transform parent, float width, float height, float border, bool onTop, int order)
+        {
+            var go = Icon(IconKind.Card, parent, 1f, onTop, order);
+            Resize(go.transform, width, height, border);
+            return go;
+        }
+
+        public static void Resize(Transform card, float width, float height, float border)
+        {
+            const float step = 0.05f, slice = 0.17f;
+            border = Mathf.Min(border, width / 2, height / 2);
+            var key = new Vector3Int(Mathf.CeilToInt(width / step), Mathf.CeilToInt(height / step), Mathf.RoundToInt(border / step * 4));
+            if (!Cards.TryGetValue(key, out var mesh))
+            {
+                float w = key.x * step / 2, h = key.y * step / 2;
+                float[] xs = { -w, -w + border, w - border, w }, ys = { -h, -h + border, h - border, h };
+                float[] uv = { 0, slice, 1 - slice, 1 };
+                var v = new Vector3[16];
+                var t = new Vector2[16];
+                var c = new Color[16];
+                for (int i = 0; i < 16; i++)
+                {
+                    v[i] = new Vector3(xs[i % 4], ys[i / 4]);
+                    t[i] = new Vector2(uv[i % 4], uv[i / 4]);
+                    c[i] = Color.white;
+                }
+                var tris = new System.Collections.Generic.List<int>();
+                for (int y = 0; y < 3; y++)
+                for (int x = 0; x < 3; x++)
+                {
+                    int a = y * 4 + x;
+                    tris.AddRange(new[] { a, a + 4, a + 5, a, a + 5, a + 1 });
+                }
+                Cards[key] = mesh = new Mesh { name = "karte", vertices = v, uv = t, colors = c, triangles = tris.ToArray() };
+            }
+            card.GetComponent<MeshFilter>().sharedMesh = mesh;
+            card.localScale = Vector3.one;
+        }
+
         /// <summary>Helles Kärtchen hinter einem Text; nach jeder Textänderung erneut aufrufen.</summary>
         public static void Backing(TextMesh text)
         {
             var card = text.transform.childCount > 0
-                ? text.transform.GetChild(0) : Icon(IconKind.Card, text.transform, 1f, false, 10).transform;
+                ? text.transform.GetChild(0) : Card(text.transform, 1, 1, 0.1f, false, 10).transform;
             var bounds = text.GetComponent<MeshRenderer>().localBounds;
             card.gameObject.SetActive(text.text.Length > 0);
             card.localPosition = bounds.center + new Vector3(0, 0, 0.02f);
-            card.localScale = new Vector3(bounds.size.x * 1.12f + 0.4f, bounds.size.y * 1.15f, 1);
+            Resize(card, bounds.size.x + 0.22f, bounds.size.y * 1.12f, 0.1f);
         }
 
         /// <summary>Text mit der Zeilenhöhe <paramref name="height"/> in Welteinheiten.</summary>

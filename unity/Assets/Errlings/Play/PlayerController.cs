@@ -252,7 +252,8 @@ namespace Errlings.Play
             return Quaternion.Euler(0, View.Yaw, 0) * side;
         }
 
-        private Quaternion Facing(Vector3 position) => Quaternion.LookRotation(position - Eye, Vector3.up);
+        /// <summary>Alle Tafeln stehen parallel zur Blickachse auf die Kartenmitte, so kippt keine seitlich.</summary>
+        private Quaternion Gaze => Quaternion.LookRotation(View.Center - Eye, Vector3.up);
 
         /// <summary>Tafel über einem Punkt schweben lassen, dem Betrachter zugewandt.</summary>
         private void Hover(FloatingPanel panel, Vector3 above, float size)
@@ -268,7 +269,7 @@ namespace Errlings.Play
             var t = panel.Root.transform;
             t.localScale = Vector3.one * unit;
             t.position = position;
-            t.rotation = Facing(position);
+            t.rotation = Gaze;
         }
 
         // ---- Ansicht ------------------------------------------------------------
@@ -319,7 +320,7 @@ namespace Errlings.Play
             var t = _carousel.Root.transform;
             t.localScale = Vector3.one * unit;
             t.position = View.Center + Vector3.up * (View.Span * 0.2f);
-            t.rotation = Facing(t.position);
+            t.rotation = Gaze;
             _carouselTime -= dt;
             if (down)
             {
@@ -653,13 +654,13 @@ namespace Errlings.Play
             if (_card != null && (_cardTime -= dt) <= 0) CloseCard();
             bool covered = _menu != null || _carousel != null || _gamePanel != null;
             _hint.Write(covered ? "" : hint);
-            _hint.Place(cursor + Vector3.up * unit * 1.5f, View.Span * 0.032f, Eye);
+            _hint.Place(cursor + Vector3.up * unit * 1.5f, View.Span * 0.032f, Gaze);
 
             // Allgemeine Meldungen liegen am Brettrand auf der Seite des Spielers.
             var near = Near();
             float text = View.Span * 0.029f;
             _hud.Write(_host.GamePanel(Player) == null ? Status() : "");
-            _hud.Place(View.Center + near * View.Span * 0.43f + Vector3.up * View.Span * 0.03f, text, Eye);
+            _hud.Place(View.Center + near * View.Span * 0.43f + Vector3.up * View.Span * 0.03f, text, Gaze);
 
             if (_lesson != null)
             {
@@ -670,13 +671,13 @@ namespace Errlings.Play
                 var t = _lesson.Root.transform;
                 t.localScale = Vector3.one * small;
                 t.position = at;
-                t.rotation = Facing(at);
+                t.rotation = Gaze;
             }
 
             if ((_toastTime -= dt) <= 0) _toast.Write("");
             _toast.Visible = !covered;
             var far = _lesson != null ? View.Center - near * View.Span * 0.25f : View.Center + near * View.Span * 0.3f;
-            _toast.Place(far + Vector3.up * View.Span * 0.13f, text, Eye);
+            _toast.Place(far + Vector3.up * View.Span * 0.13f, text, Gaze);
         }
 
         private string Status()

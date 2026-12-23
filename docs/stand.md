@@ -1,5 +1,12 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 5
+
+Rückmeldung: Kacheln wirkten wie Minecraft, Figuren und Häuser zu eckig. Umgesetzt: gemalter Boden mit
+fließenden Konturen, rundere Modelle, Schindeldächer, Ähren, saubere Schildränder. Geprüft im stummen Selbsttest
+und an Bildschirmbildern. Vier Augenbilder auf der GTX 1060: nah etwa 6 ms, Gesamtansicht 10 bis 14 ms
+(Grenze bei 60 B/s: 16 ms). **An der Brille noch nicht geprüft.**
+
 ## Prototyp 4
 
 Rückmeldung vom ersten Brillentest: Schrift zu klein, Schilder standen senkrecht, Beenden zu leicht getroffen,

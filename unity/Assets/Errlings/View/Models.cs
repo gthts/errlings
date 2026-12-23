@@ -21,25 +21,53 @@ namespace Errlings.View
 
         public static Mesh Tree(int variant) => Get("tree" + variant, b =>
         {
-            b.Cylinder(V(0, 0, 0), 0.09f, 0.06f, 0.4f, Style.Trunk, 6);
-            if (variant == 0)
-                b.Blob(V(0, 0.68f, 0), V(0.4f, 0.36f, 0.4f), Style.Leaf, 9, 6)
-                    .Blob(V(0.2f, 0.92f, 0.05f), V(0.24f, 0.22f, 0.24f), Style.LeafLight, 8, 5);
-            else if (variant == 1)
-                b.Cylinder(V(0, 0.28f, 0), 0.42f, 0f, 0.6f, Style.Pine, 8).Cylinder(V(0, 0.6f, 0), 0.32f, 0f, 0.55f, Style.Pine, 8);
-            else
-                b.Blob(V(0, 0.75f, 0), V(0.3f, 0.46f, 0.3f), Style.LeafLight, 9, 6);
+            // krummer Stamm mit Wurzeln
+            b.Cylinder(V(0, 0, 0), 0.1f, 0.065f, 0.22f, Style.Trunk, 7, Quaternion.Euler(0, 0, 5));
+            b.Cylinder(V(-0.02f, 0.21f, 0), 0.066f, 0.05f, 0.24f, Style.Trunk, 7, Quaternion.Euler(0, 0, -6));
+            for (int i = 0; i < 3; i++)
+                b.Tuft(V(0, 0.07f, 0), 0.045f, 0.16f, Quaternion.Euler(0, i * 120 + 30, 0) * Quaternion.Euler(105, 0, 0), V(0, 0, 0), Style.Trunk);
+            if (variant == 0) // runde Laubkrone aus Büscheln
+            {
+                b.Blob(V(0, 0.68f, 0), V(0.3f, 0.27f, 0.3f), Style.Leaf, 9, 6, 0.1f);
+                for (int i = 0; i < 5; i++)
+                {
+                    float a = i * 1.257f;
+                    b.Blob(V(Mathf.Cos(a) * 0.23f, 0.62f + (i % 2) * 0.13f, Mathf.Sin(a) * 0.23f), V(0.19f, 0.17f, 0.19f),
+                        i % 2 == 0 ? Style.Leaf : Style.LeafLight, 7, 5, 0.12f);
+                }
+                b.Blob(V(0.03f, 0.93f, 0), V(0.2f, 0.17f, 0.2f), Style.LeafLight, 8, 5, 0.12f);
+                for (int i = 0; i < 3; i++)
+                    b.Blob(V(Mathf.Cos(i * 2.4f) * 0.33f, 0.68f + i * 0.09f, Mathf.Sin(i * 2.4f) * 0.33f), V(0.035f, 0.035f, 0.035f), Style.Bad, 6, 4);
+            }
+            else if (variant == 1) // Tanne mit welligen Säumen
+            {
+                b.Skirt(V(0, 0.28f, 0), 0.42f, 0.46f, Style.Pine, 9);
+                b.Skirt(V(0, 0.53f, 0), 0.33f, 0.42f, Style.Pine * 1.07f, 8);
+                b.Skirt(V(0, 0.77f, 0), 0.23f, 0.4f, Style.Pine * 1.13f, 7);
+                b.Blob(V(0, 1.18f, 0), V(0.04f, 0.045f, 0.04f), Style.LeafLight, 6, 4);
+            }
+            else // schlanke Birke
+            {
+                b.Blob(V(0, 0.72f, 0), V(0.26f, 0.34f, 0.26f), Style.LeafLight, 10, 7, 0.14f);
+                b.Blob(V(0.04f, 1.03f, -0.02f), V(0.17f, 0.21f, 0.17f), Style.LeafLight, 8, 6, 0.14f);
+                b.Blob(V(-0.16f, 0.55f, 0.05f), V(0.16f, 0.15f, 0.16f), Style.Leaf, 7, 5, 0.12f);
+            }
         });
 
-        public static Mesh Stump => Get("stump", b => b.Cylinder(V(0, 0, 0), 0.11f, 0.09f, 0.13f, Style.Trunk, 7)
-            .Cylinder(V(0, 0.13f, 0), 0.07f, 0.07f, 0.01f, Style.Wood, 7)
-            .Blob(V(0.08f, 0.2f, 0), V(0.07f, 0.09f, 0.07f), Style.LeafLight, 6, 4));
+        public static Mesh Stump => Get("stump", b => b.Cylinder(V(0, 0, 0), 0.12f, 0.09f, 0.13f, Style.Trunk, 9)
+            .Cylinder(V(0, 0.13f, 0), 0.07f, 0.07f, 0.01f, Style.Wood, 9)
+            .Cylinder(V(0, 0.14f, 0), 0.035f, 0.035f, 0.005f, Style.WoodDark, 9)
+            .Blob(V(0.09f, 0.2f, 0), V(0.07f, 0.09f, 0.07f), Style.LeafLight, 6, 4));
 
         public static Mesh Rock(int variant) => Get("rock" + variant, b =>
         {
-            b.Blob(V(0, 0.16f, 0), V(0.42f, 0.34f, 0.36f), Style.Rock, 7, 4);
-            b.Blob(V(variant == 0 ? 0.24f : -0.2f, 0.1f, 0.2f), V(0.22f, 0.2f, 0.2f), Style.Stone, 6, 4);
-            if (variant == 2) b.Blob(V(0.05f, 0.42f, -0.05f), V(0.2f, 0.2f, 0.2f), Style.Rock, 5, 3);
+            b.Blob(V(0, 0.16f, 0), V(0.4f, 0.32f, 0.35f), Style.Rock, 9, 6, 0.18f);
+            b.Blob(V(variant == 0 ? 0.25f : -0.22f, 0.09f, 0.2f), V(0.22f, 0.18f, 0.2f), Style.Stone, 8, 5, 0.18f);
+            b.Blob(V(variant == 1 ? 0.3f : -0.3f, 0.04f, -0.18f), V(0.11f, 0.08f, 0.1f), Style.Stone, 6, 4, 0.2f);
+            if (variant == 2) b.Blob(V(0.05f, 0.42f, -0.05f), V(0.2f, 0.19f, 0.2f), Style.Rock, 8, 5, 0.2f);
+            // Moos und ein Halm
+            b.Blob(V(-0.08f, 0.43f, 0.03f), V(0.14f, 0.045f, 0.12f), Style.LeafLight, 7, 4, 0.25f);
+            b.Tuft(V(-0.34f, 0, 0.16f), 0.025f, 0.2f, Quaternion.Euler(0, 0, 18), V(0, 0, 45), Style.Leaf);
         });
 
         // ---- Errling ------------------------------------------------------------
@@ -66,8 +94,9 @@ namespace Errlings.View
             var c = sad ? Style.HairSad : Style.Hair;
             b.Blob(V(0, 0.015f, -0.02f), V(0.13f, 0.06f, 0.12f), c, 9, 4);
             for (int i = -2; i <= 2; i++)
-                b.Cylinder(V(i * 0.035f, 0.035f, -0.02f), 0.038f, 0f, 0.17f - Mathf.Abs(i) * 0.03f, c, 5,
-                    Quaternion.Euler(i % 2 * 14f - 8f, 0, -i * 24f));
+                b.Tuft(V(i * 0.035f, 0.03f, -0.02f), 0.042f, 0.2f - Mathf.Abs(i) * 0.03f,
+                    Quaternion.Euler(i % 2 * 14f - 8f, 0, -i * 24f), V(sad ? 90 : -18, 0, -i * (sad ? 45 : 16)), c);
+            b.Tuft(V(0, 0.02f, -0.07f), 0.035f, 0.12f, Quaternion.Euler(-40, 0, 0), V(-40, 0, 0), c);
         });
 
         public static Mesh Foot => Get("foot", b => b.Blob(V(0, 0.03f, 0.02f), V(0.05f, 0.033f, 0.075f), Style.WoodDark, 8, 4));

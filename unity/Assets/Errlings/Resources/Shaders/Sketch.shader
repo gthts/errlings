@@ -50,7 +50,8 @@ Shader "Errlings/Sketch"
                 UNITY_SETUP_INSTANCE_ID(v);
                 float3 w = mul(unity_ObjectToWorld, v.vertex).xyz;
                 float3 n = UnityObjectToWorldDir(v.smooth);
-                float wob = 0.65 + 0.7 * vnoise(w.xz * 9.0 + w.y * 7.0);
+                float3 p = v.vertex.xyz;
+                float wob = 0.3 + 1.5 * vnoise(p.xz * 8.0 + p.y * 6.0);
                 w += n * _Outline * wob * step(0.001, dot(v.smooth, v.smooth));
                 o.world = w;
                 o.pos = mul(UNITY_MATRIX_VP, float4(w, 1));
@@ -72,7 +73,8 @@ Shader "Errlings/Sketch"
             #pragma fragment frag
             #pragma multi_compile_instancing
             struct appdata { float4 vertex : POSITION; float3 normal : NORMAL; fixed4 color : COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct v2f { float4 pos : SV_POSITION; fixed4 color : COLOR; float3 normal : TEXCOORD0; float3 world : TEXCOORD1; };
+            // local: Modellkoordinaten, damit Striche und Körnung an bewegten Figuren haften
+            struct v2f { float4 pos : SV_POSITION; fixed4 color : COLOR; float3 normal : TEXCOORD0; float3 world : TEXCOORD1; float3 local : TEXCOORD2; };
             v2f vert(appdata v)
             {
                 v2f o;
@@ -81,6 +83,7 @@ Shader "Errlings/Sketch"
                 o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.color = v.color;
+                o.local = v.vertex.xyz;
                 return o;
             }
             fixed4 frag(v2f i) : SV_Target
@@ -88,16 +91,20 @@ Shader "Errlings/Sketch"
                 clip(_ClipHeight - i.world.y);
                 float3 n = normalize(i.normal);
                 float light = dot(n, normalize(float3(-0.45, 0.8, -0.4)));
+                float3 p = i.local;
+                // Pinselauftrag: die Grenzen zwischen Licht und Schatten fransen aus.
+                light += (vnoise(p.xz * 11.0 + p.y * 9.0) - 0.5) * 0.22;
                 float3 col = i.color.rgb * _Tint.rgb;
-                float shade = light > 0.55 ? 1.06 : light > 0.12 ? 0.94 : 0.8;
-                col *= shade;
+                float shade = 0.82 + 0.13 * smoothstep(0.06, 0.18, light) + 0.11 * smoothstep(0.5, 0.62, light);
+                col *= lerp(float3(shade, shade, shade), float3(shade * 0.96, shade * 0.93, shade * 1.04), saturate((0.55 - light) * 2));
+                // wolkige Farbdichte wie beim Aquarell
+                col *= 0.93 + 0.14 * vnoise(p.xy * 4.3 + p.z * 3.7);
                 float3 ink = col * float3(0.66, 0.6, 0.72);
-                float h = 0;
-                if (light < 0.55) h = strokes(i.world, float3(0.7, 0.7, 0.2), 11.0) * 0.6;
-                if (light < 0.12) h = max(h, strokes(i.world, float3(-0.6, 0.55, 0.55), 11.0));
+                float h = strokes(p, float3(0.7, 0.7, 0.2), 15.0) * 0.6 * (1 - smoothstep(0.35, 0.6, light));
+                h = max(h, strokes(p, float3(-0.6, 0.55, 0.55), 15.0) * (1 - smoothstep(0.0, 0.2, light)));
                 col = lerp(col, ink, h * _Hatch);
                 // Papierkörnung
-                col *= 0.965 + 0.07 * vnoise(i.world.xz * 14.0 + i.world.y * 9.0);
+                col *= 0.965 + 0.07 * vnoise(p.xz * 30.0 + p.y * 23.0);
                 return fixed4(col, 1);
             }
             ENDCG
