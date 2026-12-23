@@ -1,0 +1,654 @@
+using System.Collections.Generic;
+using Errlings.Audio;
+using Errlings.Platform;
+using Errlings.Sim;
+using Errlings.View;
+using UnityEngine;
+
+namespace Errlings.Play
+{
+    /// <summary>Was die Spieler gemeinsam haben; wird vom Spielablauf bereitgestellt.</summary>
+    public interface IPlayHost
+    {
+        Simulation Sim { get; }
+        WorldView World { get; }
+        SoundDirector Sound { get; }
+        /// <summary>True, solange die Partie läuft (nicht Startmenü, Pause oder Ende).</summary>
+        bool Playing { get; }
+        /// <summary>Tafel des Spielablaufs (Start, Pause, Ende) oder null.</summary>
+        (string title, string body, List<MenuEntry> entries)? GamePanel(int player);
+        /// <summary>Ändert sich, wenn die Spielablauf-Tafel neu aufgebaut werden muss.</summary>
+        int PanelRevision { get; }
+        void TogglePause();
+    }
+
+    /// <summary>
+    /// Ein Spieler: Ausschnitt, Werkzeug, Zeiger und eigene Tafeln. Liest sein Eingabegerät und
+    /// übersetzt Gesten in Befehle an die Simulation. Beide Spieler wirken unabhängig auf dasselbe Volk.
+    /// </summary>
+    public sealed class PlayerController
+    {
+        private const int Faction = 0;
+        private const float PressAt = 0.55f, ReleaseAt = 0.3f;
+
+        public readonly int Player;
+        public readonly int Layer;
+        public readonly PlayerView View = new PlayerView();
+        public IPlayerInput Input;
+        public Camera Head;
+        public bool Active { get; private set; }
+        public Tool Tool { get; private set; } = Tool.Hand;
+
+        private readonly IPlayHost _host;
+        private readonly Transform _root;
+        private readonly GameObject _cursor, _ring;
+        private readonly MeshRenderer _cursorIcon;
+        private readonly TextMesh _hint, _hud, _toast;
+        private readonly Transform _hintRoot, _hudRoot, _toastRoot;
+
+        private bool _pressed;
+        private Buttons _previous;
+        private int _stickSide;
+        private int _held;                  // Errling in der Hand (Id)
+        private Vec2 _heldFrom;
+        private Vector3? _grab;             // gegriffener Geländepunkt beim Kartenziehen
+        private ToolCarousel _carousel;
+        private float _carouselTime;
+        private FloatingPanel _menu, _card, _gamePanel;
+        private int _gameRevision = -1;
+        private BuildingKind? _placing;
+        private GameObject _preview;
+        private Building _ropeFrom;
+        private GameObject _ropeLine;
+        private float _toastTime, _cardTime;
+        private int _lensTarget, _idleCursor;
+
+        public PlayerController(int player, int layer, IPlayHost host)
+        {
+            Player = player; Layer = layer; _host = host;
+            _root = new GameObject("Spieler " + (player + 1)).transform;
+            _cursor = new GameObject("zeiger");
+            _cursor.transform.SetParent(_root, false);
+            var icon = Sprites.Icon(IconKind.Hand, _cursor.transform, 1f, true, 200);
+            icon.AddComponent<Billboard>();
+            _cursorIcon = icon.GetComponent<MeshRenderer>();
+            _ring = Sprites.Icon(IconKind.Ring, _root, 1f, true, 190);
+            _ring.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            _ring.GetComponent<MeshRenderer>().material.color = player == 0 ? Color.white : Style.Gold;
+
+            (_hintRoot, _hint) = Text("hinweis", 1f);
+            (_hudRoot, _hud) = Text("anzeige", 1f);
+            (_toastRoot, _toast) = Text("meldung", 1f);
+            FloatingPanel.SetLayer(_root.gameObject, layer);
+        }
+
+        private (Transform, TextMesh) Text(string name, float height)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(_root, false);
+            var label = Sprites.Label("", t, height, Style.White, true);
+            var shadow = Sprites.Label("", t, height, Style.Ink, true);
+            shadow.transform.localPosition = new Vector3(0.07f, -0.07f, 0.02f);
+            shadow.GetComponent<MeshRenderer>().sortingOrder = -1;
+            label.GetComponent<MeshRenderer>().sortingOrder = 1;
+            return (t, label);
+        }
+
+        private static void Write(TextMesh label, string text)
+        {
+            if (label.text == text) return;
+            foreach (var t in label.transform.parent.GetComponentsInChildren<TextMesh>()) t.text = text;
+        }
+
+        public void Toast(string text, float seconds = 4f)
+        {
+            Write(_toast, text);
+            _toastTime = seconds;
+        }
+
+        /// <summary>Alles zurücksetzen (neue Partie).</summary>
+        public void Reset(Vec2 home)
+        {
+            CancelAll();
+            _held = 0;
+            Tool = Tool.Hand;
+            View.Center = new Vector3(home.X, 0, home.Y);
+            View.Span = 16f;
+            View.Yaw = 0;
+        }
+
+        private void CancelAll()
+        {
+            CloseMenu();
+            CloseCard();
+            _carousel?.Destroy();
+            _carousel = null;
+            _placing = null;
+            if (_preview != null) Object.Destroy(_preview);
+            _ropeFrom = null;
+            if (_ropeLine != null) Object.Destroy(_ropeLine);
+            _grab = null;
+            _lensTarget = 0;
+            PutBack();
+        }
+
+        private void PutBack()
+        {
+            if (_held == 0) return;
+            var e = _host.Sim.FindErrling(_held);
+            if (e != null) { e.HeldBy = -1; e.Position = _heldFrom; }
+            _held = 0;
+        }
+
+        private void CloseMenu() { _menu?.Destroy(); _menu = null; }
+        private void CloseCard() { _card?.Destroy(); _card = null; }
+
+        public void Update(float dt)
+        {
+            var state = Input != null ? Input.Read() : default;
+            Active = state.Connected;
+            _root.gameObject.SetActive(Active);
+            _host.World.HeldPositions[Player] = null;
+            if (!Active) { PutBack(); _pressed = false; _previous = Buttons.None; return; }
+
+            bool wasPressed = _pressed;
+            _pressed = state.Trigger > (_pressed ? ReleaseAt : PressAt);
+            bool down = _pressed && !wasPressed, up = !_pressed && wasPressed;
+            var pushed = state.Held & ~_previous;
+            _previous = state.Held;
+
+            Navigate(state, pushed, dt);
+            var panel = GamePanel();
+            bool onGround = Pointing.Ground(state.Aim, _host.World.Terrain, out var ground);
+            Vector3 cursor = onGround ? ground : state.Aim.GetPoint(View.Span * 0.6f);
+            string hint = "";
+            _ring.SetActive(onGround);
+
+            if (panel != null)
+            {
+                if (panel.Point(state.Aim, out var at)) { cursor = at; _ring.SetActive(false); }
+                if (down && panel.Hovered != null) Choose(panel.Hovered);
+                SetCursor(IconKind.Finger);
+            }
+            else
+            {
+                if ((pushed & Buttons.Menu) != 0) _host.TogglePause();
+                if ((pushed & Buttons.Overview) != 0) ShowOverview();
+                if ((pushed & Buttons.NextIdle) != 0) JumpToIdle();
+                if ((pushed & Buttons.Cancel) != 0) CancelAll();
+
+                bool busy = StickTools(state, down, dt);
+                if (!busy && _menu != null)
+                {
+                    bool over = _menu.Point(state.Aim, out var at);
+                    if (over) { cursor = at; _ring.SetActive(false); }
+                    if (down)
+                    {
+                        if (_menu.Hovered != null) Choose(_menu.Hovered);
+                        else if (!over) CloseMenu();
+                    }
+                    SetCursor(IconKind.Finger);
+                }
+                else if (!busy && onGround && _host.Playing)
+                    hint = UseTool(ground, state.Aim, down, up);
+                else SetCursor(Tools.Icon(Tool));
+            }
+            Place(cursor, hint, dt);
+        }
+
+        private void Choose(MenuEntry entry)
+        {
+            if (!entry.Enabled) return;
+            _host.Sound.For(Player, Sound.Click);
+            var menu = _menu;
+            entry.Choose?.Invoke();
+            // Ein Eintrag darf ein neues Menü öffnen; sonst schließt sich das alte.
+            if (_menu == menu) CloseMenu();
+        }
+
+        private FloatingPanel GamePanel()
+        {
+            var content = _host.GamePanel(Player);
+            if (content == null)
+            {
+                _gamePanel?.Destroy();
+                _gamePanel = null;
+                _gameRevision = -1;
+                return null;
+            }
+            if (_gamePanel == null || _gameRevision != _host.PanelRevision)
+            {
+                CancelAll();
+                _gamePanel?.Destroy();
+                var (title, body, entries) = content.Value;
+                _gamePanel = new FloatingPanel(_root, Layer, title, body, entries);
+                _gameRevision = _host.PanelRevision;
+            }
+            Hover(_gamePanel, View.Center, 1f);
+            return _gamePanel;
+        }
+
+        /// <summary>Tafel über einem Punkt schweben lassen, dem Betrachter zugewandt.</summary>
+        private void Hover(FloatingPanel panel, Vector3 above, float size)
+        {
+            // Hohe Tafeln werden verkleinert, damit sie ins Blickfeld passen.
+            float unit = View.Span * 0.031f * size * Mathf.Min(1f, 9f / panel.Height);
+            var position = above + Vector3.up * (panel.Height * 0.3f * unit);
+            var t = panel.Root.transform;
+            t.localScale = Vector3.one * unit;
+            t.position = position;
+            if (Head != null) t.rotation = Quaternion.LookRotation(position - Head.transform.position, Vector3.up);
+        }
+
+        // ---- Ansicht ------------------------------------------------------------
+
+        private void Navigate(WandState state, Buttons pushed, float dt)
+        {
+            float zoom = ((state.Held & Buttons.ZoomOut) != 0 ? 1 : 0) - ((state.Held & Buttons.ZoomIn) != 0 ? 1 : 0);
+            View.Span *= Mathf.Exp(zoom * 1.5f * dt);
+            // Stick nach oben/unten dreht die Karte.
+            if (_carousel == null && Mathf.Abs(state.Stick.y) > 0.6f && Mathf.Abs(state.Stick.x) < 0.4f)
+                View.Yaw += state.Stick.y * 70f * dt;
+            View.Clamp(_host.Sim.Map.Width, _host.Sim.Map.Height);
+        }
+
+        private void JumpToIdle()
+        {
+            var list = _host.Sim.Errlings.FindAll(e => e.Faction == Faction && !e.IsChild && e.HeldBy < 0 &&
+                (e.Job.Kind == JobKind.Idle && e.Activity == null || e.Activity != null && e.Activity.IsDistraction));
+            if (list.Count == 0) { Toast("Alle sind beschäftigt!", 2f); return; }
+            var pick = list[_idleCursor++ % list.Count];
+            View.Center = new Vector3(pick.Position.X, View.Center.y, pick.Position.Y);
+            View.Span = Mathf.Min(View.Span, 14f);
+            Toast($"{pick.Name}: {(pick.Activity != null ? pick.Activity.Label : pick.Job.Label)}", 2.5f);
+        }
+
+        // ---- Werkzeugwahl ---------------------------------------------------------
+
+        private bool StickTools(WandState state, bool down, float dt)
+        {
+            int side = state.Stick.x > 0.6f ? 1 : state.Stick.x < -0.6f ? -1 : Mathf.Abs(state.Stick.x) < 0.3f ? 0 : _stickSide;
+            bool flick = side != 0 && side != _stickSide;
+            _stickSide = side;
+            if (flick && _held == 0)
+            {
+                if (_carousel == null)
+                {
+                    CancelAll();
+                    _carousel = new ToolCarousel(_root, Layer, Tool);
+                }
+                _carousel.Move(side);
+                _carouselTime = 4f;
+                _host.Sound.For(Player, Sound.Tick);
+            }
+            if (_carousel == null) return false;
+
+            _carousel.Animate(dt);
+            float unit = View.Span * 0.036f;
+            var t = _carousel.Root.transform;
+            t.localScale = Vector3.one * unit;
+            t.position = View.Center + Vector3.up * (View.Span * 0.2f);
+            if (Head != null) t.rotation = Quaternion.LookRotation(t.position - Head.transform.position, Vector3.up);
+            _carouselTime -= dt;
+            if (down)
+            {
+                Tool = _carousel.Selected;
+                _host.Sound.For(Player, Sound.Chime);
+            }
+            if (down || _carouselTime <= 0)
+            {
+                _carousel.Destroy();
+                _carousel = null;
+                if (down && Tool == Tool.Build) OpenBuildMenu();
+            }
+            return true;
+        }
+
+        // ---- Werkzeuge ------------------------------------------------------------
+
+        private string UseTool(Vector3 ground, Ray aim, bool down, bool up)
+        {
+            var sim = _host.Sim;
+            var spot = new Vec2(ground.x, ground.z);
+            var errling = _held == 0 ? PickErrling(aim) : null;
+            var building = sim.BuildingAt(spot);
+            SetCursor(Tools.Icon(Tool));
+
+            switch (Tool)
+            {
+                case Tool.Hand: return UseHand(ground, spot, errling, building, down, up);
+                case Tool.Finger:
+                case Tool.Fist:
+                    if (errling == null) return "";
+                    if (down)
+                    {
+                        ICommand command = Tool == Tool.Finger
+                            ? new PokeErrling(Faction, errling.Id) : (ICommand)new ThreatenErrling(Faction, errling.Id);
+                        if (sim.Execute(command))
+                        {
+                            if (Tool == Tool.Finger) _host.World.Tickle(errling.Id);
+                            _host.World.ShowIcon(Tool == Tool.Finger ? IconKind.Heart : IconKind.Alarm, errling.Position, 1.1f, 0.45f);
+                        }
+                    }
+                    return errling.Faction == Faction ? $"{errling.Name} ({Traits.Name(errling.Feeling)})" : "Gegner";
+                case Tool.Build: return UseBuild(spot, down);
+                case Tool.Rope: return UseRope(ground, building, down);
+                default: return UseLens(errling, building, down);
+            }
+        }
+
+        private Errling PickErrling(Ray aim)
+        {
+            Errling best = null;
+            float bestDist = Mathf.Max(0.42f, View.Span * 0.026f);
+            foreach (var e in _host.Sim.Errlings)
+            {
+                if (e.Gone || e.HeldBy >= 0) continue;
+                var p = _host.World.Terrain.World(e.Position) + Vector3.up * (e.IsAsleep ? 0.15f : 0.35f);
+                float d = Vector3.Cross(aim.direction.normalized, p - aim.origin).magnitude;
+                // eigene bevorzugen
+                if (e.Faction != Faction) d *= 1.3f;
+                if (d < bestDist) { bestDist = d; best = e; }
+            }
+            return best;
+        }
+
+        private string UseHand(Vector3 ground, Vec2 spot, Errling errling, Building building, bool down, bool up)
+        {
+            var sim = _host.Sim;
+            if (_held != 0)
+            {
+                var e = sim.FindErrling(_held);
+                if (e == null) { _held = 0; return ""; }
+                SetCursor(IconKind.Grab);
+                _host.World.HeldPositions[Player] = ground + Vector3.up * 0.9f;
+                var choice = DropRules.Evaluate(sim, e, spot);
+                if (up)
+                {
+                    if (sim.Execute(new DropErrling(Faction, e.Id, spot)))
+                    {
+                        _host.Sound.At(Sound.Pop, spot);
+                        _host.World.Dust(spot, 4, 0.2f);
+                        _held = 0;
+                    }
+                    else PutBack();
+                    return "";
+                }
+                return $"{e.Name}: {choice.Hint}";
+            }
+            if (_grab.HasValue)
+            {
+                SetCursor(IconKind.Grab);
+                if (up || !_pressed) { _grab = null; return ""; }
+                var delta = _grab.Value - ground;
+                delta.y = 0;
+                View.Center += delta;
+                View.Clamp(sim.Map.Width, sim.Map.Height);
+                return "";
+            }
+            if (errling != null && errling.Faction == Faction)
+            {
+                if (down && sim.Execute(new PickUpErrling(Faction, Player, errling.Id)))
+                {
+                    _held = errling.Id;
+                    _heldFrom = errling.Position;
+                    _host.Sound.At(Sound.Pop, errling.Position);
+                    CloseMenu();
+                }
+                return errling.Name;
+            }
+            if (building != null && building.Faction == Faction)
+            {
+                if (down) OpenBuildingMenu(building);
+                return building.Type.Name;
+            }
+            if (down) _grab = ground;
+            return "";
+        }
+
+        // ---- Bauen ----------------------------------------------------------------
+
+        private void OpenBuildMenu()
+        {
+            var sim = _host.Sim;
+            var entries = new List<MenuEntry>();
+            foreach (var type in BuildingCatalog.All)
+            {
+                if (!type.Buildable) continue;
+                bool unlocked = sim.IsUnlocked(type.Kind, Faction);
+                string text = type.Name + "   ";
+                if (unlocked)
+                    foreach (var (good, n) in type.Cost.Items()) text += $"{n} {Goods.Name(good)}  ";
+                else
+                    text += type.RequiredTownHallLevel > 1 ? "(Rathaus aufwerten)" : $"(erst {BuildingCatalog.Get(type.RequiredBuilding.Value).Name})";
+                var kind = type.Kind;
+                entries.Add(new MenuEntry(text, () => StartPlacing(kind), unlocked));
+            }
+            CloseMenu();
+            _menu = new FloatingPanel(_root, Layer, "Was bauen wir?", "", entries);
+            Hover(_menu, View.Center, 0.85f);
+        }
+
+        private void StartPlacing(BuildingKind kind)
+        {
+            _placing = kind;
+            if (_preview != null) Object.Destroy(_preview);
+            _preview = MeshBuilder.Spawn("vorschau", Models.Building(kind, Faction), _root, Style.Ghost);
+            FloatingPanel.SetLayer(_preview, Layer);
+        }
+
+        private string UseBuild(Vec2 spot, bool down)
+        {
+            if (_placing == null)
+            {
+                if (down) OpenBuildMenu();
+                return "Trigger: Bauplan öffnen";
+            }
+            var sim = _host.Sim;
+            var type = BuildingCatalog.Get(_placing.Value);
+            var origin = new Vec2(spot.X - type.Size / 2f + 0.5f, spot.Y - type.Size / 2f + 0.5f).ToCell();
+            bool fits = sim.CanPlace(type.Kind, origin);
+            var center = new Vec2(origin.X + type.Size / 2f, origin.Y + type.Size / 2f);
+            _preview.transform.position = _host.World.Terrain.World(center);
+            var block = new MaterialPropertyBlock();
+            block.SetColor("_Tint", fits ? new Color(0.75f, 1f, 0.75f, 0.6f) : new Color(1f, 0.55f, 0.55f, 0.55f));
+            _preview.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+            if (down && sim.Execute(new PlaceBuilding(Faction, type.Kind, origin)))
+            {
+                Object.Destroy(_preview);
+                _placing = null;
+                return "";
+            }
+            return fits ? type.Name + " hier planen" : "hier ist kein Platz";
+        }
+
+        private void OpenBuildingMenu(Building b)
+        {
+            var sim = _host.Sim;
+            var entries = new List<MenuEntry>();
+            string body = Describe(b);
+            if (b.Type.Kind == BuildingKind.TownHall && b.Level < 2)
+            {
+                string cost = "";
+                foreach (var (good, n) in UpgradeTownHall.Cost.Items()) cost += $"{n} {Goods.Name(good)}  ";
+                body += "\nAufwerten kostet: " + cost;
+                entries.Add(new MenuEntry("Rathaus aufwerten", () =>
+                {
+                    if (!sim.Execute(new UpgradeTownHall(Faction))) Toast("Dafür fehlen noch Waren.");
+                }, UpgradeTownHall.Affordable(sim, Faction)));
+            }
+            if (b.DeliveryTarget != null)
+                entries.Add(new MenuEntry("Lieferfaden lösen", () => sim.Execute(new SetDeliveryRoute(Faction, b.Id, 0))));
+            if (b.Type.Kind != BuildingKind.TownHall && b.Type.Kind != BuildingKind.Harbor)
+                entries.Add(new MenuEntry(b.IsComplete ? "Abreißen" : "Bauplan verwerfen", () => sim.Execute(new DemolishBuilding(Faction, b.Id))));
+            entries.Add(new MenuEntry("Schließen", null));
+            CloseMenu();
+            _menu = new FloatingPanel(_root, Layer, b.Type.Name, body, entries);
+            Hover(_menu, _host.World.Terrain.World(b.Center) + Vector3.up * 1.2f, 0.85f);
+        }
+
+        private string UseRope(Vector3 ground, Building building, bool down)
+        {
+            if (_ropeFrom != null && _ropeFrom.Destroyed) _ropeFrom = null;
+            if (_ropeLine != null) Object.Destroy(_ropeLine);
+            _ropeLine = null;
+            if (_ropeFrom == null)
+            {
+                if (building == null || building.Faction != Faction) return "Trigger auf das Gebäude, das liefern soll";
+                if (down) _ropeFrom = building;
+                return "von: " + building.Type.Name;
+            }
+            _ropeLine = _host.World.Rope(_host.World.Terrain.World(_ropeFrom.Door), ground);
+            FloatingPanel.SetLayer(_ropeLine, Layer);
+            if (building == null || building.Faction != Faction || building == _ropeFrom) return "... wohin?";
+            if (down)
+            {
+                _host.Sim.Execute(new SetDeliveryRoute(Faction, _ropeFrom.Id, building.Id));
+                _host.Sound.For(Player, Sound.Chime);
+                _ropeFrom = null;
+                Object.Destroy(_ropeLine);
+                Toast("Faden gespannt. Ein Bote trägt die Waren dorthin.");
+                return "";
+            }
+            return "nach: " + building.Type.Name;
+        }
+
+        // ---- Nachsehen ------------------------------------------------------------
+
+        private static string Bar(float fraction)
+        {
+            int n = Mathf.Clamp(Mathf.RoundToInt(fraction * 8), 0, 8);
+            return new string('■', n) + new string('□', 8 - n);
+        }
+
+        private string Describe(Errling e)
+        {
+            var doing = e.Activity != null ? e.Activity.Label : e.Job.Label;
+            var text = $"Wesen: {Traits.Name(e.Trait)}\nist {Traits.Name(e.Feeling)}\nLaune  {Bar(e.Mood / 100f)}\n" +
+                       $"Kraft   {Bar(1f - e.Tiredness / Balance.WorkHoursUntilTired)}\n{doing}";
+            if (e.IsFighter) text += "\nRaufbold";
+            if (e.IsChild) text += "\nnoch ein Kind";
+            if (e.Activity == null && e.Monotony > Balance.BoredAfterHours) text += "\nwill mal was anderes tun";
+            if (e.RumorSeconds > 0) text += "\ngrübelt über ein Gerücht";
+            var complaint = _host.Sim.ComplaintOf(e);
+            if (complaint != null) text += "\n" + complaint;
+            return text;
+        }
+
+        private string Describe(Building b)
+        {
+            var text = b.Type.Description;
+            if (!b.IsComplete) text += $"\nim Bau: {b.Progress * 100:0} %";
+            else if (b.Type.Beds > 0) text += $"\n{b.Type.Beds} Betten";
+            if (b.Type.MaxWorkers > 0 && b.IsComplete)
+                text += $"\nArbeiter {_host.Sim.CountJobs(b, b.Type.Kind == BuildingKind.BrawlSchool ? JobKind.Train : JobKind.Workshop)}/{b.Type.MaxWorkers}";
+            if (b.Type.IsStorage)
+            {
+                text += $"\nLager {b.Stored.Total}/{b.Type.StorageCapacity}";
+                foreach (var (good, n) in b.Stored.Items()) text += $"\n{Goods.Name(good)}: {n}";
+            }
+            if (b.Problem != null) text += "\n" + b.Problem + "!";
+            return text;
+        }
+
+        private string UseLens(Errling errling, Building building, bool down)
+        {
+            var sim = _host.Sim;
+            if (down) _lensTarget = errling != null ? errling.Id : 0;
+            var shown = errling ?? sim.FindErrling(_lensTarget);
+            if (shown != null)
+            {
+                Card(shown.Name, shown.Faction == Faction ? Describe(shown) : "gehört zum Gegner\nist " + Traits.Name(shown.Feeling),
+                    _host.World.Terrain.World(shown.Position) + Vector3.up * 0.9f);
+                return "";
+            }
+            if (building != null)
+                Card(building.Type.Name, building.Faction == Faction ? Describe(building) : $"gehört zum Gegner\nZustand {100 * building.Health / building.Type.Health:0} %",
+                    _host.World.Terrain.World(building.Center) + Vector3.up * 1.5f);
+            return "";
+        }
+
+        private string _cardText;
+
+        private void Card(string title, string body, Vector3 above)
+        {
+            if (_card == null || _cardText != title + body)
+            {
+                CloseCard();
+                _card = new FloatingPanel(_root, Layer, title, body);
+                _cardText = title + body;
+            }
+            Hover(_card, above, 0.75f);
+            _cardTime = 0.25f;
+        }
+
+        private void ShowOverview()
+        {
+            var sim = _host.Sim;
+            var mine = sim.Errlings.FindAll(e => e.Faction == Faction);
+            int idle = 0, asleep = 0, distracted = 0, unhappy = 0, fighters = 0;
+            float mood = 0;
+            foreach (var e in mine)
+            {
+                mood += e.Mood;
+                if (e.IsAsleep) asleep++;
+                else if (e.Activity != null && e.Activity.IsDistraction) distracted++;
+                else if (e.Job.Kind == JobKind.Idle && !e.IsChild) idle++;
+                if (e.Mood < 45) unhappy++;
+                if (e.IsFighter) fighters++;
+            }
+            int enemy = sim.Errlings.FindAll(e => e.Faction != Faction).Count;
+            string body = $"Errlinge: {mine.Count}   Raufbolde: {fighters}\nohne Arbeit: {idle}\nabgelenkt: {distracted}\n" +
+                          $"schlafen: {asleep}\nschlecht gelaunt: {unhappy}\nLaune  {Bar(mine.Count > 0 ? mood / mine.Count / 100f : 0)}\n" +
+                          $"Essen im Vorrat: {sim.FoodStock(Faction)}\nGegner: {enemy} Errlinge";
+            CloseMenu();
+            _menu = new FloatingPanel(_root, Layer, "Unser Volk", body, new List<MenuEntry> { new MenuEntry("Schließen", null) });
+            Hover(_menu, View.Center, 0.85f);
+        }
+
+        // ---- Zeiger und Anzeigen --------------------------------------------------
+
+        private void SetCursor(IconKind kind) => _cursorIcon.sharedMaterial = Sprites.IconMaterial(kind, true, 200);
+
+        private void Place(Vector3 cursor, string hint, float dt)
+        {
+            float unit = View.Span * 0.045f;
+            _cursor.transform.position = cursor + Vector3.up * (_ring.activeSelf ? unit * 0.55f : 0);
+            _cursor.transform.localScale = Vector3.one * unit;
+            _ring.transform.position = cursor + Vector3.up * 0.04f;
+            _ring.transform.localScale = Vector3.one * unit * 0.8f;
+
+            if (_card != null && (_cardTime -= dt) <= 0) CloseCard();
+            bool covered = _menu != null || _carousel != null || _gamePanel != null;
+            Write(_hint, covered ? "" : hint);
+            Face(_hintRoot, cursor + Vector3.up * unit * 1.45f, View.Span * 0.026f);
+            bool playing = _host.GamePanel(Player) == null;
+            Write(_hud, playing ? Status() : "");
+            var near = Head != null ? Head.transform.position - View.Center : -Vector3.forward;
+            near.y = 0;
+            near = near.sqrMagnitude > 0.01f ? near.normalized : -Vector3.forward;
+            Face(_hudRoot, View.Center + near * View.Span * 0.36f + Vector3.up * View.Span * 0.04f, View.Span * 0.022f);
+            if ((_toastTime -= dt) <= 0) Write(_toast, "");
+            _toastRoot.gameObject.SetActive(!covered);
+            var far = View.Center - near * View.Span * 0.2f;
+            Face(_toastRoot, far + Vector3.up * View.Span * 0.13f, View.Span * 0.022f);
+        }
+
+        private string Status()
+        {
+            var sim = _host.Sim;
+            var mine = sim.Errlings.FindAll(e => e.Faction == Faction);
+            int idle = mine.FindAll(e => !e.IsChild && e.Job.Kind == JobKind.Idle && e.Activity == null).Count;
+            return $"Stämme {sim.StockOf(Faction, Good.Log)}   Bretter {sim.StockOf(Faction, Good.Plank)}   " +
+                   $"Steine {sim.StockOf(Faction, Good.Stone)}   Essen {sim.FoodStock(Faction)}   Gold {sim.StockOf(Faction, Good.Gold)}\n" +
+                   $"Errlinge {mine.Count}   ohne Arbeit {idle}";
+        }
+
+        private void Face(Transform t, Vector3 position, float height)
+        {
+            t.position = position;
+            t.localScale = Vector3.one * height;
+            if (Head != null) t.rotation = Quaternion.LookRotation(Head.transform.forward, Head.transform.up);
+        }
+    }
+}

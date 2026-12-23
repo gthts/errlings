@@ -1,0 +1,62 @@
+# Architektur
+
+## Schichten
+
+```
+Editor/   Build-Skript
+Play/     Spielablauf, Spieler (Werkzeuge, Tafeln), Selbsttest
+View/     Darstellung: Gelände, Modelle, Figuren, Symbole, Stil      liest Sim
+Audio/    Klänge, Mischung je Brille                                 liest Sim-Meldungen
+Platform/ Eingabe (Wand, Maus), Tilt-Five-Brillen
+Sim/      Spielwelt und Regeln (eigene Assembly, noEngineReferences)
+```
+
+Alles unter `unity/Assets/Errlings/`. **Regel:** `Sim` kennt keine Unity-Typen; nur `Commands` ändern den Zustand
+von außen; `View` und `Audio` lesen nur. Dadurch laufen Tests und Balancing ohne Editor.
+
+## Sim (Namespace `Errlings.Sim`)
+
+| Ordner | Inhalt |
+|---|---|
+| `Core` | `Simulation` (Takt 10 Hz, Fassade), `Balance` (Stellschrauben), `SimEvent`, `Rng`, `Vec2`/`Cell` |
+| `World` | `GameMap`, `MapGenerator` (punktgespiegelt, faire Starts), `Pathfinder` (A*) |
+| `Economy` | `Good`/`GoodsBag`, `BuildingType`+`BuildingCatalog`, `Building` |
+| `Characters` | `Errling` (nur Zustand), `Trait`, `Feeling`, Namen |
+| `Jobs` | `Job`-Hierarchie (was er tun soll), `Activity`-Hierarchie (was ihn davon abhält) |
+| `Systems` | Laune/Müdigkeit/Ablenkung, Tiere, Klemmer, Nachwuchs, Wachturm, Sieg |
+| `Commands` | `ICommand`-Klassen, `DropRules` |
+| `AI` | `AiController`, `AiProfile` |
+
+### Verhalten eines Errlings
+
+Ein Errling hat genau einen `Job` und höchstens eine `Activity`. Läuft eine Activity (Schlaf, Tratsch, Panik …),
+ruht der Job. Nach einer Ablenkung wird der Job meist vergessen (`IdleJob`); Stupsen oder Drohen **während** der
+Ablenkung rettet ihn.
+
+Jobs: `IdleJob`, `GatherJob` (`LumberJob`, `MineJob`, `FishJob`), `BuildingJob` (`BuildJob`, `WorkshopJob`,
+`TrainJob`), `CarrierJob`, `CaravanJob`, `FightJob`.
+
+Neuer Job: Unterklasse von `Job`, Zuordnung in `DropRules`, Werkzeug/Animation in `ErrlingView`.
+
+## Takt je Bild
+
+`GameApp.Update`: `AiController.Tick` → `Simulation.Advance` → Meldungen verteilen → beide `PlayerController`
+(Eingabe → Befehle) → Brettlage je Brille → `WorldView` → `SoundDirector`.
+
+## Darstellung
+
+- Alle Netze und Symbole entstehen im Code (`Models`, `MeshBuilder`, `Icons`); keine Bilddateien.
+- Handzeichen-Stil: Shader `Errlings/Sketch` (Stufenlicht, weltfeste Schraffur, Tuschekontur). Built-in-Pipeline,
+  ohne Schatten, mit Instancing (vier Augenbilder bei zwei Brillen).
+- Jeder Spieler hat eine Ebene (8 bzw. 9) für Zeiger und Tafeln; die andere Brille sieht sie nicht.
+- Zoomen und Verschieben bewegt nicht die Welt, sondern das Spielbrett des Spielers (`TiltFiveRig.ApplyView`).
+
+## Ton
+
+Unity bedient nur ein Audiogerät. Jede Brille ist ein eigenes Windows-Gerät („Tilt F…“), deshalb mischt
+`GlassesMixer` selbst über `winmm` (Verfahren aus Forest-Koop). Alle Klänge rechnet `SoundBank` beim Start.
+
+## Tilt-Five-SDK
+
+DLLs aus der Marbles-Demo des Treibers (`tools\sdk-einsetzen.ps1`), nicht im Git. Das SDK 1.5-beta wird vom
+Treiber 1.4.2 abgewiesen.

@@ -1,0 +1,174 @@
+using System.Collections.Generic;
+using Errlings.Sim;
+using UnityEngine;
+
+namespace Errlings.View
+{
+    /// <summary>
+    /// Gebäude: erst Schemen, der von unten her fest wird; Vorräte links, Erzeugnisse rechts,
+    /// Gewitterwolke bei Störungen.
+    /// </summary>
+    public sealed class BuildingView
+    {
+        public readonly Building Building;
+        public readonly GameObject Root;
+        private readonly GameObject _solid, _ghost, _cloud;
+        private readonly MeshRenderer _solidRenderer;
+        private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
+        private readonly TextMesh _label;
+        private readonly Transform _inputs, _outputs, _contents;
+        private readonly List<GameObject> _crop = new List<GameObject>();
+        private string _inputKey = "", _outputKey = "", _contentKey = "";
+        private int _level = 1;
+
+        public BuildingView(Building b, Transform parent, float groundY)
+        {
+            Building = b;
+            Root = new GameObject(b.Type.Name);
+            Root.transform.SetParent(parent, false);
+            Root.transform.localPosition = new Vector3(b.Center.X, groundY, b.Center.Y);
+            var mesh = Models.Building(b.Type.Kind, b.Faction, b.Level);
+            _solid = MeshBuilder.Spawn("fest", mesh, Root.transform);
+            _solidRenderer = _solid.GetComponent<MeshRenderer>();
+            _ghost = MeshBuilder.Spawn("schemen", mesh, Root.transform, Style.Ghost);
+            var label = new GameObject("schild");
+            label.transform.SetParent(Root.transform, false);
+            label.AddComponent<Billboard>();
+            _label = Sprites.Label("", label.transform, 0.26f, Style.Ink);
+            _cloud = Sprites.Icon(IconKind.Cloud, Root.transform, 0.9f);
+            _cloud.AddComponent<Billboard>();
+            _inputs = Holder("vorrat", -b.Type.Size * 0.5f - 0.1f);
+            _outputs = Holder("ertrag", b.Type.Size * 0.5f + 0.1f);
+            _contents = Holder("inhalt", 0);
+            if (b.Type.Kind == BuildingKind.Field)
+                for (int x = 0; x < 6; x++)
+                for (int z = 0; z < 6; z++)
+                {
+                    var stalk = MeshBuilder.Spawn("halm", Stalk, Root.transform);
+                    stalk.transform.localPosition = new Vector3(-0.75f + x * 0.3f, 0.02f, -0.75f + z * 0.3f);
+                    stalk.transform.localRotation = Quaternion.Euler(0, (x * 37 + z * 71) % 360, 0);
+                    _crop.Add(stalk);
+                }
+        }
+
+        private static Mesh _stalk;
+        private static Mesh Stalk => _stalk != null ? _stalk : _stalk = new MeshBuilder()
+            .Cylinder(Vector3.zero, 0.018f, 0.012f, 0.3f, Style.Grain, 4)
+            .Blob(new Vector3(0, 0.34f, 0), new Vector3(0.045f, 0.08f, 0.045f), Style.Grain, 6, 4).Build();
+
+        private Transform Holder(string name, float x)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(Root.transform, false);
+            t.localPosition = new Vector3(x, 0, 0);
+            return t;
+        }
+
+        private float Top => Building.Type.Kind == BuildingKind.TownHall ? 3.3f :
+            Building.Type.Kind == BuildingKind.Field || Building.Type.Kind == BuildingKind.LogPile ? 1.1f : 2.1f;
+
+        public void Update(float time)
+        {
+            var b = Building;
+            if (b.Level != _level)
+            {
+                _level = b.Level;
+                _solid.GetComponent<MeshFilter>().sharedMesh = Models.Building(b.Type.Kind, b.Faction, b.Level);
+            }
+
+            bool done = b.IsComplete;
+            _ghost.SetActive(!done);
+            _solid.SetActive(done || b.Progress > 0.001f);
+            float height = done ? 10000f : Root.transform.position.y + Mathf.Lerp(0.05f, Top, b.Progress);
+            _solidRenderer.GetPropertyBlock(_block);
+            _block.SetFloat("_ClipHeight", height);
+            _solidRenderer.SetPropertyBlock(_block);
+
+            string text = "";
+            if (!done)
+            {
+                float minutes = b.EstimatedSecondsLeft / 60f;
+                text = $"{b.Type.Name}  {Mathf.FloorToInt(b.Progress * 100)} %\nnoch {Mathf.Max(0.1f, minutes):0.0} min";
+                if (!b.HasAllMaterials)
+                {
+                    text += "\n";
+                    foreach (var (good, n) in b.Type.Cost.Items()) text += $"{Goods.Name(good)} {b.Materials[good]}/{n}  ";
+                }
+            }
+            else if (b.StuckSeconds >= Balance.StuckCloudSeconds) text = b.Problem;
+            else if (b.SinceHit < 4f) text = $"{Mathf.CeilToInt(100 * b.Health / b.Type.Health)} %";
+            _label.text = text;
+            _label.color = b.SinceHit < 4f ? Style.Bad * 0.8f : Style.Ink;
+            _label.transform.parent.localPosition = new Vector3(0, Top + 0.2f, 0);
+
+            bool cloudy = b.StuckSeconds >= Balance.StuckCloudSeconds && b.Faction == 0;
+            _cloud.SetActive(cloudy);
+            if (cloudy) _cloud.transform.localPosition = new Vector3(Mathf.Sin(time * 1.3f) * 0.15f, Top + 0.75f, 0);
+            // Ein Treffer lässt das Haus wackeln.
+            Root.transform.localRotation = Quaternion.Euler(0, 0, b.SinceHit < 0.3f ? Mathf.Sin(b.SinceHit * 60f) * 2.5f : 0);
+
+            var recipe = b.Type.Recipe;
+            if (recipe != null && done)
+            {
+                Stack(_inputs, b.Inputs, ref _inputKey);
+                Stack(_outputs, b.Outputs, ref _outputKey);
+            }
+            if (b.Type.IsStorage && done) Stack(_contents, b.Stored, ref _contentKey, storage: true);
+            if (_crop.Count > 0) UpdateCrop();
+        }
+
+        private void UpdateCrop()
+        {
+            var b = Building;
+            float growth = b.IsComplete ? (b.Production >= 0 ? b.Production : b.Outputs.Total > 0 ? 1f : 0.12f) : 0f;
+            for (int i = 0; i < _crop.Count; i++)
+            {
+                _crop[i].SetActive(b.IsComplete);
+                _crop[i].transform.localScale = new Vector3(1, 0.2f + growth * (0.85f + (i % 5) * 0.06f), 1);
+            }
+        }
+
+        /// <summary>Kleine Stapel mit Zahl; bei Lagern liegen sie auf und neben dem Gebäude.</summary>
+        private void Stack(Transform holder, GoodsBag bag, ref string shownKey, bool storage = false)
+        {
+            string key = "";
+            foreach (var (good, n) in bag.Items()) key += $"{(int)good}:{n};";
+            if (key == shownKey) return;
+            shownKey = key;
+            foreach (Transform child in holder) Object.Destroy(child.gameObject);
+            int row = 0;
+            var type = Building.Type;
+            foreach (var (good, n) in bag.Items())
+            {
+                if (storage)
+                {
+                    bool pile = type.Kind == BuildingKind.LogPile;
+                    int shown = Mathf.Min(pile ? n : Mathf.CeilToInt(n / 4f), pile ? 24 : 6);
+                    for (int i = 0; i < shown; i++)
+                    {
+                        var c = MeshBuilder.Spawn("ware", Models.Cargo(good), holder);
+                        c.transform.localPosition = pile
+                            ? new Vector3(-0.42f + (i % 6 / 3) * 0.8f, (i / 6) * 0.11f, -0.35f + (i % 3) * 0.33f)
+                            : new Vector3(-type.Size * 0.5f + 0.2f + row * 0.32f, i * 0.09f, -type.Size * 0.5f - 0.05f);
+                        if (pile) c.transform.localRotation = Quaternion.Euler(0, 90, 0);
+                    }
+                }
+                else
+                {
+                    for (int i = 0; i < Mathf.Min(n, 8); i++)
+                    {
+                        var c = MeshBuilder.Spawn("ware", Models.Cargo(good), holder);
+                        c.transform.localPosition = new Vector3(0, 0.25f + i * 0.11f, -0.4f + row * 0.45f);
+                        c.transform.localScale = Vector3.one * 0.8f;
+                    }
+                    var tag = new GameObject("zahl");
+                    tag.transform.SetParent(holder, false);
+                    tag.transform.localPosition = new Vector3(0, 0.45f + Mathf.Min(n, 8) * 0.11f, -0.4f + row * 0.45f);
+                    tag.AddComponent<Billboard>();
+                    Sprites.Label($"{n} {Goods.Name(good)}", tag.transform, 0.18f, Style.Ink);
+                }
+                row++;
+            }
+        }
+    }
+}

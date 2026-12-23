@@ -10,5 +10,5 @@
 /unity/*.sln
 *.log
 # Tilt-Five-SDK (Fremdsoftware, per tools/sdk-einsetzen.ps1 aus der Installation holen)
-/unity/Assets/Tilt Five/
-/unity/Assets/Tilt Five.meta
+/unity/Assets/ThirdParty/
+/unity/Assets/ThirdParty.meta

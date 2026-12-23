@@ -1,0 +1,244 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Errlings.Audio;
+using Errlings.Platform;
+using Errlings.Sim;
+using Errlings.View;
+using UnityEngine;
+
+namespace Errlings.Play
+{
+    public enum Phase { Setup, Playing, Paused, Over }
+
+    /// <summary>
+    /// Spielablauf: Startmenü mit Landschaftsvorschau, Partie, Pause, Ende. Läuft bewusst nach dem
+    /// TiltFiveManager2, damit Wand-Lage und Brett zum selben Bild gehören (Karte ziehen).
+    /// </summary>
+    [DefaultExecutionOrder(1000)]
+    public sealed class GameApp : MonoBehaviour, IPlayHost
+    {
+        public static readonly int[] PlayerLayers = { 8, 9 };
+
+        public Simulation Sim { get; private set; }
+        public WorldView World { get; private set; }
+        public SoundDirector Sound { get; private set; }
+        public bool Playing => Phase == Phase.Playing;
+        public Phase Phase { get; private set; }
+        public int PanelRevision { get; private set; }
+        public readonly PlayerController[] Players = new PlayerController[2];
+        public Camera Screen { get; private set; }
+
+        private readonly MatchSettings _settings = new MatchSettings();
+        private AiController _ai;
+        private TiltFiveRig _rig;
+        private IPlayerInput _mouse;
+        private readonly IPlayerInput[] _wands = new IPlayerInput[2];
+        private bool _testRun;
+        private float _alarmPause;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Boot() => new GameObject("Errlings").AddComponent<GameApp>();
+
+        private void Awake()
+        {
+            var args = Environment.GetCommandLineArgs();
+            _testRun = args.Contains("-selftest");
+            bool mute = _testRun || args.Contains("-stumm");
+            bool glasses = !_testRun && !args.Contains("-ohnebrille");
+            Application.targetFrameRate = 60;
+            QualitySettings.antiAliasing = 4;
+            QualitySettings.shadows = ShadowQuality.Disable;
+            Application.runInBackground = true;
+
+            Screen = new GameObject("Bildschirm").AddComponent<Camera>();
+            Screen.clearFlags = CameraClearFlags.SolidColor;
+            Screen.backgroundColor = new Color(0.16f, 0.14f, 0.18f);
+            Screen.gameObject.AddComponent<AudioListener>();
+            _mouse = new MouseInput(Screen);
+
+            if (glasses)
+            {
+                try
+                {
+                    _rig = new TiltFiveRig(Screen, PlayerLayers);
+                    for (int i = 0; i < 2; i++) _wands[i] = _rig.Input(i);
+                }
+                catch (Exception ex) { Debug.LogWarning("Tilt Five nicht verfügbar: " + ex.Message); }
+            }
+            Sound = new SoundDirector(mute, glasses, gameObject);
+            for (int i = 0; i < 2; i++) Players[i] = new PlayerController(i, PlayerLayers[i], this);
+
+            _settings.Seed = UnityEngine.Random.Range(1, 100000);
+            NewLandscape(_settings.Seed);
+            if (_testRun) gameObject.AddComponent<SelfTest>().App = this;
+        }
+
+        private void OnApplicationQuit() => Sound.Shutdown();
+
+        // ---- Ablauf -----------------------------------------------------------
+
+        /// <summary>Neue Welt als Vorschau hinter dem Startmenü.</summary>
+        public void NewLandscape(int seed)
+        {
+            _settings.Seed = seed;
+            World?.Destroy();
+            foreach (var p in Players) p.Reset(new Vec2(0, 0));
+            Sim = new Simulation(_settings);
+            World = new WorldView(Sim);
+            foreach (var p in Players)
+            {
+                p.Reset(new Vec2(Sim.Map.Width / 2f, Sim.Map.Height / 2f));
+                p.View.Span = Sim.Map.Width * 0.9f;
+            }
+            Phase = Phase.Setup;
+            PanelRevision++;
+        }
+
+        public void StartMatch(Difficulty difficulty)
+        {
+            _settings.Difficulty = difficulty;
+            _ai = new AiController(1, difficulty);
+            Phase = Phase.Playing;
+            PanelRevision++;
+            var hall = Sim.TownHall(0).Center;
+            foreach (var p in Players)
+            {
+                p.Reset(new Vec2(hall.X + (p.Player == 0 ? 0 : 1), hall.Y - 1));
+                p.Toast("Setzt eure Errlinge an die Arbeit!\nStick: Werkzeug wählen   1/2: Zoom   X: Untätige finden", 9f);
+            }
+        }
+
+        public void TogglePause()
+        {
+            if (Phase == Phase.Playing) Phase = Phase.Paused;
+            else if (Phase == Phase.Paused) Phase = Phase.Playing;
+            PanelRevision++;
+        }
+
+        private void Quit() => Application.Quit();
+
+        public (string title, string body, List<MenuEntry> entries)? GamePanel(int player)
+        {
+            switch (Phase)
+            {
+                case Phase.Setup:
+                    return ("Errlings", "Vertreibt das Volk mit den roten Halstüchern,\nbevor es euch vertreibt!", new List<MenuEntry>
+                    {
+                        new MenuEntry("Karte: " + Name(_settings.Size), () =>
+                        {
+                            _settings.Size = (MapSize)(((int)_settings.Size + 1) % 3);
+                            NewLandscape(_settings.Seed);
+                        }),
+                        new MenuEntry("Gegner: " + _settings.Difficulty, () =>
+                        {
+                            _settings.Difficulty = (Difficulty)(((int)_settings.Difficulty + 1) % 3);
+                            PanelRevision++;
+                        }),
+                        new MenuEntry("Neue Landschaft", () => NewLandscape(UnityEngine.Random.Range(1, 100000))),
+                        new MenuEntry("Los geht's!", () => StartMatch(_settings.Difficulty), true, IconKind.Hand),
+                        new MenuEntry("Beenden", Quit)
+                    });
+                case Phase.Paused:
+                    return ("Pause", "", new List<MenuEntry>
+                    {
+                        new MenuEntry("Weiterspielen", TogglePause),
+                        new MenuEntry("Zurück zum Start", () => NewLandscape(UnityEngine.Random.Range(1, 100000))),
+                        new MenuEntry("Spiel beenden", Quit)
+                    });
+                case Phase.Over:
+                    bool won = Sim.Winner == 0;
+                    return (won ? "Gewonnen!" : "Verloren ...",
+                        won ? "Die Roten haben das Weite gesucht." : "Eure Errlinge sind davongelaufen.",
+                        new List<MenuEntry>
+                        {
+                            new MenuEntry("Neues Spiel", () => NewLandscape(UnityEngine.Random.Range(1, 100000))),
+                            new MenuEntry("Beenden", Quit)
+                        });
+                default: return null;
+            }
+        }
+
+        private static string Name(MapSize s) => s == MapSize.Klein ? "klein" : s == MapSize.Mittel ? "mittel" : "groß";
+
+        // ---- Takt -------------------------------------------------------------
+
+        private void Update()
+        {
+            float dt = Mathf.Min(Time.deltaTime, 0.1f);
+            if (Phase == Phase.Playing) Advance(dt);
+
+            bool anyWand = false;
+            for (int i = 0; i < 2; i++)
+            {
+                bool glasses = _rig != null && _rig.Connected(i);
+                var p = Players[i];
+                if (_testRun) { /* Eingabe setzt der Selbsttest */ }
+                else if (glasses) { p.Input = _wands[i]; p.Head = _rig.Head(i); anyWand = true; }
+                else if (i == 0) { p.Input = _mouse; p.Head = Screen; }
+                else p.Input = null;
+                p.Update(dt);
+                if (glasses) _rig.ApplyView(i, p.View.Center, p.View.Span, p.View.Yaw);
+                Sound.Listeners[i] = new Listener { Active = p.Active, Center = new Vec2(p.View.Center.x, p.View.Center.z), Span = p.View.Span };
+            }
+            if (!anyWand) Players[0].View.ApplyTo(Screen);
+
+            World.Update(Phase == Phase.Paused ? 0 : dt);
+            Sound.Update(Sim, Playing, dt);
+        }
+
+        /// <summary>Rechnet die Partie weiter und verteilt die Meldungen.</summary>
+        public void Advance(float seconds)
+        {
+            _ai.Tick(Sim, seconds);
+            Sim.Advance(seconds);
+            _alarmPause -= seconds;
+            while (Sim.Events.Count > 0) Handle(Sim.Events.Dequeue());
+        }
+
+        private void Handle(SimEvent ev)
+        {
+            Sound.Handle(ev);
+            switch (ev.Kind)
+            {
+                case SimEventKind.Throw:
+                    World.Throw(ev.Position, ev.Target);
+                    if (ev.Faction == 1 && _alarmPause <= 0)
+                    {
+                        _alarmPause = 45f;
+                        Tell("Die Roten greifen an!");
+                        Sound.For(-1, Audio.Sound.Horn);
+                    }
+                    break;
+                case SimEventKind.BuildingFinished:
+                    World.Dust(ev.Position, 10, 1f);
+                    break;
+                case SimEventKind.BuildingDestroyed:
+                    World.Dust(ev.Position, 18, 1.2f);
+                    break;
+                case SimEventKind.TreeFelled:
+                case SimEventKind.Harvested:
+                    World.Dust(ev.Position, 2, 0.2f);
+                    break;
+                case SimEventKind.Born:
+                    if (ev.Faction == 0) { World.ShowIcon(IconKind.Heart, ev.Position, 1.4f, 0.7f, 3f); Tell("Nachwuchs!"); }
+                    break;
+                case SimEventKind.Hungry:
+                    if (ev.Faction == 0) { World.ShowIcon(IconKind.Food, ev.Position, 1.3f, 0.5f, 3f); Tell("Jemand hat nichts zu essen!"); }
+                    break;
+                case SimEventKind.Defeated:
+                    World.Dust(ev.Position, 6, 0.3f);
+                    break;
+                case SimEventKind.Victory:
+                    Phase = Phase.Over;
+                    PanelRevision++;
+                    break;
+            }
+        }
+
+        private void Tell(string text)
+        {
+            foreach (var p in Players) p.Toast(text);
+        }
+    }
+}

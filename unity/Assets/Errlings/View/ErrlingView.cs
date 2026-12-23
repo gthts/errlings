@@ -1,0 +1,199 @@
+using Errlings.Sim;
+using UnityEngine;
+
+namespace Errlings.View
+{
+    /// <summary>
+    /// Darstellung eines Errlings. Die Frisur ist zugleich Stimmungsbarometer: aufrecht und frischgrün
+    /// bei guter Laune, hängend und gelblich, wenn es ihm schlecht geht.
+    /// </summary>
+    public sealed class ErrlingView
+    {
+        public readonly Errling Errling;
+        public readonly GameObject Root;
+        private readonly Transform _body, _hair, _footL, _footR, _armL, _armR, _tool, _cargo, _cart, _bubble, _shadow;
+        private readonly MeshFilter _bodyMesh, _hairMesh, _toolMesh, _cargoMesh;
+        private readonly MeshRenderer _bubbleRenderer;
+        private float _phase;
+        private Vector3 _position;
+        private float _yaw;
+        private IconKind? _emote;
+        /// <summary>Sekunden seit dem letzten Kitzeln (für das Schütteln).</summary>
+        public float Tickle;
+        private bool _fighter;
+
+        public ErrlingView(Errling e, Transform parent, Mesh disc)
+        {
+            Errling = e;
+            Root = new GameObject("Errling " + e.Name);
+            Root.transform.SetParent(parent, false);
+            _shadow = MeshBuilder.Spawn("schatten", disc, Root.transform, Style.Ghost).transform;
+            _body = new GameObject("rumpf").transform;
+            _body.SetParent(Root.transform, false);
+            var torso = MeshBuilder.Spawn("kopf", Models.ErrlingBody(e.Faction, e.IsFighter), _body);
+            _bodyMesh = torso.GetComponent<MeshFilter>();
+            var hair = MeshBuilder.Spawn("haar", Models.Hair(false), _body);
+            _hair = hair.transform;
+            _hair.localPosition = new Vector3(0, 0.53f, 0);
+            _hairMesh = hair.GetComponent<MeshFilter>();
+            _footL = MeshBuilder.Spawn("fussL", Models.Foot, Root.transform).transform;
+            _footR = MeshBuilder.Spawn("fussR", Models.Foot, Root.transform).transform;
+            _armL = MeshBuilder.Spawn("armL", Models.Arm, _body).transform;
+            _armR = MeshBuilder.Spawn("armR", Models.Arm, _body).transform;
+            _armL.localPosition = new Vector3(-0.14f, 0.27f, 0);
+            _armR.localPosition = new Vector3(0.14f, 0.27f, 0);
+            var tool = MeshBuilder.Spawn("werkzeug", Models.Tool(JobKind.Lumber), _armR);
+            _tool = tool.transform;
+            _tool.localPosition = new Vector3(0, -0.12f, 0.02f);
+            _toolMesh = tool.GetComponent<MeshFilter>();
+            var cargo = MeshBuilder.Spawn("last", Models.Cargo(Good.Log), _body);
+            _cargo = cargo.transform;
+            _cargo.localPosition = new Vector3(0, 0.68f, 0);
+            _cargoMesh = cargo.GetComponent<MeshFilter>();
+            _cart = MeshBuilder.Spawn("wagen", Models.Cart, Root.transform).transform;
+            _cart.localPosition = new Vector3(0, 0, -0.45f);
+            var bubble = Sprites.Icon(IconKind.Sleep, Root.transform, 0.34f);
+            bubble.AddComponent<Billboard>();
+            _bubble = bubble.transform;
+            _bubbleRenderer = bubble.GetComponent<MeshRenderer>();
+            _phase = e.Id * 1.7f;
+            _fighter = e.IsFighter;
+        }
+
+        /// <param name="groundY">Geländehöhe an der Zielposition.</param>
+        /// <param name="held">Schwebende Position am Cursor oder null.</param>
+        public void Update(float groundY, Vector3? held, float dt)
+        {
+            var e = Errling;
+            var target = new Vector3(e.Position.X, groundY, e.Position.Y);
+            if (held.HasValue) target = held.Value + Vector3.down * 0.3f;
+            _position = _position == Vector3.zero || (target - _position).sqrMagnitude > 4f
+                ? target : Vector3.Lerp(_position, target, 1f - Mathf.Exp(-16f * dt));
+            Root.transform.localPosition = _position;
+
+            if (e.IsFighter != _fighter)
+            {
+                _fighter = e.IsFighter;
+                _bodyMesh.sharedMesh = Models.ErrlingBody(e.Faction, _fighter);
+            }
+
+            float speed = e.Moving ? 11f : e.Working ? 8f : 2f;
+            _phase += dt * speed * (e.Mood < 35 ? 0.7f : 1f);
+            float s = Mathf.Sin(_phase);
+            Tickle = Mathf.Max(0, Tickle - dt);
+
+            if (e.Facing.Length > 0.001f)
+                _yaw = Mathf.LerpAngle(_yaw, Mathf.Atan2(e.Facing.X, e.Facing.Y) * Mathf.Rad2Deg, 1f - Mathf.Exp(-10f * dt));
+            Root.transform.localRotation = Quaternion.Euler(0, _yaw, 0);
+
+            var bodyPos = Vector3.zero;
+            var bodyRot = Quaternion.identity;
+            float armL = 8f, armR = -8f, swingL = 0f, swingR = 0f;
+            var footL = new Vector3(-0.065f, 0, 0);
+            var footR = new Vector3(0.065f, 0, 0);
+            bool asleep = e.IsAsleep && !held.HasValue;
+
+            if (held.HasValue)
+            {
+                bodyRot = Quaternion.Euler(0, 0, Mathf.Sin(_phase * 3f) * 7f);
+                footL.y = Mathf.Max(0, Mathf.Sin(_phase * 5)) * 0.06f - 0.03f;
+                footR.y = Mathf.Max(0, -Mathf.Sin(_phase * 5)) * 0.06f - 0.03f;
+                armL = -130f; armR = 130f;
+            }
+            else if (asleep)
+            {
+                bodyRot = Quaternion.Euler(-82f, 0, 0);
+                bodyPos = new Vector3(0, 0.12f, 0.2f);
+                footL.z = footR.z = 0.28f;
+            }
+            else if (e.Moving)
+            {
+                bodyPos.y = Mathf.Abs(s) * 0.055f;
+                bodyRot = Quaternion.Euler(6f, 0, s * 6f);
+                footL = new Vector3(-0.065f, Mathf.Max(0, s) * 0.07f, s * 0.09f);
+                footR = new Vector3(0.065f, Mathf.Max(0, -s) * 0.07f, -s * 0.09f);
+                swingL = s * 45f; swingR = -s * 45f;
+            }
+            else if (e.Working)
+            {
+                float hit = Mathf.Pow(Mathf.Abs(Mathf.Sin(_phase * 0.6f)), 3f);
+                swingR = -20f - 110f * hit;
+                swingL = -25f;
+                bodyRot = Quaternion.Euler(16f * (1f - hit), 0, 0);
+                bodyPos.y = hit * 0.03f;
+            }
+            else
+            {
+                bodyPos.y = s * 0.008f;
+                if (e.Activity is GossipActivity) bodyRot = Quaternion.Euler(0, 0, Mathf.Sin(_phase * 3) * 8f);
+                if (e.Activity is DaydreamActivity) { bodyRot = Quaternion.Euler(-14f, 0, s * 5f); armL = 30; armR = -30; }
+            }
+            if (e.Activity is PanicActivity) { armL = -140f + s * 20; armR = 140f - s * 20; bodyPos.x = Mathf.Sin(_phase * 9) * 0.015f; }
+            if (Tickle > 0)
+            {
+                bodyRot *= Quaternion.Euler(0, 0, Mathf.Sin(Tickle * 40f) * 16f * Tickle);
+                bodyPos.y += Mathf.Abs(Mathf.Sin(Tickle * 14f)) * 0.08f;
+                armL = -100; armR = 100;
+            }
+
+            float size = e.IsChild ? 0.66f : 1f;
+            Root.transform.localScale = Vector3.one * size * 1.15f;
+            _body.localPosition = bodyPos;
+            _body.localRotation = bodyRot;
+            _footL.localPosition = footL;
+            _footR.localPosition = footR;
+            _armL.localRotation = Quaternion.Euler(swingL, 0, armL);
+            _armR.localRotation = Quaternion.Euler(swingR, 0, armR);
+            _shadow.localPosition = new Vector3(0, held.HasValue ? -0.25f : 0.012f, 0);
+
+            // Stimmungsfrisur
+            bool sad = e.Mood < 45;
+            _hairMesh.sharedMesh = Models.Hair(sad);
+            float droop = Mathf.InverseLerp(70f, 20f, e.Mood);
+            _hair.localRotation = Quaternion.Euler(-droop * 55f, 0, Mathf.Sin(_phase * 0.7f) * (e.Mood > 70 ? 9f : 2f));
+            _hair.localScale = new Vector3(1f + droop * 0.15f, 1f - droop * 0.55f, 1f);
+
+            bool tool = !asleep && !held.HasValue && e.CarriedCount == 0 &&
+                        (e.Job.Kind == JobKind.Lumber || e.Job.Kind == JobKind.Mine || e.Job.Kind == JobKind.Fish ||
+                         e.Job.Kind == JobKind.Build || e.Job.Kind == JobKind.Fight ||
+                         e.Job.Kind == JobKind.Workshop && e.Job.Building.Type.Kind == BuildingKind.Field);
+            _tool.gameObject.SetActive(tool);
+            if (tool) _toolMesh.sharedMesh = Models.Tool(e.Job.Kind);
+
+            _cargo.gameObject.SetActive(e.CarriedCount > 0);
+            if (e.CarriedCount > 0)
+            {
+                _cargoMesh.sharedMesh = Models.Cargo(e.Carried);
+                armL = -160; armR = 160;
+                _armL.localRotation = Quaternion.Euler(0, 0, armL);
+                _armR.localRotation = Quaternion.Euler(0, 0, armR);
+            }
+            _cart.gameObject.SetActive(e.Job is CaravanJob caravan && caravan.HasCart && !held.HasValue);
+
+            var emote = Emote(e);
+            if (emote != _emote)
+            {
+                _emote = emote;
+                _bubble.gameObject.SetActive(emote.HasValue);
+                if (emote.HasValue) _bubbleRenderer.sharedMaterial = Sprites.IconMaterial(emote.Value, false);
+            }
+            if (emote.HasValue)
+                _bubble.localPosition = new Vector3(0, (asleep ? 0.55f : 0.98f) + Mathf.Sin(_phase * 0.8f) * 0.03f, 0);
+        }
+
+        private static IconKind? Emote(Errling e)
+        {
+            if (e.IsAsleep) return IconKind.Sleep;
+            switch (e.Activity)
+            {
+                case GossipActivity _: return IconKind.Talk;
+                case DaydreamActivity _: return IconKind.Dream;
+                case WatchAnimalActivity _: return IconKind.Animal;
+                case PanicActivity _: return IconKind.Alarm;
+            }
+            if (e.Activity == null && e.Job.Kind == JobKind.Idle && e.Faction == 0 && !e.IsChild) return IconKind.Alarm;
+            if (e.Mood < 30) return IconKind.Angry;
+            return null;
+        }
+    }
+}

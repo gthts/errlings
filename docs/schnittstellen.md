@@ -1,0 +1,28 @@
+# Schnittstellen
+
+## Befehle (`ICommand.Execute(Simulation) : bool`, über `Simulation.Execute`)
+
+| Befehl | Wirkung |
+|---|---|
+| `PickUpErrling(volk, hand, id)` | in die Hand nehmen (weckt Schläfer) |
+| `DropErrling(volk, id, ort)` | absetzen; `DropRules.Evaluate` wählt den Job |
+| `PokeErrling(volk, id)` / `ThreatenErrling(volk, id)` | stupsen / drohen |
+| `PlaceBuilding(volk, art, origin)` / `DemolishBuilding(volk, id)` | planen / abreißen |
+| `SetDeliveryRoute(volk, von, nach)` | Lieferfaden, `nach = 0` löst |
+| `UpgradeTownHall(volk)` | Rathaus Stufe 2 |
+
+`DropRules.Evaluate(sim, errling, ort) → DropChoice{Allowed, Job, Stand, Hint}` dient auch der Vorschau am Zeiger.
+
+## Eingabe (`IPlayerInput.Read() : WandState`)
+
+`Connected, Aim (Ray in Welt), Trigger 0..1, Stick, Held (Buttons-Flags)`. Umsetzungen: Wand (`TiltFiveRig`),
+`MouseInput`, `SelfTest.ScriptedInput`.
+
+## Spielablauf → Spieler (`IPlayHost`)
+
+`Sim, World, Sound, Playing, GamePanel(spieler), PanelRevision, TogglePause()`.
+
+## Tilt Five
+
+`TiltFiveRig`: `Connected(i)`, `Head(i)`, `Input(i)`, `ApplyView(i, mitte, breite, drehung)`.
+Die Brettskalierung wird gemessen (`GameBoard.TransformPoint`) statt angenommen.

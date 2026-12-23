@@ -1,0 +1,72 @@
+# Spielregeln und Balancing
+
+## Ziel
+
+Das gegnerische Volk vertreiben: keine Errlinge mehr. Verlassene Häuser verfallen nach 10 s.
+
+## Arbeit zuweisen (Errling absetzen)
+
+| Ort | Auftrag |
+|---|---|
+| Baum | Holz hacken, Stämme ins nächste Lager |
+| Felsen | Steine klopfen |
+| Wasser | angeln, Fang zur Fischerhütte, sonst ins Lager |
+| Baustelle | bauen (braucht geliefertes Material) |
+| Feld, Sägewerk, Bäckerei, Fischerhütte | dort arbeiten |
+| rechte Seite eines Hauses mit fertiger Ware | Bote für dieses Haus |
+| Rathaus, Lagerhaus, Holzstapel | Bote: holt und bringt, was fehlt |
+| Raufschule | wird zum Raufbold (30 s) |
+| Hafen | führt Karawanen (8 Waren gegen Gold) |
+| nahe beim Gegner | raufen |
+
+## Warenkreislauf
+
+Baum → Stamm → Sägewerk → Bretter. Feld → Korn → Bäckerei → Brot. Wasser → Fisch → Fischerhütte → Räucherfisch.
+Fels → Stein. Hafen: Waren → Gold. Essen wird beim Heimgehen aus den Vorräten genommen.
+
+**Boten** schließen den Kreislauf: Sie versorgen zuerst Baustellen, dann Werkstätten, und räumen volle Ausgänge ins
+Lager. Ein **Lieferfaden** legt für ein Gebäude fest, wohin seine Waren gehen.
+
+## Gebäude
+
+Siehe `BuildingCatalog` (Kosten, Bauzeit, Plätze). Freischaltung: Bäckerei braucht ein Sägewerk; Raufschule und
+Wachturm brauchen Rathaus Stufe 2 (8 Bretter, 6 Steine, 6 Gold, also Hafen).
+
+## Errlinge
+
+- **Wesen** (je Errling eines): tierlieb, verrückt nach Tratsch, schreckhaft, verträumt, fleißig, Schlafmütze,
+  Frühaufsteher, Naschkatze, kitzlig, sensibel.
+- **Laune** 0–100 bestimmt das Arbeitstempo (60–120 %). Die **Frisur** zeigt sie: aufrecht und grün = gut,
+  hängend und gelblich = schlecht.
+- **Müde** nach 8 Spielstunden (1 h = 25 s): heimgehen, essen, 3,5 h schlafen. Ausgeschlafen und gut gelaunt
+  kehren sie meist zur Arbeit zurück.
+- **Langeweile** nach 4 h gleicher Arbeit kostet Laune; Auftrag wechseln hilft.
+- **Ablenkungen**: Tratsch (mit Gerücht als Nachwirkung), Storch/Schmetterling, Tagträume, Schreck.
+- **Stupsen**: Laune +12 (kitzlig +22), holt aus Ablenkungen zurück. Öfter als alle 20 s nervt. Weckt Schläfer.
+- **Drohen**: 60 s lang +40 % Tempo und keine Ablenkung, Laune −10 (sensibel −20); Schreckhafte nebenan fliehen.
+- **Wecken** kostet Laune und lässt sie müde.
+- **Nachwuchs**: freies Bett in einem Wohnhaus, Essensvorrat, Laune über 50.
+
+## Klemmer
+
+Fehlt Material oder ist der Ausgang voll: ab 60 s Gewitterwolke, ab 120 s sinkt die Laune der Arbeiter,
+ab 180 s laufen sie davon.
+
+## Kampf
+
+Jeder kann raufen; Raufbolde (Kochtopf-Helm) richten fast das Vierfache an und wehren sich von selbst.
+Wachtürme werfen Matsch. Besiegte Errlinge laufen davon.
+
+## Schwierigkeit
+
+Der Computer nutzt dieselben Befehle wie die Spieler und unterscheidet sich nur in Tempo und Angriffslust.
+
+| | denkt alle | früheste Attacke | Angriffstrupp | Raufbolde bis |
+|---|---|---|---|---|
+| Leicht | 7 s | 24 min | 4 | 4 |
+| Mittel | 3,5 s | 18 min | 6 | 8 |
+| Schwer | 1,8 s (2 Handlungen) | 17 min | 8 | 12 |
+
+## Messwerte (Computer gegen Computer, Stand Prototyp 1)
+
+Partien dauern 27–60 Minuten. Ein Volk braucht etwa 5–10 Eingriffe je Minute.
