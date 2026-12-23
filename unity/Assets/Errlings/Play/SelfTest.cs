@@ -370,24 +370,48 @@ namespace Errlings.Play
             Put(sim, tower.Center);
             Put(sim, tower.Center);
             yield return Passed(3);
-            yield return Frames(20);
-            yield return Shot("v05-angriff");
-            // Alle Raufbolde und ein paar Helfer neben die Angreifer setzen.
-            for (int round = 0; round < 12 && App.Tutorial.Index == 4; round++)
-            {
-                var foe = sim.Errlings.FirstOrDefault(e => e.Faction == 1 && e.Job.Kind == JobKind.Fight);
-                if (foe != null)
-                    foreach (var e in sim.Errlings.Where(e => e.Faction == 0 && !e.IsChild && e.Job.Kind != JobKind.Fight)
-                                 .OrderByDescending(e => e.IsFighter).Take(3).ToList())
-                        if (sim.Execute(new PickUpErrling(0, 0, e.Id))) sim.Execute(new DropErrling(0, e.Id, foe.Position));
-                for (int i = 0; i < 40 && App.Tutorial.Index == 4; i++) { App.Advance(0.2f); yield return null; }
-            }
+            // Wache: ein Raufbold auf den Turm.
+            var keeper = sim.Errlings.First(e => e.Faction == 0 && e.IsFighter);
+            sim.Execute(new PickUpErrling(0, 0, keeper.Id));
+            sim.Execute(new DropErrling(0, keeper.Id, tower.Center));
             yield return Passed(4);
+            // Vorführung: Der Turm vertreibt den Späher allein.
             yield return Frames(20);
-            yield return Shot("v06-gegenbesuch");
-            var target = sim.Buildings.First(b => b.Faction == 1 && b.Type.Kind == BuildingKind.House);
-            for (int i = 0; i < 6; i++) Put(sim, sim.ApproachPoint(target, sim.TownHall(0).Center));
+            yield return Shot("v05-turm");
+            for (int i = 0; i < 200 && App.Tutorial.Index == 5; i++) { App.Advance(0.2f); yield return null; }
             yield return Passed(5);
+            var foe = sim.Errlings.First(e => e.Faction == 1);
+            sim.Execute(new PlaceRaidMark(0, foe.Position));
+            for (int round = 0; round < 300 && App.Tutorial.Index == 6; round++)
+            {
+                if (round == 25) yield return Shot("v06-angriff");
+                var alive = sim.Errlings.FirstOrDefault(e => e.Faction == 1 && !e.Gone);
+                var mark = sim.Marks.Find(m => m.Faction == 0);
+                if (alive != null && (mark == null || Vec2.Distance(mark.Position, alive.Position) > 3f))
+                {
+                    if (mark != null) sim.Execute(new RemoveRaidMark(0, mark.Id));
+                    sim.Execute(new PlaceRaidMark(0, alive.Position));
+                }
+                App.Advance(0.2f);
+                yield return null;
+            }
+            yield return Passed(6);
+            foreach (var m in sim.Marks.ToList()) sim.Execute(new RemoveRaidMark(0, m.Id));
+            sim.Execute(new PlaceRaidMark(0, sim.TownHall(0).Door));
+            sim.Execute(new RemoveRaidMark(0, sim.Marks[0].Id));
+            P.Record(Deed.Unmarked);
+            yield return Passed(7);
+            yield return Frames(20);
+            yield return Shot("v07-gegenbesuch");
+            var target = sim.Buildings.First(b => b.Faction == 1 && b.Type.Kind == BuildingKind.House);
+            sim.Execute(new PlaceRaidMark(0, sim.ApproachPoint(target, sim.TownHall(0).Center)));
+            for (int i = 0; i < 400 && App.Tutorial.Index == 8; i++)
+            {
+                if (i == 40) yield return Shot("v08-abriss");
+                App.Advance(0.2f);
+                yield return null;
+            }
+            yield return Passed(8);
             yield return Frames(5);
             yield return Click(P.ShownLesson.EntryPosition(0));
             Check(App.Tutorial != null && App.Tutorial.Chapter == 3, "weiter mit Teil 4");
@@ -550,7 +574,7 @@ namespace Errlings.Play
             Check((P.View.Center - before).x < -0.5f, $"Karte ziehen ({before} -> {P.View.Center})");
 
             // Werkzeugwahl: dreimal Taste 2 = Bauplan, der Trigger gilt sofort
-            for (int i = 0; i < 3; i++) yield return Press(Buttons.ToolNext);
+            for (int i = 0; i < 4; i++) yield return Press(Buttons.ToolNext);
             yield return Shot("04-werkzeugwahl");
             yield return Click(P.View.Center);
             Check(P.Tool == Tool.Build, "Werkzeug Bauplan gewählt (" + P.Tool + ")");
@@ -570,10 +594,10 @@ namespace Errlings.Play
             yield return Click(P.ShownMenu.EntryPosition(0));
             Check(P.ShownMenu != null, "Kurzer Klick baut noch nichts");
             _wand.State.Trigger = 1;
-            yield return new WaitForSeconds(1f);
+            yield return new WaitForSeconds(0.5f);
             yield return Shot("05-halten");
-            yield return new WaitForSeconds(1.4f);
-            Check(P.ShownMenu == null, "Zwei Sekunden halten wählt aus");
+            yield return new WaitForSeconds(0.8f);
+            Check(P.ShownMenu == null, "Eine Sekunde halten wählt aus");
             _wand.State.Trigger = 0;
             yield return Frames(3);
             yield return Shot("05-baumenue");

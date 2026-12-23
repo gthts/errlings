@@ -14,6 +14,9 @@ namespace Errlings.Sim
     /// <summary>Ordnet einem Ort die passende Arbeit zu (Vorschau am Cursor und Ausführung).</summary>
     public static class DropRules
     {
+        /// <summary>So nah an gegnerischen Häusern kann man niemanden absetzen.</summary>
+        public const float EnemyGround = 6f;
+
         public static DropChoice Evaluate(Simulation sim, Errling e, Vec2 p)
         {
             var cell = p.ToCell();
@@ -22,10 +25,13 @@ namespace Errlings.Sim
 
             if (e.IsChild) return Walkable(sim, p, new IdleJob(), "noch zu klein zum Arbeiten");
 
-            int enemy = 1 - e.Faction;
-            bool foeNear = sim.NearestErrling(enemy, p, 3.5f) != null ||
-                           sim.NearestBuilding(enemy, p, b => b.Type.Kind != BuildingKind.Harbor && b.DistanceTo(p) < 3.5f) != null;
-            if (foeNear) return Walkable(sim, p, new FightJob(p), "raufen!");
+            // Niemand lässt sich vor die Häuser der Gegner tragen: Dorthin geht es nur zu Fuß, per Raufmarke.
+            if (sim.NearestBuilding(1 - e.Faction, p, b => b.Type.Kind != BuildingKind.Harbor && b.DistanceTo(p) < EnemyGround) != null)
+                return No(p, "zu nah am Gegner: Raufmarke setzen");
+
+            // Ein fertiger Turm will eine Wache.
+            if (building != null && building.Faction == e.Faction && building.IsComplete && building.Type.Kind == BuildingKind.Watchtower)
+                return Limited(sim, e, building, JobKind.Guard, building.Type.MaxWorkers, new GuardJob(building), building.Door, "Wache halten");
 
             if (building != null && building.Faction == e.Faction) return OnBuilding(sim, e, building, p);
 

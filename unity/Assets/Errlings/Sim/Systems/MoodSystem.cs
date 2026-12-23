@@ -35,6 +35,7 @@ namespace Errlings.Sim
                            DayCycle.IsNight(sim.Hour) && e.Tiredness >= Balance.TiredEnoughForNight;
             if (bedtime && e.Job.Kind != JobKind.Fight)
             {
+                sim.Emit(SimEventKind.Yawn, e.Position, e.Faction, e.Id);
                 sim.Interrupt(e, new SleepActivity());
                 return;
             }

@@ -82,11 +82,50 @@ namespace Errlings.View
             UpdateNodes();
             UpdateBuildings();
             UpdateErrlings(dt);
+            UpdateMarks();
             UpdateAnimals();
             UpdateEffects(dt);
             UpdateFish(dt);
             _ropeTimer -= dt;
             if (_ropeTimer <= 0) { _ropeTimer = 0.5f; UpdateRopes(); }
+        }
+
+        /// <summary>Höhe der Turmplattform, auf der die Wache steht.</summary>
+        private const float TowerDeck = 2.3f;
+        private readonly Dictionary<RaidMark, GameObject> _marks = new Dictionary<RaidMark, GameObject>();
+
+        /// <summary>Raufmarken der Spieler als Fähnchen mit Ring am Boden, die der Gegner nur als Fähnchen.</summary>
+        private void UpdateMarks()
+        {
+            foreach (var m in _sim.Marks)
+            {
+                if (_marks.ContainsKey(m)) continue;
+                var go = new GameObject("raufmarke");
+                go.transform.SetParent(Root.transform, false);
+                go.transform.localPosition = Terrain.World(m.Position);
+                var flag = Sprites.Icon(IconKind.Flag, go.transform, 0.9f);
+                flag.transform.localPosition = new Vector3(0.22f, 0.45f, 0);
+                flag.AddComponent<Billboard>();
+                if (m.Faction == 0)
+                {
+                    // Der Umkreis als gepunktete Linie, die dem Gelände folgt.
+                    for (int i = 0; i < 28; i++)
+                    {
+                        float angle = i * Mathf.PI * 2f / 28;
+                        var at = m.Position + new Vec2(Mathf.Cos(angle), Mathf.Sin(angle)) * RaidMark.Radius;
+                        if (!_sim.Map.InBounds(at.ToCell())) continue;
+                        var dot = Sprites.Icon(IconKind.Dot, go.transform, 0.22f);
+                        dot.transform.localPosition = Terrain.World(at) - go.transform.localPosition + Vector3.up * 0.08f;
+                        dot.transform.localRotation = Quaternion.Euler(90, 0, 0);
+                    }
+                }
+                _marks[m] = go;
+            }
+            List<RaidMark> gone = null;
+            foreach (var pair in _marks)
+                if (pair.Key.Removed) (gone ?? (gone = new List<RaidMark>())).Add(pair.Key);
+            if (gone == null) return;
+            foreach (var m in gone) { Object.Destroy(_marks[m]); _marks.Remove(m); }
         }
 
         private void UpdateNodes()
@@ -128,7 +167,8 @@ namespace Errlings.View
             if (b.Faction != 0 || b.IsComplete && b.Type.MaxWorkers == 0) return false;
             foreach (var e in _sim.Errlings)
                 if (!e.Gone && e.Job.Building == b &&
-                    (e.Job.Kind == JobKind.Build || e.Job.Kind == JobKind.Workshop || e.Job.Kind == JobKind.Train)) return false;
+                    (e.Job.Kind == JobKind.Build || e.Job.Kind == JobKind.Workshop || e.Job.Kind == JobKind.Train ||
+                     e.Job.Kind == JobKind.Guard)) return false;
             return true;
         }
 
@@ -139,6 +179,8 @@ namespace Errlings.View
                 if (!_buildings.TryGetValue(b, out var v))
                     _buildings[b] = v = new BuildingView(b, Root.transform, ViewHeight(b.Center));
                 v.Unstaffed = Unstaffed(b);
+                var guard = b.Type.Kind == BuildingKind.Watchtower ? _sim.Errlings.Find(e => e.InTower && e.Job.Building == b) : null;
+                v.Throwing = guard == null ? (IconKind?)null : guard.IsFighter ? IconKind.MudFast : IconKind.Mud;
                 v.Update(_sim.Time);
             }
             foreach (var pair in _buildings)
@@ -153,6 +195,8 @@ namespace Errlings.View
             {
                 if (!_errlings.TryGetValue(e, out var v)) _errlings[e] = v = new ErrlingView(e, Root.transform, _disc);
                 var held = e.HeldBy >= 0 && e.HeldBy < HeldPositions.Length ? HeldPositions[e.HeldBy] : null;
+                // Die Turmwache steht oben auf der Plattform.
+                v.Lookout = e.InTower && !held.HasValue ? Terrain.World(e.Job.Building.Center) + Vector3.up * TowerDeck : (Vector3?)null;
                 v.Update(ViewHeight(e.Position), held, dt);
             }
             foreach (var pair in _errlings)

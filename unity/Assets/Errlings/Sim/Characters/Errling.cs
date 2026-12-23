@@ -84,6 +84,8 @@ namespace Errlings.Sim
         /// <summary>Wer ihn gerade in der Hand hält (Spielernummer) oder -1.</summary>
         public int HeldBy = -1;
         public bool Gone;
+        /// <summary>Steht oben auf dem Wachturm: unerreichbar, solange der Turm steht.</summary>
+        public bool InTower;
 
         /// <summary>Bewegungszustand, gepflegt von <see cref="Simulation.MoveTowards"/>.</summary>
         internal List<Vec2> Path;

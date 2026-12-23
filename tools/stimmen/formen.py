@@ -63,11 +63,12 @@ def write(p, x):
 shapes = {
     'oooo': (0.95, lambda u, t: 1 + 0.22 * u + (0.02 + 0.10 * u) * math.sin(2 * math.pi * 5.5 * t)),
     'aaaa': (0.80, lambda u, t: 1.28 - 0.55 * u ** 1.5 + 0.02 * math.sin(2 * math.pi * 9 * t)),
+    'gaehnen': (1.5, lambda u, t: 0.62 + 0.42 * math.sin(math.pi * min(1, u * 1.4)) - 0.16 * u),
     'meckern': (1.15, lambda u, t: 1.05 - 0.12 * u + 0.03 * math.sin(2 * math.pi * 28 * t)),
 }
 for name, (seconds, shape) in shapes.items():
     src = squeeze(trim(read(f'{raw}/roh-{name}.wav')))
-    pitch = 1.7
+    pitch = 1.45 if name == 'gaehnen' else 1.7
     # erst auf die Länge dehnen, die nach dem Höherstimmen die Wunschdauer ergibt
     long = stretch(src, seconds * pitch / (len(src) / R))
     for number, voice in enumerate((0.92, 1.0, 1.12)):

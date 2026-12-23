@@ -9,7 +9,7 @@ namespace Errlings.Play
 {
     /// <summary>Handgriffe, die das Tutorial jedem Spieler einzeln anrechnet.</summary>
     [System.Flags]
-    public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8, Woke = 16, SawOverview = 32 }
+    public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8, Woke = 16, SawOverview = 32, Marked = 64, Unmarked = 128 }
 
     /// <summary>Was die Spieler gemeinsam haben; wird vom Spielablauf bereitgestellt.</summary>
     public interface IPlayHost
@@ -91,7 +91,7 @@ namespace Errlings.Play
         /// <summary>Woran die offenen Tafeln hängen; danach werden sie in jedem Bild neu ausgerichtet.</summary>
         private Vector3? _menuAt, _cardAt;
         /// <summary>So lange muss der Trigger auf folgenreichen Einträgen bleiben.</summary>
-        public const float HoldSeconds = 2f;
+        public const float HoldSeconds = 1f;
         private MenuEntry _charging;
         private float _charge;
         private int _gameRevision = -1;
@@ -452,6 +452,7 @@ namespace Errlings.Play
                         }
                     }
                     return errling.Faction == Faction ? $"{errling.Name} ({Traits.Name(errling.Feeling)})" : "Gegner";
+                case Tool.Mark: return UseMark(spot, down);
                 case Tool.Build: return UseBuild(spot, down);
                 case Tool.Rope: return UseRope(ground, building, down);
                 default: return UseLens(errling, building, down);
@@ -528,6 +529,31 @@ namespace Errlings.Play
             }
             if (down) _grab = ground;
             return "";
+        }
+
+        // ---- Raufmarken -----------------------------------------------------------
+
+        private string UseMark(Vec2 spot, bool down)
+        {
+            var sim = _host.Sim;
+            var own = sim.Marks.FindAll(m => m.Faction == Faction);
+            var at = own.Find(m => Vec2.Distance(m.Position, spot) < 1.5f);
+            if (at != null)
+            {
+                if (down && sim.Execute(new RemoveRaidMark(Faction, at.Id)))
+                {
+                    Record(Deed.Unmarked);
+                    _host.Sound.For(Player, Sound.Click);
+                }
+                return "Marke entfernen";
+            }
+            if (own.Count >= RaidMark.PerFaction) return $"höchstens {RaidMark.PerFaction} Marken";
+            if (down && sim.Execute(new PlaceRaidMark(Faction, spot)))
+            {
+                Record(Deed.Marked);
+                _host.Sound.For(Player, Sound.Chime);
+            }
+            return "Raufmarke setzen";
         }
 
         // ---- Bauen ----------------------------------------------------------------
@@ -673,7 +699,11 @@ namespace Errlings.Play
             if (!b.IsComplete) text += $"\nim Bau: {b.Progress * 100:0} %";
             else if (b.Type.Beds > 0) text += $"\n{b.Type.Beds} Betten";
             if (b.Type.MaxWorkers > 0 && b.IsComplete)
-                text += $"\nArbeiter {_host.Sim.CountJobs(b, b.Type.Kind == BuildingKind.BrawlSchool ? JobKind.Train : JobKind.Workshop)}/{b.Type.MaxWorkers}";
+            {
+                var kind = b.Type.Kind == BuildingKind.BrawlSchool ? JobKind.Train :
+                           b.Type.Kind == BuildingKind.Watchtower ? JobKind.Guard : JobKind.Workshop;
+                text += $"\n{(kind == JobKind.Guard ? "Wache" : "Arbeiter")} {_host.Sim.CountJobs(b, kind)}/{b.Type.MaxWorkers}";
+            }
             if (b.Type.IsStorage)
             {
                 text += $"\nBoten im Dorf: {Jobs(JobKind.Carrier)}";
@@ -777,7 +807,7 @@ namespace Errlings.Play
                 bool show = _menu == null && _carousel == null && _gamePanel == null;
                 _lesson.Root.SetActive(show);
                 float small = View.Span * 0.027f;
-                var at = View.Center + near * View.Span * 0.34f + Vector3.up * (View.Span * 0.07f + _lesson.Height * small * 0.4f);
+                var at = View.Center + near * View.Span * 0.34f + Vector3.up * (View.Span * 0.055f + _lesson.Height * small * 0.5f);
                 var t = _lesson.Root.transform;
                 t.localScale = Vector3.one * small;
                 t.position = at;

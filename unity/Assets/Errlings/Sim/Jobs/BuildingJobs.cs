@@ -49,6 +49,20 @@ namespace Errlings.Sim
         }
     }
 
+    /// <summary>Steht oben im Wachturm; nur dann wirft der Turm.</summary>
+    public sealed class GuardJob : BuildingJob
+    {
+        public GuardJob(Building target) : base(target) { }
+        public override JobKind Kind => JobKind.Guard;
+        public override string Label => "hält Wache";
+
+        protected override bool AtWork(Simulation sim, Errling e, float dt)
+        {
+            e.InTower = true;
+            return true;
+        }
+    }
+
     /// <summary>Arbeitet in einer Werkstatt oder auf einem Feld nach dem Rezept des Gebäudes.</summary>
     public sealed class WorkshopJob : BuildingJob
     {

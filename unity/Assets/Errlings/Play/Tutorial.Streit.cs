@@ -20,10 +20,36 @@ namespace Errlings.Play
                     foreach (var e in _sim.Errlings)
                         if (e.Faction == 0 && !e.IsChild && Fighters() < 2) e.IsFighter = true;
                 };
-            Add("Wachturm", "Baut einen Wachturm. Er bewirft jeden\nRoten in der Nähe mit Matsch.",
+            Add("Wachturm", "Baut einen Wachturm. Er hält die\nRoten von eurem Dorf fern.",
                 () => Has(BuildingKind.Watchtower, true)).Skip = () => Finish(BuildingKind.Watchtower);
+            var watch = Add("Turmwache", "Ohne Wache wirft der Turm nicht. Setzt\neinen Errling hinein, am besten einen\nRaufbold: Er wirft doppelt so schnell\n(zwei Matschkugeln über dem Turm).",
+                () => _sim.Errlings.Exists(e => e.Faction == 0 && e.InTower));
+            watch.Enter = () => Show(Own(BuildingKind.Watchtower)?.Center ?? _sim.TownHall(0).Center, 14);
+            watch.Skip = ManTower;
 
-            var raid = Add("Sie kommen!", "Setzt eure Raufbolde (oder andere)\ndirekt neben die Roten, dann raufen sie.\nVertreibt alle drei!",
+            var demo = Add("Der Turm wirft", "Ein Späher der Roten kommt. Seht zu,\nwie eure Wache ihn mit Matsch\nvertreibt.",
+                () => _raiders.TrueForAll(e => e.Gone));
+            demo.Enter = () =>
+            {
+                ManTower();
+                var tower = Own(BuildingKind.Watchtower);
+                _raiders = Scenario.Raiders(_sim, 1);
+                if (tower == null) return;
+                // Er startet knapp außer Reichweite und geht geradewegs auf den Turm los.
+                var from = _sim.Map.FindNear(new Cell((int)tower.Center.X + 7, (int)tower.Center.Y), 8, _sim.Map.IsWalkable);
+                if (from != null) _raiders[0].Position = from.Value.Center;
+                _sim.SetJob(_raiders[0], new FightJob(tower.Door));
+                Show(tower.Center, 16);
+            };
+            demo.Keep = () =>
+            {
+                foreach (var e in _raiders)
+                    if (!e.Gone && e.Job.Kind == JobKind.Idle && Own(BuildingKind.Watchtower) != null)
+                        _sim.SetJob(e, new FightJob(Own(BuildingKind.Watchtower).Door));
+            };
+            demo.Skip = () => { foreach (var e in _raiders) e.Gone = true; };
+
+            var raid = Add("Sie kommen!", "Wählt die Raufmarke (Fahne) und setzt\nsie zu den Roten. Eure Raufbolde laufen\nhin und raufen. Vertreibt alle drei!",
                 () => _raiders.TrueForAll(e => e.Gone));
             raid.Enter = () =>
             {
@@ -38,16 +64,37 @@ namespace Errlings.Play
             };
             raid.Skip = () => { foreach (var e in _raiders) e.Gone = true; };
 
-            var attack = Add("Gegenbesuch", "Die Roten haben ein Haus zu nah gebaut.\nSetzt Errlinge daneben, bis es einstürzt.",
+            var unmark = Personal("Marke entfernen", "Zeigt mit dem Fahnen-Werkzeug auf eine\nMarke und drückt: Sie verschwindet, die\nRaufbolde gehen zurück an die Arbeit.\nIst keine da, setzt erst eine.",
+                p => (p.Deeds & Deed.Unmarked) != 0);
+            unmark.Enter = () => Show(_sim.Marks.Find(m => m.Faction == 0)?.Position ?? _sim.TownHall(0).Center, 16);
+
+            var attack = Add("Gegenbesuch", "Die Roten haben ein Haus zu nah gebaut.\nSetzt eine Marke daran, bis es einstürzt.\nHinsetzen könnt ihr dort niemanden.",
                 () => _outpost.Destroyed);
             attack.Enter = () =>
             {
+                foreach (var m in _sim.Marks.FindAll(m => m.Faction == 0)) _sim.RemoveMark(m);
                 _outpost = Scenario.Outpost(_sim);
                 Show(_outpost.Center, 16);
             };
             attack.Skip = () => _sim.RemoveBuilding(_outpost);
 
-            Add("Gut gerauft!", "Im Spiel gewinnt, wer beim anderen alle\nHäuser und Errlinge vertreibt. Türme\nstellt man dorthin, wo die Roten\nherkommen. Viel Glück!").Enter = () => Show(_sim.TownHall(0).Center);
+            Add("Gut gerauft!", "Im Spiel gewinnt, wer beim anderen alle\nHäuser und Errlinge vertreibt. Vergesst\ndie Marken nicht wieder. Viel Glück!").Enter = () =>
+            {
+                foreach (var m in _sim.Marks.FindAll(m => m.Faction == 0)) _sim.RemoveMark(m);
+                Show(_sim.TownHall(0).Center);
+            };
+        }
+
+        /// <summary>Sorgt für eine Wache im Turm (beim Überspringen und vor der Vorführung).</summary>
+        private void ManTower()
+        {
+            var tower = Own(BuildingKind.Watchtower);
+            if (tower == null || _sim.CountJobs(tower, JobKind.Guard) > 0) return;
+            var e = _sim.Errlings.Find(x => x.Faction == 0 && x.IsFighter && x.HeldBy < 0) ??
+                    _sim.Errlings.Find(x => x.Faction == 0 && !x.IsChild && x.HeldBy < 0);
+            if (e == null) return;
+            _sim.SetJob(e, new GuardJob(tower));
+            e.Position = tower.Door;
         }
 
         private int Fighters() => _sim.Errlings.FindAll(e => e.Faction == 0 && e.IsFighter).Count;

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Errlings.View
 {
     public enum IconKind { Hand, Fist, Finger, Grab, Build, Rope, Lens, Cloud, Sleep, Alarm, Heart, Talk, Dream, Animal, Angry, Food, Dot, Ring, Card,
-        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing, DialDay, DialNight, Sun, Moon }
+        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing, DialDay, DialNight, Sun, Moon, Flag, Mud, MudFast }
 
     /// <summary>
     /// Zeichnet Symbole zur Laufzeit: Formen werden als Abstandsfelder vereinigt, mit Tuscherand und
@@ -134,6 +134,20 @@ namespace Errlings.View
                     for (int a = 100; a <= 260; a += 20)
                         Disc(62 + Mathf.Cos(a * Mathf.Deg2Rad) * 28, 50 + Mathf.Sin(a * Mathf.Deg2Rad) * 28,
                             15 - Mathf.Abs(a - 180) * 0.11f, Style.Paper);
+                    break;
+                case IconKind.Flag: // Raufmarke: Fahne mit Faustknubbel
+                    Cap(26, 10, 26, 88, 5, Style.WoodDark);
+                    Cap(36, 74, 70, 68, 13, Style.Bad); Cap(36, 62, 62, 64, 9, Style.Bad);
+                    Disc(26, 90, 7, Style.Gold);
+                    break;
+                case IconKind.Mud: // Wurftempo der Turmwache: eine Matschkugel ...
+                    Disc(62, 50, 20, Style.Trunk); Disc(68, 57, 6, Style.Wood);
+                    Cap(14, 50, 30, 50, 4, Style.Ink);
+                    break;
+                case IconKind.MudFast: // ... oder, beim Raufbold, gleich zwei mit Schwung
+                    Disc(66, 68, 17, Style.Trunk); Disc(70, 74, 5, Style.Wood);
+                    Disc(70, 30, 17, Style.Trunk); Disc(74, 36, 5, Style.Wood);
+                    Cap(12, 72, 38, 70, 5, Style.Ink); Cap(20, 52, 44, 50, 5, Style.Ink); Cap(12, 30, 40, 30, 5, Style.Ink);
                     break;
                 case IconKind.Idle: // Errling mit Fragezeichen: hat nichts zu tun
                     Head(34, 32);

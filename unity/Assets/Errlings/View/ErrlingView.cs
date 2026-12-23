@@ -22,6 +22,8 @@ namespace Errlings.View
         private IconKind? _emote;
         /// <summary>Sekunden seit dem letzten Kitzeln (für das Schütteln).</summary>
         public float Tickle;
+        /// <summary>Standplatz auf dem Turm oder null.</summary>
+        public Vector3? Lookout;
         private bool _fighter;
 
         public ErrlingView(Errling e, Transform parent, Mesh disc)
@@ -69,6 +71,7 @@ namespace Errlings.View
             var e = Errling;
             var target = new Vector3(e.Position.X, groundY, e.Position.Y);
             if (held.HasValue) target = held.Value + Vector3.down * 0.3f;
+            else if (Lookout.HasValue) target = Lookout.Value;
             _position = _position == Vector3.zero || (target - _position).sqrMagnitude > 4f
                 ? target : Vector3.Lerp(_position, target, 1f - Mathf.Exp(-16f * dt));
             Root.transform.localPosition = _position;

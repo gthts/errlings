@@ -300,6 +300,7 @@ namespace Errlings.Play
             Sound.Handle(ev);
             switch (ev.Kind)
             {
+                case SimEventKind.Batter:
                 case SimEventKind.Throw:
                     World.Throw(ev.Position, ev.Target);
                     if (ev.Faction == 1 && _alarmPause <= 0)

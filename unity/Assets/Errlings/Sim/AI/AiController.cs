@@ -183,6 +183,9 @@ namespace Errlings.Sim
             var sites = sim.Buildings.FindAll(b => b.Faction == _faction && !b.IsComplete);
 
             if (carriers < 1) return hall.Center;
+            foreach (var tower in sim.Buildings)
+                if (tower.Faction == _faction && tower.IsComplete && tower.Type.Kind == BuildingKind.Watchtower &&
+                    sim.CountJobs(tower, JobKind.Guard) < 1) return tower.Center;
             foreach (var site in sites)
                 if (sim.CountJobs(site, JobKind.Build) < site.Type.MaxBuilders) return site.Center;
 
@@ -224,8 +227,16 @@ namespace Errlings.Sim
 
         // ---- Kampf --------------------------------------------------------------
 
+        /// <summary>Zur Verteidigung eine Marke zum Eindringling; sie verfällt, wenn dort Ruhe ist.</summary>
         private void Defend(Simulation sim, Building hall)
         {
+            foreach (var mark in sim.Marks.FindAll(m => m.Faction == _faction))
+            {
+                bool quiet = sim.NearestErrling(1 - _faction, mark.Position, RaidMark.Radius) == null &&
+                             sim.NearestBuilding(1 - _faction, mark.Position,
+                                 b => b.Type.Kind != BuildingKind.Harbor && b.DistanceTo(mark.Position) <= RaidMark.Radius) == null;
+                if (quiet) sim.Execute(new RemoveRaidMark(_faction, mark.Id));
+            }
             Errling intruder = null;
             foreach (var b in sim.Buildings)
             {
@@ -233,20 +244,20 @@ namespace Errlings.Sim
                 intruder = sim.NearestErrling(1 - _faction, b.Center, 5f);
                 if (intruder != null) break;
             }
-            if (intruder == null) return;
-            int attackers = sim.Errlings.FindAll(e => e.Faction != _faction && Vec2.Distance(e.Position, intruder.Position) < 6f).Count;
-            var defenders = Mine(sim, e => e.Job.Kind == JobKind.Fight && Vec2.Distance(e.Position, intruder.Position) < 8f).Count;
-            var helpers = Mine(sim, e => e.Job.Kind != JobKind.Fight && !e.IsAsleep);
-            helpers.Sort((a, b) => (b.IsFighter ? 1 : 0) - (a.IsFighter ? 1 : 0));
-            int wanted = Math.Min(attackers + 2 - defenders, 2 * Profile.ActionsPerThought);
-            for (int i = 0; i < wanted && i < helpers.Count; i++) Move(sim, helpers[i], intruder.Position);
+            if (intruder == null || Marked(sim, intruder.Position)) return;
+            Do(sim, new PlaceRaidMark(_faction, intruder.Position));
         }
+
+        private bool Marked(Simulation sim, Vec2 at) =>
+            sim.Marks.Exists(m => m.Faction == _faction && Vec2.Distance(m.Position, at) <= RaidMark.Radius);
 
         private void Attack(Simulation sim)
         {
-            if (sim.Time < _nextAttack) return;
+            // Nachts schläft die Truppe: Angriffe beginnen bei Tag.
+            if (sim.Time < _nextAttack || DayCycle.IsNight(sim.Hour)) return;
             bool desperate = sim.Time > Profile.FirstAttack * 2;
-            var fighters = Mine(sim, e => e.Job.Kind != JobKind.Fight && !e.IsAsleep && (e.IsFighter || desperate));
+            var fighters = Mine(sim, e => e.Job.Kind != JobKind.Fight && e.Job.Kind != JobKind.Guard && !e.IsAsleep &&
+                                          (e.IsFighter || desperate));
             if (fighters.Count < Profile.AttackSize) return;
             // Kein Angriff gegen eine klare Übermacht.
             int foes = sim.Errlings.FindAll(e => e.Faction != _faction && e.IsFighter).Count;
@@ -254,15 +265,21 @@ namespace Errlings.Sim
             var target = sim.NearestBuilding(1 - _faction, sim.TownHall(_faction).Center, b => b.Type.Kind != BuildingKind.Harbor);
             if (target == null) return;
             _nextAttack = sim.Time + Profile.AttackPause;
-            foreach (var f in fighters)
-                Move(sim, f, sim.ApproachPoint(target, sim.TownHall(_faction).Center));
+            Raid(sim, sim.ApproachPoint(target, sim.TownHall(_faction).Center));
         }
 
         private void LastStand(Simulation sim)
         {
             var target = sim.NearestBuilding(1 - _faction, sim.Starts[_faction].Center, b => b.Type.Kind != BuildingKind.Harbor);
-            if (target == null) return;
-            foreach (var e in Mine(sim, x => x.Job.Kind != JobKind.Fight && x.Activity == null)) Move(sim, e, target.Center);
+            if (target != null) Raid(sim, sim.ApproachPoint(target, sim.Starts[_faction].Center));
+        }
+
+        private void Raid(Simulation sim, Vec2 at)
+        {
+            if (Marked(sim, at)) return;
+            var old = sim.Marks.FindAll(m => m.Faction == _faction);
+            if (old.Count >= RaidMark.PerFaction) sim.Execute(new RemoveRaidMark(_faction, old[0].Id));
+            Do(sim, new PlaceRaidMark(_faction, at));
         }
     }
 }

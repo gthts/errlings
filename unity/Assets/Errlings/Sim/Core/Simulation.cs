@@ -38,9 +38,20 @@ namespace Errlings.Sim
         private readonly Dictionary<int, (string text, float until)> _complaints = new Dictionary<int, (string, float)>();
 
         public float Time { get; private set; }
+        public readonly List<RaidMark> Marks = new List<RaidMark>();
+        private int _markIds;
+        public RaidMark AddMark(int faction, Vec2 position)
+        {
+            var mark = new RaidMark(++_markIds, faction, position);
+            Marks.Add(mark);
+            return mark;
+        }
+        public void RemoveMark(RaidMark mark) { mark.Removed = true; Marks.Remove(mark); }
         private float _clock;
         /// <summary>Tageszeit in Spielstunden, 0 bis <see cref="DayCycle.Hours"/>.</summary>
-        public float Hour => (Time / Balance.SecondsPerGameHour + _clock) % DayCycle.Hours;
+        public float Hour => (_day / Balance.SecondsPerGameHour + _clock) % DayCycle.Hours;
+        /// <summary>Verstrichene Tageszeit; steht in ruhigen Partien (Tutorial), dort bleibt es hell.</summary>
+        private float _day;
         /// <summary>Stellt die Uhr vor, ohne dass sonst Zeit vergeht (Tutorial).</summary>
         public void SkipTo(float hour) => _clock = (_clock + hour - Hour + DayCycle.Hours) % DayCycle.Hours;
         /// <summary>-1 solange die Partie läuft, sonst das siegreiche Volk.</summary>
@@ -97,6 +108,7 @@ namespace Errlings.Sim
         {
             if (Winner >= 0) return;
             Time += dt;
+            if (!Settings.Calm) _day += dt;
             Animals.Tick(this, dt);
 
             for (int i = 0; i < Errlings.Count; i++)
@@ -104,6 +116,7 @@ namespace Errlings.Sim
                 var e = Errlings[i];
                 e.Moving = false;
                 e.Working = false;
+                e.InTower = false;
                 if (e.Gone || e.HeldBy >= 0) continue;
                 _mood.Tick(this, e, dt);
                 if (e.Activity != null)
@@ -111,7 +124,11 @@ namespace Errlings.Sim
                     var activity = e.Activity;
                     if (!activity.Tick(this, e, dt) && e.Activity == activity) EndActivity(e);
                 }
-                else if (!e.Job.Tick(this, e, dt)) SetJob(e, new IdleJob());
+                else
+                {
+                    var job = e.Job;
+                    if (!job.Tick(this, e, dt) && e.Job == job) SetJob(e, new IdleJob());
+                }
             }
 
             foreach (var b in Buildings) b.SinceHit += dt;
@@ -119,6 +136,7 @@ namespace Errlings.Sim
             if (_secondTimer >= 1f)
             {
                 _secondTimer -= 1f;
+                RaidSystem.Tick(this);
                 _stuck.Tick(this);
                 _population.Tick(this);
                 _defeat.Tick(this);
@@ -339,6 +357,8 @@ namespace Errlings.Sim
         {
             e.Health -= damage;
             e.SinceHit = 0;
+            // Ein Angriff reißt Schläfer aus dem Schlaf, entsprechend gelaunt.
+            if (e.Activity is SleepActivity sleep && sleep.Asleep) Wake.Apply(this, e, sleep);
             // Wer angegriffen wird und nicht rauft, läuft erschrocken davon – außer Raufbolde, die wehren sich.
             if (e.Health <= 0)
             {

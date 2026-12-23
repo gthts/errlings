@@ -1,6 +1,6 @@
 namespace Errlings.Sim
 {
-    public enum JobKind { Idle, Lumber, Mine, Fish, Workshop, Build, Carrier, Caravan, Fight, Train }
+    public enum JobKind { Idle, Lumber, Mine, Fish, Workshop, Build, Carrier, Caravan, Fight, Train, Guard }
 
     /// <summary>
     /// Arbeitsauftrag, den der Spieler durch Absetzen erteilt. Jede Unterklasse steuert ihren Errling

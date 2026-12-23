@@ -98,6 +98,42 @@ namespace Errlings.Sim
         }
     }
 
+    /// <summary>Raufmarke setzen.</summary>
+    public sealed class PlaceRaidMark : ICommand
+    {
+        private readonly int _faction;
+        private readonly Vec2 _position;
+        public PlaceRaidMark(int faction, Vec2 position) { _faction = faction; _position = position; }
+        public bool Execute(Simulation sim)
+        {
+            if (!sim.Map.InBounds(_position.ToCell())) return false;
+            if (sim.Marks.FindAll(m => m.Faction == _faction).Count >= RaidMark.PerFaction) return false;
+            var at = _position;
+            if (!sim.Map.IsWalkable(at.ToCell()))
+            {
+                var c = sim.Map.FindNear(at.ToCell(), 3, sim.Map.IsWalkable);
+                if (c == null) return false;
+                at = c.Value.Center;
+            }
+            sim.AddMark(_faction, at);
+            return true;
+        }
+    }
+
+    /// <summary>Raufmarke wieder entfernen; die Raufbolde kehren zurück.</summary>
+    public sealed class RemoveRaidMark : ICommand
+    {
+        private readonly int _faction, _mark;
+        public RemoveRaidMark(int faction, int mark) { _faction = faction; _mark = mark; }
+        public bool Execute(Simulation sim)
+        {
+            var mark = sim.Marks.Find(m => m.Id == _mark && m.Faction == _faction);
+            if (mark == null) return false;
+            sim.RemoveMark(mark);
+            return true;
+        }
+    }
+
     internal static class Wake
     {
         public static void Apply(Simulation sim, Errling e, SleepActivity sleep)

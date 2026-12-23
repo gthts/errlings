@@ -108,3 +108,13 @@ den Tageslauf (`Scenario.Homestead`, `Tutorial.Launen.cs`).
 Ein Tag dauert 12 Spielstunden (5 Minuten): Dämmerung ab Stunde 7,5, Nacht von 8,5 bis 11, dann Morgen
 (`Sim/Core/DayCycle.cs`). Nachts geht schlafen, wer mindestens 4 Stunden gearbeitet hat. Die Uhr über der linken
 hinteren Brettecke zeigt Sonne bzw. Mond. Die Färbung setzt der globale Shaderwert `_Night`.
+
+## Raufen und Türme (ab Prototyp 16)
+
+- **Raufmarke** (Werkzeug Fahne, höchstens 3 je Volk): Raufbolde laufen hin und raufen oder reißen Häuser im Umkreis
+  von 4 Feldern ein; Entfernen mit demselben Werkzeug, dann kehren sie zur alten Arbeit zurück. Ein Volk ohne jeden
+  Raufbold schickt bis zu vier gewöhnliche Errlinge. Schläfer folgen erst, wenn man sie weckt.
+- Näher als 6 Felder an gegnerischen Häusern kann niemand abgesetzt werden. Absetzen löst keinen Kampf mehr aus.
+- **Wachturm:** wirft nur mit Wache (1 Platz); ein Raufbold wirft doppelt so schnell. Die Wache ist oben unerreichbar.
+- Angegriffene Schläfer wachen auf (schlecht gelaunt).
+- Solange `MatchSettings.Calm` gilt (Tutorial bis zum „Feierabend“ in Teil 4), steht die Tagesuhr.

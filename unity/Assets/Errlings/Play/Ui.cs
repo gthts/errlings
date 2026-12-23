@@ -154,7 +154,7 @@ namespace Errlings.Play
         public void Destroy() => UnityEngine.Object.Destroy(Root);
     }
 
-    public enum Tool { Hand, Finger, Fist, Build, Rope, Lens }
+    public enum Tool { Hand, Finger, Fist, Mark, Build, Rope, Lens }
 
     public static class Tools
     {
@@ -167,6 +167,7 @@ namespace Errlings.Play
                 case Tool.Hand: return IconKind.Hand;
                 case Tool.Finger: return IconKind.Finger;
                 case Tool.Fist: return IconKind.Fist;
+                case Tool.Mark: return IconKind.Flag;
                 case Tool.Build: return IconKind.Build;
                 case Tool.Rope: return IconKind.Rope;
                 default: return IconKind.Lens;
@@ -180,6 +181,7 @@ namespace Errlings.Play
                 case Tool.Hand: return "Hand: greifen und ziehen";
                 case Tool.Finger: return "Zeigefinger: kitzeln";
                 case Tool.Fist: return "Faust: drohen";
+                case Tool.Mark: return "Raufmarke: Raufbolde schicken";
                 case Tool.Build: return "Bauplan: Gebäude planen";
                 case Tool.Rope: return "Lieferfaden: Waren lenken";
                 default: return "Lupe: nachsehen";

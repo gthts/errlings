@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 16
+
+Raufmarken, bemannte Türme, Klopfen/Gerangel/Gähnen, 1 s Halten, Tutorialtafel über der Statusleiste,
+Tutorial bis zum Feierabend durchgehend hell.
+
 ## Prototyp 15
 
 Angler mit Rute, Schnur und Schwimmer, Blick zum Wasser; größere Sonne in der Tagesuhr.

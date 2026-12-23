@@ -8,7 +8,11 @@ namespace Errlings.Audio
         Chop, Pick, Knock, Splash, Giggle, Grumble, Eek, Pop, Bell, Stork, Throw, Hit, Coin, Horn, Fanfare, Snore, Babble,
         Chime, Click, Tick, Baby, Crumble, Music,
         /// <summary>Errling-Stimmen aus Tondateien (Resources/Stimmen): hochgehoben, losgelassen, Meckern.</summary>
-        Lift, Fall, Moan
+        Lift, Fall, Moan, Yawn,
+        /// <summary>Stein klopft auf Stein: ein Haus wird eingerissen.</summary>
+        Batter,
+        /// <summary>Gerangel zweier Errlinge.</summary>
+        Scuffle
     }
 
     /// <summary>Alle Klänge werden beim Start berechnet (mono, 44,1 kHz).</summary>
@@ -22,7 +26,7 @@ namespace Errlings.Audio
         /// <param name="voice">Stimmlage, nur bei Errling-Stimmen von Belang.</param>
         public static float[] Get(Sound s, int voice = 0)
         {
-            voice = s >= Sound.Lift ? voice % Voices : 0;
+            voice = s >= Sound.Lift && s != Sound.Batter ? voice % Voices : 0;
             if (!Cache.TryGetValue((s, voice), out var data)) Cache[(s, voice)] = data = Make(s, voice);
             return data;
         }
@@ -111,7 +115,7 @@ namespace Errlings.Audio
                         Array.Copy(one, 0, clack, (int)(i * 0.085f * Rate), one.Length);
                     }
                     return clack;
-                case Sound.Throw: return Gen(0.22f, (t, u) => Noise01(t) * Bump(u) * 0.18f);
+                case Sound.Throw: return Noise(0.22f, 0.12f, 14, 0.5f, 7);
                 case Sound.Hit: return Mix(Noise(0.15f, 0.15f, 25, 1.1f, 4), Glide(0.15f, u => 180 - 100 * u, u => 1 - u, 0.3f));
                 case Sound.Coin: return Notes(new[] { 1568f, 2093f }, 0.07f, 0.35f, 0.16f);
                 case Sound.Horn: return Glide(1.2f, u => u < 0.45f ? 196 : 247, u => Math.Min(1f, Bump(u) * 3), 0.25f);
@@ -127,6 +131,16 @@ namespace Errlings.Audio
                 case Sound.Lift: return Recorded("oooo" + voice);
                 case Sound.Fall: return Recorded("aaaa" + voice);
                 case Sound.Moan: return Recorded("meckern" + voice);
+                case Sound.Yawn: return Recorded("gaehnen" + voice);
+                case Sound.Batter:
+                    return Mix(Noise(0.07f, 0.45f, 55, 1.1f, 8),
+                        Gen(0.14f, (t, u) => (Sin(150, t) + 0.6f * Sin(330, t)) * (float)Math.Exp(-t * 40) * 0.35f));
+                case Sound.Scuffle:
+                    // Dumpfe Püffe und dazwischen empörtes Keuchen.
+                    return Mix(Noise(0.14f, 0.12f, 28, 1.3f, 9), Delayed(0.17f, Noise(0.12f, 0.2f, 32, 1.1f, 10)),
+                        Delayed(0.36f, Noise(0.15f, 0.1f, 26, 1.4f, 11)),
+                        Delayed(0.06f, Snip(Recorded("meckern" + voice), 0.22f, 0.5f)),
+                        Delayed(0.3f, Snip(Recorded("aaaa" + (voice + 1) % Voices), 0.2f, 0.4f)));
                 default: return Music();
             }
         }
@@ -140,7 +154,20 @@ namespace Errlings.Audio
             return data;
         }
 
-        private static float Noise01(float t) => (float)(Math.Sin(t * 12971.0) * Math.Sin(t * 4793.0));
+        private static float[] Delayed(float seconds, float[] data)
+        {
+            var d = new float[(int)(seconds * Rate) + data.Length];
+            Array.Copy(data, 0, d, d.Length - data.Length, data.Length);
+            return d;
+        }
+
+        /// <summary>Kurzes Stück vom Anfang, weich ausgeblendet.</summary>
+        private static float[] Snip(float[] data, float seconds, float volume)
+        {
+            var d = new float[Math.Min(data.Length, (int)(seconds * Rate))];
+            for (int i = 0; i < d.Length; i++) d[i] = data[i] * volume * Math.Min(1f, (d.Length - i) / (Rate * 0.05f));
+            return d;
+        }
 
         /// <summary>Ruhige Spieluhr in Pentatonik, als Schleife.</summary>
         private static float[] Music()

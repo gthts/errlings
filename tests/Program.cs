@@ -19,6 +19,7 @@ internal static class Program
         Run("Klemmt 60/180 s", Stuck);
         Run("Stupsen, Drohen, Wecken", Hands);
         Run("Nachts wird geschlafen", Night);
+        Run("Raufmarken und Turmwache", Raids);
         Run("Partie KI gegen KI läuft", Match);
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -80,7 +81,7 @@ internal static class Program
         Check(DropRules.Evaluate(sim, e, rock.Cell.Center).Job.Kind == JobKind.Mine, "Fels");
         Check(DropRules.Evaluate(sim, e, sim.TownHall(0).Center).Job.Kind == JobKind.Carrier, "Rathaus");
         Check(DropRules.Evaluate(sim, e, sim.Harbors[0].Center).Job.Kind == JobKind.Caravan, "Hafen");
-        Check(DropRules.Evaluate(sim, e, sim.TownHall(1).Center).Job.Kind == JobKind.Fight, "Gegner");
+        Check(!DropRules.Evaluate(sim, e, sim.TownHall(1).Center).Allowed, "Gegner");
     }
 
     private static void Assign(Simulation sim, Errling e, Vec2 p)
@@ -161,6 +162,38 @@ internal static class Program
         Run(sim, 2);
         Check(e.Activity is SleepActivity, "geht nachts nicht schlafen");
         Check(DayCycle.Darkness(3) == 0 && DayCycle.Darkness(10) == 1, "Dämmerung");
+    }
+
+    private static void Raids()
+    {
+        var sim = NewSim();
+        Calm(sim);
+        var enemy = sim.TownHall(1);
+        var e = sim.Errlings.Find(x => x.Faction == 0);
+        e.IsFighter = true;
+        Check(!DropRules.Evaluate(sim, e, enemy.Center).Allowed, "Absetzen beim Gegner");
+        Check(sim.Execute(new PlaceRaidMark(0, enemy.Door)), "Marke setzen");
+        Run(sim, 2);
+        Check(e.Job is FightJob, "Raufbold folgt der Marke nicht");
+        Check(!sim.Errlings.Exists(x => x.Faction == 0 && x != e && x.Job.Kind == JobKind.Fight), "Gewöhnliche folgen mit");
+        Check(sim.Execute(new RemoveRaidMark(0, sim.Marks[0].Id)), "Marke entfernen");
+        Run(sim, 2);
+        Check(e.Job.Kind != JobKind.Fight, "rauft ohne Marke weiter");
+
+        var tower = Scenario.Build(sim, 0, BuildingKind.Watchtower, 4, 0);
+        var foe = sim.Errlings.Find(x => x.Faction == 1);
+        sim.Events.Clear();
+        foe.Position = tower.Door;
+        Run(sim, 3);
+        Check(foe.Health >= Errling.MaxHealth, "leerer Turm wirft");
+        foe.Position = sim.Starts[1].Center;
+        Check(sim.Execute(new PickUpErrling(0, 0, e.Id)) && sim.Execute(new DropErrling(0, e.Id, tower.Center)), "Turm besetzen");
+        Run(sim, 20);
+        Check(e.InTower, "Wache nicht oben");
+        foe.Position = tower.Door;
+        float health = foe.Health;
+        Run(sim, 3);
+        Check(foe.Gone || foe.Health < health, "bemannter Turm wirft nicht");
     }
 
     private static void Match()

@@ -40,5 +40,5 @@
   Kreispfeil mit Lupe = Drehen und Zoomen.
 - Ortsgebundene Schilder (Gebäude, Bestände, Zeigerhinweis, Lupe) sind durchscheinend.
 
-Folgenreiche Menüeinträge (bauen, aufwerten, abreißen, Lieferfaden lösen) führt erst 2 Sekunden gehaltener Trigger
+Folgenreiche Menüeinträge (bauen, aufwerten, abreißen, Lieferfaden lösen) führt erst 1 Sekunde gehaltener Trigger
 aus; ein grüner Balken füllt sich. Abrutschen oder Loslassen bricht ab (`MenuEntry.Hold`).

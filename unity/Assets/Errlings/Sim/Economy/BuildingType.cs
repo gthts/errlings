@@ -85,7 +85,7 @@ namespace Errlings.Sim
                 Size = 3, Cost = new GoodsBag((Good.Plank, 8), (Good.Stone, 6)), BuildSeconds = 60, MaxBuilders = 3, MaxWorkers = 2,
                 RequiredTownHallLevel = 2, Health = 260 });
             Add(new BuildingType { Kind = BuildingKind.Watchtower, Name = "Wachturm", Description = "Wirft Matschkugeln auf Eindringlinge",
-                Cost = new GoodsBag((Good.Plank, 4), (Good.Stone, 8)), BuildSeconds = 45, RequiredTownHallLevel = 2, Health = 300 });
+                Cost = new GoodsBag((Good.Plank, 4), (Good.Stone, 8)), BuildSeconds = 45, RequiredTownHallLevel = 2, Health = 300, MaxWorkers = 1 });
             Add(new BuildingType { Kind = BuildingKind.Harbor, Name = "Hafen", Description = "Karawanen tauschen Waren gegen Gold",
                 Size = 2, Buildable = false, Health = 9999 });
         }

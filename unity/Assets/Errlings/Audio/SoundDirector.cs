@@ -26,7 +26,9 @@ namespace Errlings.Audio
         /// <summary>Wann aus einem verstopften Haus wieder gemeckert wird (je Gebäude-Id).</summary>
         private readonly Dictionary<int, float> _moanIn = new Dictionary<int, float>();
         public readonly Listener[] Listeners = new Listener[2];
-        private float _scan, _work;
+        private float _scan, _work, _scuffle;
+        /// <summary>Gähner mit Restzeit, damit abends nicht alle im selben Augenblick gähnen.</summary>
+        private readonly List<(float wait, Vec2 at, int voice)> _yawns = new List<(float, Vec2, int)>();
 
         public SoundDirector(bool mute, bool glasses, GameObject host)
         {
@@ -112,7 +114,12 @@ namespace Errlings.Audio
                 for (int p = 0; p < 2; p++) _glasses.Music(p, SoundBank.Get(Sound.Music), MusicVolume * Master);
                 _music.volume = UsesGlasses ? 0 : MusicVolume;
             }
-            if (playing) Complain(sim, dt);
+            if (playing)
+            {
+                Complain(sim, dt);
+                Yawn(dt);
+                Scuffle(sim, dt);
+            }
             _work -= dt;
             if (!playing || _work > 0) return;
             _work = 0.16f;
@@ -152,6 +159,27 @@ namespace Errlings.Audio
             }
         }
 
+        private void Yawn(float dt)
+        {
+            for (int i = _yawns.Count - 1; i >= 0; i--)
+            {
+                var y = _yawns[i];
+                y.wait -= dt;
+                if (y.wait <= 0) { At(Sound.Yawn, y.at, 0.8f, y.voice); _yawns.RemoveAt(i); }
+                else _yawns[i] = y;
+            }
+        }
+
+        private void Scuffle(Simulation sim, float dt)
+        {
+            if ((_scuffle -= dt) > 0) return;
+            var brawlers = sim.Errlings.FindAll(e => e.Job is FightJob f && f.Scuffling);
+            if (brawlers.Count == 0) return;
+            _scuffle = Random.Range(0.45f, 0.75f);
+            var one = brawlers[Random.Range(0, brawlers.Count)];
+            At(Sound.Scuffle, one.Position, 0.9f, one.Id);
+        }
+
         /// <summary>Meldungen der Simulation vertonen.</summary>
         public void Handle(SimEvent ev)
         {
@@ -170,6 +198,8 @@ namespace Errlings.Audio
                 case SimEventKind.Born: if (ev.Faction == 0) For(-1, Sound.Baby); break;
                 case SimEventKind.Stork: At(Sound.Stork, ev.Position); break;
                 case SimEventKind.Throw: At(Sound.Throw, ev.Position); break;
+                case SimEventKind.Batter: At(Sound.Batter, ev.Target, 0.7f); break;
+                case SimEventKind.Yawn: _yawns.Add((Random.Range(0f, 2.5f), ev.Position, ev.SubjectId)); break;
                 case SimEventKind.Defeated: At(Sound.Grumble, ev.Position); break;
                 case SimEventKind.Gold: if (ev.Faction == 0) For(-1, Sound.Coin); break;
                 case SimEventKind.ShipHorn: At(Sound.Horn, ev.Position); break;

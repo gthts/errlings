@@ -47,6 +47,9 @@ namespace Errlings.View
             _missing = Sprites.Icon(IconKind.Missing, Root.transform, 0.42f);
             _missing.AddComponent<Billboard>();
             _missing.SetActive(false);
+            _throw = Sprites.Icon(IconKind.Mud, Root.transform, 0.46f);
+            _throw.AddComponent<Billboard>();
+            _throw.SetActive(false);
             _inputs = Holder("vorrat", -b.Type.Size * 0.5f - 0.1f);
             _outputs = Holder("ertrag", b.Type.Size * 0.5f + 0.1f);
             _contents = Holder("inhalt", 0);
@@ -119,6 +122,9 @@ namespace Errlings.View
         private readonly GameObject _missing;
         /// <summary>Niemand arbeitet oder baut hier: ein rotes X wippt über dem Haus.</summary>
         public bool Unstaffed;
+        private readonly GameObject _throw;
+        /// <summary>Besetzter Turm: zeigt, wie schnell die Wache wirft (null = kein Turm oder leer).</summary>
+        public IconKind? Throwing;
 
         public void Update(float time)
         {
@@ -160,6 +166,12 @@ namespace Errlings.View
             _cloud.SetActive(cloudy);
             if (cloudy) _cloud.transform.localPosition = new Vector3(Mathf.Sin(time * 1.3f) * 0.15f, Top + 1.4f, 0);
             _missing.SetActive(Unstaffed);
+            _throw.SetActive(Throwing.HasValue);
+            if (Throwing.HasValue)
+            {
+                _throw.GetComponent<MeshRenderer>().sharedMaterial = Sprites.IconMaterial(Throwing.Value, false);
+                _throw.transform.localPosition = new Vector3(0, Top + 0.95f, 0);
+            }
             if (Unstaffed)
                 _missing.transform.localPosition = new Vector3(0, Top + (done ? 0.45f : 0.65f) + Mathf.Sin(Time.time * 1.6f) * 0.1f, 0);
             // Ein Treffer lässt das Haus wackeln.

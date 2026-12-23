@@ -1,6 +1,6 @@
 namespace Errlings.Sim
 {
-    /// <summary>Wachtürme bewerfen Gegner in Reichweite.</summary>
+    /// <summary>Bemannte Wachtürme bewerfen Gegner in Reichweite.</summary>
     public static class WatchtowerSystem
     {
         public const float Range = 6f;
@@ -12,11 +12,14 @@ namespace Errlings.Sim
                 if (b.Destroyed || !b.IsComplete || b.Type.Kind != BuildingKind.Watchtower) continue;
                 b.ShootCooldown -= dt;
                 if (b.ShootCooldown > 0) continue;
-                var foe = sim.NearestErrling(1 - b.Faction, b.Center, Range, e => e.HeldBy < 0 && !e.IsChild);
+                var guard = sim.Errlings.Find(e => !e.Gone && e.InTower && e.Job.Building == b);
+                if (guard == null) continue;
+                var foe = sim.NearestErrling(1 - b.Faction, b.Center, Range, e => e.HeldBy < 0 && !e.IsChild && !e.InTower);
                 if (foe == null) continue;
-                b.ShootCooldown = 1.4f;
+                // Ein Raufbold wirft doppelt so schnell.
+                b.ShootCooldown = guard.IsFighter ? 1f : 2f;
                 sim.Emit(SimEventKind.Throw, b.Center, b.Faction, b.Id, foe.Position);
-                sim.DamageErrling(foe, 5f);
+                sim.DamageErrling(foe, 4f);
             }
         }
     }
