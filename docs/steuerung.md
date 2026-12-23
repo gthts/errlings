@@ -10,8 +10,9 @@
 | (—) | Mausrad | näher / weiter |
 | A | rechte Taste, Leertaste | abbrechen, schließen |
 | B | B | Übersicht „Unser Volk“ |
-| X | X, Tab | zum nächsten untätigen oder abgelenkten Errling springen |
-| Y oder T5 | Esc | Pause |
+| X (halten) | X | sehen, was der andere sieht: sein Ausschnitt, Werkzeug und Tafeln |
+| Y | Y, Tab | zum nächsten untätigen oder abgelenkten Errling springen |
+| T5 (Systemtaste) | Esc | Pause |
 
 ## Werkzeuge
 
@@ -24,6 +25,17 @@
 | Lieferfaden | Quelle antippen, dann Ziel |
 | Lupe | zeigen = Steckbrief, Trigger hält ihn fest |
 
+## Zu zweit
+
+- Das Werkzeug des anderen schwebt halbdurchsichtig an der Stelle, auf die er zeigt.
+- X halten zeigt seinen Blick; seine Tafeln drehen sich dabei zum eigenen Kopf. Solange bewirkt man selbst nichts.
+
+## Tutorial-Tafeln
+
+- Eine neue Tafel hat 5 s lang einen orangen Rahmen, der ab Mitte oben im Uhrzeigersinn abläuft. Bis er weg ist,
+  wirkt nichts außer der Systemtaste, und am Zeiger hängt ein Halteverbotsschild.
+- Zwei Spielersymbole: gemeinsame Aufgabe, einer von beiden macht es. „(jeder)“: beide nacheinander.
+
 ## Bei echten Brillen
 
 - Verliert die Wand die Verfolgung, bleibt der Zeiger stehen, bis sie wieder gesehen wird.
@@ -32,7 +44,7 @@
 
 ## Menüs und Schilder
 
-- Start: **Tutorial** (Untermenü mit drei Teilen), **Einmal-Spiel** (Untermenü mit Karte, Gegner, Neue Landschaft, Los geht's, Zurück), **Beenden**.
+- Start: **Tutorial** (Untermenü mit vier Teilen), **Einmal-Spiel** (Untermenü mit Karte, Gegner, Neue Landschaft, Los geht's, Zurück), **Beenden**.
 - Beenden und „Partie abbrechen“ fragen nach; riskante Einträge stehen mit Abstand.
 - Alle Schilder neigen sich zur Brille. Bestände, Meldungen und die Tutorial-Tafel liegen am Brettrand auf der
   Seite, an der man steht.

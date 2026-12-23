@@ -39,6 +39,8 @@ namespace Errlings.Play
             _folder = i + 1 < args.Length ? args[i + 1] : "selftest";
             Directory.CreateDirectory(_folder);
             P.Input = _wand;
+            // Wie in der Brille: Die Bilder zeigen nur, was Spieler 1 sehen darf.
+            App.Screen.cullingMask = ~(1 << GameApp.PlayerLayers[1]);
             App.Players[1].Input = null;
             Application.logMessageReceived += (text, stack, type) =>
             {
@@ -133,6 +135,28 @@ namespace Errlings.Play
             _wand.State.Trigger = second.State.Trigger = 0;
             yield return Frames(3);
             Check(mine[0].HeldBy < 0 && mine[1].HeldBy < 0, "beide abgesetzt");
+            // Der andere schaut woandershin; wer X hält, sieht dasselbe.
+            other.View.Center = Ground(free.Center) + new Vector3(4, 0, 3);
+            other.View.Span = 14;
+            second.Target = Ground(free.Center + new Vec2(3, 2));
+            yield return Frames(10);
+            yield return Shot("03-mitspieler");
+            yield return Press(Buttons.Overview);
+            second.State.Held = Buttons.Overview;
+            yield return Frames(3);
+            second.State.Held = Buttons.None;
+            yield return Press(Buttons.Cancel);
+            second.Target = other.ShownMenu.EntryPosition(0);
+            _wand.State.Held = Buttons.Peek;
+            yield return Frames(70);
+            Check(P.Peeking && P.Shown == other.View, "X zeigt den Ausschnitt des anderen");
+            Check((P.Deeds & Deed.Peeked) != 0, "Zuschauen wird dem Tutorial gemeldet");
+            yield return Shot("03-augen-des-anderen");
+            _wand.State.Held = Buttons.None;
+            yield return Frames(5);
+            Check(!P.Peeking && P.Shown == P.View, "Loslassen führt zurück");
+            second.State.Held = Buttons.Cancel;
+            yield return Frames(3);
             other.Input = null;
         }
 
@@ -202,6 +226,36 @@ namespace Errlings.Play
                 yield return null;
             }
             Check(App.Tutorial == null || App.Tutorial.Index > step, $"Tutorial Schritt {step + 1} erfüllbar");
+            yield return Read();
+        }
+
+        /// <summary>Wartet die Lesepause einer neuen Tutorialtafel ab.</summary>
+        private IEnumerator Read()
+        {
+            while (App.Reading) yield return null;
+            yield return Frames(3);
+        }
+
+        /// <summary>Während der Lesepause bewirkt nichts etwas.</summary>
+        private IEnumerator ReadingLock()
+        {
+            yield return Frames(20);
+            var before = P.View.Center;
+            yield return Click(P.ShownLesson.EntryPosition(0));
+            _wand.State.Stick = new Vector2(0, 1);
+            yield return Frames(30);
+            _wand.State.Stick = Vector2.zero;
+            Check(App.Reading && App.Tutorial.Index == 0 && (P.View.Center - before).magnitude < 0.01f,
+                "neue Tafel: erst lesen, nichts wirkt");
+            yield return Shot("t00-lesen");
+            float early = P.ShownLesson.Highlighted;
+            yield return new WaitForSeconds(2.2f);
+            Check(P.ShownLesson.Highlighted > 0 && P.ShownLesson.Highlighted < early - 0.3f,
+                $"Rahmen läuft ab ({early:0.00} -> {P.ShownLesson.Highlighted:0.00})");
+            yield return Shot("t00-rahmen");
+            yield return new WaitForSeconds(2.4f);
+            Check(!App.Reading, "Lesepause endet nach fünf Sekunden");
+            Tutorial.ReadSeconds = 0.3f;
         }
 
         /// <summary>Spielt das Tutorial einmal durch: jeder Schritt muss sich erfüllen lassen.</summary>
@@ -210,7 +264,7 @@ namespace Errlings.Play
             var sim = App.Sim;
             var hall = sim.TownHall(0);
             Building field = null, mill = null, bakery = null;
-            yield return Frames(20);
+            yield return ReadingLock();
             yield return Shot("t01-willkommen");
             yield return Click(P.ShownLesson.EntryPosition(0));
             yield return Passed(0);
@@ -218,6 +272,7 @@ namespace Errlings.Play
             var mate = new ScriptedInput { Eye = App.Screen.transform.position };
             App.Players[1].Input = mate;
             yield return Frames(5);
+            yield return Read();
             _wand.State.Stick = new Vector2(0, 1);
             yield return Frames(90);
             _wand.State.Stick = Vector2.zero;
@@ -250,7 +305,15 @@ namespace Errlings.Play
             yield return Press(Buttons.StickPress);
             yield return Passed(6);
             P.View.Yaw = 0;
-            Put(sim, sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30).Cell.Center); yield return Passed(7);
+            // Zu zweit, damit die nächste, gemeinsame Aufgabe beide Spielersymbole trägt.
+            App.Players[1].Input = mate;
+            yield return Frames(3);
+            Put(sim, sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30).Cell.Center);
+            App.Players[1].Record(Deed.PlacedLumberjack);
+            yield return Passed(7);
+            yield return Shot("t09-gemeinsam");
+            App.Players[1].Input = null;
+            yield return Frames(3);
             Put(sim, sim.Map.NearestNode(NodeKind.Rock, hall.Center, 40).Cell.Center); yield return Passed(8);
             // Von der Hand einen Schritt zurück: die Lupe; dann zwei Sekunden nichts tun.
             yield return Press(Buttons.ToolPrevious);
@@ -266,12 +329,20 @@ namespace Errlings.Play
             yield return Frames(10);
             yield return Shot("t08-lupe");
             Check(App.Tutorial.Index == 10, "Kurzes Zeigen genügt nicht");
+            Check(P.ShownCard != null && P.ShownCard.Progressed > 0, "Fortschrittsbalken über der Karte");
+            // Mit Mitspieler: Wer fertig ist, wird nicht weiter zum Hinsehen aufgefordert.
+            App.Players[1].Input = mate;
+            yield return Frames(3);
             // Dem Errling folgen, bis die fünf Sekunden um sind.
             for (float t = 0; t < 6f && App.Tutorial.Index == 10; t += Time.deltaTime)
             {
                 Aim(Ground(seen.Position) + Vector3.up * 0.35f);
                 yield return null;
             }
+            yield return Frames(30);
+            Check(App.Tutorial.Index == 10 && P.LookGoal == 0 && (P.ShownCard == null || P.ShownCard.Progressed == 0),
+                "fertig: kein Balken mehr, während der andere noch dran ist");
+            App.Players[1].Input = null;
             yield return Passed(10);
             field = Plan(sim, BuildingKind.Field); yield return Passed(11);
             Put(sim, hall.Center); yield return Passed(12);
@@ -311,6 +382,7 @@ namespace Errlings.Play
             var field = sim.Buildings.First(b => b.Faction == 0 && b.Type.Kind == BuildingKind.Field);
             var depot = sim.Buildings.First(b => b.Faction == 0 && b.Type.Kind == BuildingKind.Warehouse);
             yield return Frames(30);
+            yield return Read();
             yield return Shot("u01-dorf");
             Check(mill.Problem != null && bakery.Problem != null, "beide Engpässe bestehen");
             yield return Click(P.ShownLesson.EntryPosition(0));
@@ -357,6 +429,7 @@ namespace Errlings.Play
         {
             var sim = App.Sim;
             yield return Frames(30);
+            yield return Read();
             yield return Shot("v01-dorf");
             yield return Click(P.ShownLesson.EntryPosition(0));
             yield return Passed(0);
@@ -427,6 +500,7 @@ namespace Errlings.Play
         {
             var sim = App.Sim;
             yield return Frames(30);
+            yield return Read();
             yield return Shot("w01-dorf");
             yield return Click(P.ShownLesson.EntryPosition(0));
             yield return Passed(0);
@@ -473,7 +547,7 @@ namespace Errlings.Play
             yield return Passed(8);
             for (int step = 9; App.Tutorial != null && step < 11; step++)
             {
-                yield return Frames(5);
+                yield return Read();
                 yield return Click(P.ShownLesson.EntryPosition(0));
                 yield return Frames(5);
             }

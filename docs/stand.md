@@ -1,5 +1,12 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 19
+
+„Unser Volk“ etwa doppelt so groß (zwei Spalten). Tutorial: Spielersymbole bei gemeinsamen Aufgaben, 5 s
+Lesepause mit ablaufendem Rahmen, „Weiter draufhalten“ als Balken über der Karte (und nur noch für den, der es
+noch vor sich hat). Zeiger des Mitspielers sichtbar, X zeigt seine Sicht. Menü nur noch auf der Systemtaste,
+Untätige suchen jetzt auf Y. **An den Brillen noch zu prüfen:** kommt die Systemtaste im Spiel an?
+
 ## Prototyp 18
 
 Verstärkung per Fahne (im Tutorial Teil 3 erklärt), eigene Raufmarke grün, Eck-Symbole weiter außen.

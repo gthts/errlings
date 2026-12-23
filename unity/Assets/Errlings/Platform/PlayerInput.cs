@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Errlings.Platform
 {
     [System.Flags]
-    public enum Buttons { None = 0, ToolPrevious = 1, ToolNext = 2, Cancel = 4, Overview = 8, NextIdle = 16, Menu = 32, StickPress = 64 }
+    public enum Buttons { None = 0, ToolPrevious = 1, ToolNext = 2, Cancel = 4, Overview = 8, NextIdle = 16, Menu = 32, StickPress = 64, Peek = 128 }
 
     /// <summary>Momentaufnahme eines Eingabegeräts in Weltkoordinaten.</summary>
     public struct WandState
@@ -60,7 +60,8 @@ namespace Errlings.Platform
             if (Input.GetKey(KeyCode.F) || Input.GetMouseButton(2)) s.Held |= Buttons.StickPress;
             if (Input.GetMouseButton(1) || Input.GetKey(KeyCode.Space)) s.Held |= Buttons.Cancel;
             if (Input.GetKey(KeyCode.B)) s.Held |= Buttons.Overview;
-            if (Input.GetKey(KeyCode.X) || Input.GetKey(KeyCode.Tab)) s.Held |= Buttons.NextIdle;
+            if (Input.GetKey(KeyCode.Y) || Input.GetKey(KeyCode.Tab)) s.Held |= Buttons.NextIdle;
+            if (Input.GetKey(KeyCode.X)) s.Held |= Buttons.Peek;
             if (Input.GetKey(KeyCode.Escape)) s.Held |= Buttons.Menu;
             s.Stick = new Vector2((Input.GetKey(KeyCode.D) ? 1 : 0) - (Input.GetKey(KeyCode.A) ? 1 : 0),
                 (Input.GetKey(KeyCode.W) ? 1 : 0) - (Input.GetKey(KeyCode.S) ? 1 : 0));

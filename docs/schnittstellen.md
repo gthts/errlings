@@ -20,7 +20,13 @@
 
 ## Spielablauf → Spieler (`IPlayHost`)
 
-`Sim, World, Sound, Playing, GamePanel(spieler), PanelRevision, TogglePause()`.
+`Sim, World, Sound, Playing, GamePanel(spieler), LessonPanel(spieler), PanelRevision, TogglePause(), Reading,
+ReadingLeft`. `Reading` sperrt alle Handlungen der Spieler (neue Tutorialtafel).
+
+## Spieler → Mitspieler
+
+`PlayerController.Mate`: Jeder zeichnet in seiner eigenen Ebene den Zeiger des anderen. Während `Peeking` gilt
+dessen Ausschnitt (`Shown`), und `Mirror` bildet dessen Tafeln, Hinweise und Baupläne ab, zum eigenen Kopf gedreht.
 
 ## Tilt Five
 

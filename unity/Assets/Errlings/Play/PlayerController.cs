@@ -9,7 +9,7 @@ namespace Errlings.Play
 {
     /// <summary>Handgriffe, die das Tutorial jedem Spieler einzeln anrechnet.</summary>
     [System.Flags]
-    public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8, Woke = 16, SawOverview = 32, Marked = 64, Unmarked = 128, Reinforced = 256 }
+    public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8, Woke = 16, SawOverview = 32, Marked = 64, Unmarked = 128, Reinforced = 256, Peeked = 512 }
 
     /// <summary>Was die Spieler gemeinsam haben; wird vom Spielablauf bereitgestellt.</summary>
     public interface IPlayHost
@@ -22,7 +22,11 @@ namespace Errlings.Play
         /// <summary>Tafel des Spielablaufs (Start, Pause, Ende) oder null.</summary>
         (string title, string body, List<MenuEntry> entries)? GamePanel(int player);
         /// <summary>Stehende Tutorial-Tafel, die das Spielen nicht sperrt, oder null.</summary>
-        (string title, string body, List<MenuEntry> entries, int revision)? LessonPanel(int player);
+        (string title, string body, List<MenuEntry> entries, int revision, bool together)? LessonPanel(int player);
+        /// <summary>Eine neue Tafel will gelesen werden: Die Spieler können solange nichts bewirken.</summary>
+        bool Reading { get; }
+        /// <summary>Übriger Anteil dieser Lesepause, 0 bis 1.</summary>
+        float ReadingLeft { get; }
         /// <summary>Ändert sich, wenn die Spielablauf-Tafel neu aufgebaut werden muss.</summary>
         int PanelRevision { get; }
         void TogglePause();
@@ -64,10 +68,26 @@ namespace Errlings.Play
         public FloatingPanel ShownGamePanel => _gamePanel;
         public FloatingPanel ShownMenu => _menu;
         public FloatingPanel ShownLesson => _lesson;
+        public FloatingPanel ShownCard => _card;
         /// <summary>Stehende Tafel des Tutorials oder null.</summary>
         private FloatingPanel _lesson;
         private int _lessonRevision = -1;
         public bool Active { get; private set; }
+        public PlayerController Mate;
+        /// <summary>Hält X: Das eigene Brett zeigt, was der andere sieht.</summary>
+        public bool Peeking { get; private set; }
+        /// <summary>Der Ausschnitt, den dieser Spieler gerade sieht.</summary>
+        public PlayerView Shown => Peeking ? Mate.View : View;
+        /// <summary>Wo der Zeiger steht und was er zeigt, für den Mitspieler. Null: nichts zu sehen.</summary>
+        private Vector3? _pointer;
+        private IconKind _pointerIcon;
+        /// <summary>Liegt der Zeiger auf einer eigenen Tafel, dann auf welcher.</summary>
+        private GameObject _pointerOn;
+        private readonly GameObject _ghost;
+        private readonly Mirror[] _mirrors = new Mirror[8];
+        private bool _locked;
+        private float _peekTime;
+        private float _menuSize = 0.95f, _menuTall = 12f;
         public Tool Tool { get; private set; } = Tool.Hand;
 
         private readonly IPlayHost _host;
@@ -114,6 +134,11 @@ namespace Errlings.Play
             _ring = Sprites.Icon(IconKind.Ring, _root, 1f, true, 190);
             _ring.transform.localRotation = Quaternion.Euler(90, 0, 0);
             _ring.GetComponent<MeshRenderer>().material.color = player == 0 ? Color.white : Style.Gold;
+
+            _ghost = Sprites.Icon(IconKind.Hand, _root, 1f, true, 195);
+            _ghost.AddComponent<Billboard>();
+            _ghost.SetActive(false);
+            for (int i = 0; i < _mirrors.Length; i++) _mirrors[i] = new Mirror();
 
             _hint = new Note(_root, "hinweis", Sprites.PlaceAlpha);
             _hud = new Note(_root, "anzeige");
@@ -175,7 +200,7 @@ namespace Errlings.Play
             _held = 0;
         }
 
-        private void CloseMenu() { _menu?.Destroy(); _menu = null; _charging = null; }
+        private void CloseMenu() { _menu?.Destroy(); _menu = null; _charging = null; _menuSize = 0.95f; _menuTall = 12f; }
         private void CloseCard() { _card?.Destroy(); _card = null; }
 
         public void Update(float dt)
@@ -184,7 +209,7 @@ namespace Errlings.Play
             Active = state.Connected;
             _root.gameObject.SetActive(Active);
             _host.World.HeldPositions[Player] = null;
-            if (!Active) { PutBack(); _pressed = false; _previous = Buttons.None; Inspecting = false; return; }
+            if (!Active) { PutBack(); _pressed = false; _previous = Buttons.None; Inspecting = false; Peeking = false; _pointer = null; return; }
             Inspecting = false;
             _lookedBefore = _pointedErrling;
             _houseBefore = _pointedBuilding;
@@ -197,22 +222,44 @@ namespace Errlings.Play
             var pushed = state.Held & ~_previous;
             _previous = state.Held;
 
-            if (_gamePanel == null) Navigate(state, pushed, dt);
+            // Während eine neue Tutorialtafel gelesen wird oder man beim anderen zuschaut, wird nichts bewirkt.
+            bool reading = _host.Reading && _gamePanel == null;
+            Peeking = !reading && _gamePanel == null && (state.Held & Buttons.Peek) != 0 && Mate != null && Mate.Active;
+            if ((pushed & Buttons.Peek) != 0 && Mate != null && !Mate.Active) Toast("Kein Mitspieler da.", 2f);
+            if ((reading || Peeking) && !_locked) CancelAll();
+            _locked = reading || Peeking;
+
+            if (_gamePanel == null && !_locked) Navigate(state, pushed, dt);
             var panel = GamePanel();
             bool onGround = Pointing.Ground(state.Aim, _host.World.Terrain, out var ground);
             Vector3 cursor = onGround ? ground : state.Aim.GetPoint(View.Span * 0.6f);
             string hint = "";
-            _ring.SetActive(onGround);
+            _ring.SetActive(onGround && !Peeking);
+            _pointerOn = null;
 
             if (panel != null)
             {
-                if (panel.Point(state.Aim, out var at)) { cursor = at; _ring.SetActive(false); }
+                if (panel.Point(state.Aim, out var at)) { cursor = at; _ring.SetActive(false); _pointerOn = panel.Root; }
                 if (down && panel.Hovered != null) Choose(panel.Hovered);
                 SetCursor(IconKind.Finger);
             }
             else
             {
                 if ((pushed & Buttons.Menu) != 0) _host.TogglePause();
+                if (_locked)
+                {
+                    Lesson();
+                    LookedAtErrling = BuildingLook = 0;
+                    LookedAtBuilding = null;
+                    SetCursor(IconKind.NoStop);
+                    // Kurzes Antippen zählt im Tutorial noch nicht als gesehen.
+                    _peekTime = Peeking ? _peekTime + dt : 0;
+                    if (_peekTime >= 1f) Record(Deed.Peeked);
+                    Place(cursor, "", dt);
+                    Publish(cursor, onGround && !Peeking, IconKind.NoStop);
+                    return;
+                }
+                _peekTime = 0;
                 if ((pushed & Buttons.Overview) != 0) { ShowOverview(); Record(Deed.SawOverview); }
                 if ((pushed & Buttons.NextIdle) != 0) JumpToIdle();
                 if ((pushed & Buttons.Cancel) != 0) CancelAll();
@@ -223,13 +270,14 @@ namespace Errlings.Play
                 {
                     busy = true;
                     cursor = on; _ring.SetActive(false);
+                    _pointerOn = lesson.Root;
                     SetCursor(IconKind.Finger);
                     if (down && lesson.Hovered != null) Choose(lesson.Hovered);
                 }
                 if (!busy && _menu != null)
                 {
                     bool over = _menu.Point(state.Aim, out var at);
-                    if (over) { cursor = at; _ring.SetActive(false); }
+                    if (over) { cursor = at; _ring.SetActive(false); _pointerOn = _menu.Root; }
                     if (down)
                     {
                         var entry = _menu.Hovered;
@@ -245,6 +293,49 @@ namespace Errlings.Play
                 else SetCursor(Tools.Icon(Tool));
             }
             Place(cursor, hint, dt);
+            Publish(cursor, onGround || _pointerOn != null, _shownIcon);
+        }
+
+        /// <summary>Merkt sich den Zeiger, damit der Mitspieler sieht, wo man gerade ist.</summary>
+        private void Publish(Vector3 cursor, bool visible, IconKind icon)
+        {
+            _pointer = visible ? _cursor.transform.position : (Vector3?)null;
+            _pointerIcon = icon;
+        }
+
+        /// <summary>
+        /// Zeigt den Mitspieler: sein Werkzeug halbdurchsichtig an seinem Ort, beim Zuschauen auch seine Tafeln,
+        /// Hinweise und Baupläne, alle beweglichen zum eigenen Kopf gedreht.
+        /// </summary>
+        private void ShowMate()
+        {
+            bool there = Mate != null && Mate.Active && _gamePanel == null;
+            Quaternion? facing = Gaze;
+            GameObject[] theirs = null;
+            if (Peeking)
+                theirs = new[]
+                {
+                    Mate._lesson?.Root, Mate._menu?.Root, Mate._card?.Root, Mate._carousel?.Root,
+                    Mate._hint.Root, Mate._toast.Root, Mate._preview, Mate._ropeLine
+                };
+            GameObject under = null;
+            for (int i = 0; i < _mirrors.Length; i++)
+            {
+                var source = theirs != null ? theirs[i] : null;
+                _mirrors[i].Show(source, _root, Layer, i < 6 ? facing : null);
+                if (source != null && source == Mate._pointerOn) under = _mirrors[i].Copy?.gameObject;
+            }
+
+            bool show = there && Mate._pointer.HasValue && (Peeking || Mate._pointerOn == null);
+            _ghost.SetActive(show);
+            if (!show) return;
+            var at = Mate._pointer.Value;
+            // Auf einer Tafel liegt sein Zeiger an derselben Stelle der gedrehten Kopie.
+            if (under != null) at = under.transform.TransformPoint(Mate._pointerOn.transform.InverseTransformPoint(at));
+            _ghost.transform.position = at;
+            _ghost.transform.localScale = Vector3.one * (Shown.Span * 0.045f * (Mate._pointerIcon == IconKind.NoStop ? 0.6f : 1f));
+            _ghost.GetComponent<MeshRenderer>().sharedMaterial =
+                Sprites.IconMaterial(Mate._pointerIcon, true, 195, Peeking ? 1f : 0.5f);
         }
 
         /// <summary>Folgenreiches gilt erst, wenn der Trigger lange genug auf demselben Eintrag bleibt.</summary>
@@ -306,7 +397,8 @@ namespace Errlings.Play
                 _lesson = null;
                 _lessonRevision = content?.revision ?? -1;
                 if (content != null)
-                    _lesson = new FloatingPanel(_root, Layer, content.Value.title, content.Value.body, content.Value.entries);
+                    _lesson = new FloatingPanel(_root, Layer, content.Value.title, content.Value.body, content.Value.entries,
+                        together: content.Value.together);
             }
             return _lesson;
         }
@@ -314,20 +406,20 @@ namespace Errlings.Play
         /// <summary>Richtung zur Brettseite, an der der Spieler steht.</summary>
         private Vector3 Near()
         {
-            var local = Quaternion.Euler(0, -View.Yaw, 0) * (Eye - View.Center);
+            var local = Quaternion.Euler(0, -Shown.Yaw, 0) * (Eye - Shown.Center);
             var side = Mathf.Abs(local.x) > Mathf.Abs(local.z)
                 ? new Vector3(Mathf.Sign(local.x), 0, 0) : new Vector3(0, 0, local.z > 0 ? 1 : -1);
-            return Quaternion.Euler(0, View.Yaw, 0) * side;
+            return Quaternion.Euler(0, Shown.Yaw, 0) * side;
         }
 
         /// <summary>Alle Tafeln stehen parallel zur Blickachse auf die Kartenmitte, so kippt keine seitlich.</summary>
-        private Quaternion Gaze => Quaternion.LookRotation(View.Center - Eye, Vector3.up);
+        private Quaternion Gaze => Quaternion.LookRotation(Shown.Center - Eye, Vector3.up);
 
         /// <summary>Tafel über einem Punkt schweben lassen, dem Betrachter zugewandt.</summary>
-        private void Hover(FloatingPanel panel, Vector3 above, float size)
+        private void Hover(FloatingPanel panel, Vector3 above, float size, float tall = 12f)
         {
             // Hohe Tafeln werden verkleinert, damit sie ins Blickfeld passen.
-            float unit = View.Span * 0.034f * size * Mathf.Min(1f, 12f / panel.Height);
+            float unit = View.Span * 0.034f * size * Mathf.Min(1f, tall / panel.Height);
             // Nicht über den Brettrand hinaus: dort ist nichts zu sehen.
             var off = above - View.Center;
             float limit = View.Span * 0.22f;
@@ -740,8 +832,10 @@ namespace Errlings.Play
                 Inspecting = shown.Faction == Faction;
                 Card(shown.Name, shown.Faction == Faction ? Describe(shown) : "gehört zum Gegner\nist " + Traits.Name(shown.Feeling),
                     _host.World.Terrain.World(shown.Position) + Vector3.up * 1.6f);
-                float left = LookGoal - LookedAtErrling;
-                return errling != null && LookGoal > 0 && left > 0 ? $"noch {Mathf.CeilToInt(left)} s draufhalten" : "";
+                // Der Balken sitzt über der Karte, damit man sie dabei lesen kann.
+                bool wanted = errling != null && errling.Faction == Faction && LookGoal > 0 && LookedAtErrling < LookGoal;
+                _card.Progress(wanted ? LookedAtErrling / LookGoal : -1, "Weiter draufhalten");
+                return "";
             }
             if (building != null)
                 Card(building.Type.Name, building.Faction == Faction ? Describe(building) : $"gehört zum Gegner\nZustand {100 * building.Health / building.Type.Health:0} %",
@@ -780,45 +874,63 @@ namespace Errlings.Play
                 if (e.IsFighter) fighters++;
             }
             int enemy = sim.Errlings.FindAll(e => e.Faction != Faction).Count;
-            string body = $"Errlinge: {mine.Count}   Raufbolde: {fighters}\nohne Arbeit: {idle}\nabgelenkt: {distracted}\n" +
-                          $"schlafen: {asleep}\nschlecht gelaunt: {unhappy}\nLaune  {Bar(mine.Count > 0 ? mood / mine.Count / 100f : 0)}\n" +
-                          $"Boten {Jobs(JobKind.Carrier)} · Holz {Jobs(JobKind.Lumber)} · Stein {Jobs(JobKind.Mine)} · Bau {Jobs(JobKind.Build)}\n" +
-                          $"Essen im Vorrat: {sim.FoodStock(Faction)}\nGegner: {enemy} Errlinge\n" +
-                          "{Log} Stämme  {Plank} Bretter  {Stone} Steine\n{Grain} Korn  {Bread} Brot  {Fish} Fisch\n" +
-                          "{Smoked} Räucherfisch  {Gold} Gold\n{Food} Essen  {Person} Errlinge  {Idle} ohne Arbeit\n{Store} Lagerplatz";
+            string people = $"Errlinge: {mine.Count}\nRaufbolde: {fighters}\nohne Arbeit: {idle}\nabgelenkt: {distracted}\n" +
+                            $"schlafen: {asleep}\nschlecht gelaunt: {unhappy}\nLaune  {Bar(mine.Count > 0 ? mood / mine.Count / 100f : 0)}\n" +
+                            $"Essen im Vorrat: {sim.FoodStock(Faction)}\nGegner: {enemy}";
+            string work = $"Boten {Jobs(JobKind.Carrier)} · Bau {Jobs(JobKind.Build)}\nHolz {Jobs(JobKind.Lumber)} · Stein {Jobs(JobKind.Mine)}\n \n" +
+                          "{Log} Stämme  {Plank} Bretter\n{Stone} Steine  {Grain} Korn\n{Bread} Brot  {Fish} Fisch\n" +
+                          "{Smoked} Räucherfisch  {Gold} Gold\n{Food} Essen  {Person} Errlinge\n{Idle} ohne Arbeit  {Store} Lager";
             CloseMenu();
-            _menu = new FloatingPanel(_root, Layer, "Unser Volk", body, new List<MenuEntry> { new MenuEntry("Schließen", null) });
+            _menu = new FloatingPanel(_root, Layer, "Unser Volk", people, new List<MenuEntry> { new MenuEntry("Schließen", null) }, second: work);
             _menuAt = null;
-            Hover(_menu, View.Center, 0.95f);
+            _menuSize = 1.3f;
+            _menuTall = 14f;
+            Hover(_menu, View.Center, _menuSize, _menuTall);
         }
 
         // ---- Zeiger und Anzeigen --------------------------------------------------
 
-        private void SetCursor(IconKind kind) => _cursorIcon.sharedMaterial = Sprites.IconMaterial(kind, true, 200);
+        private IconKind _shownIcon;
+
+        private void SetCursor(IconKind kind)
+        {
+            _shownIcon = kind;
+            _cursorIcon.sharedMaterial = Sprites.IconMaterial(kind, true, 200);
+        }
 
         private void Place(Vector3 cursor, string hint, float dt)
         {
-            float unit = View.Span * 0.045f;
+            float unit = Shown.Span * 0.045f;
+            _cursor.SetActive(!Peeking);
             _cursor.transform.position = cursor + Vector3.up * (_ring.activeSelf ? unit * 0.55f : 0);
-            _cursor.transform.localScale = Vector3.one * unit;
+            _cursor.transform.localScale = Vector3.one * (unit * (_shownIcon == IconKind.NoStop ? 0.6f : 1f));
             _ring.transform.position = cursor + Vector3.up * 0.04f;
             _ring.transform.localScale = Vector3.one * unit * 0.8f;
 
             if (_card != null && (_cardTime -= dt) <= 0) CloseCard();
             bool covered = _menu != null || _carousel != null || _gamePanel != null;
-            _hint.Write(covered ? "" : hint);
-            _hint.Place(cursor + Vector3.up * unit * 1.5f, View.Span * 0.032f, Gaze);
+            var near = Near();
+            if (Peeking)
+            {
+                _hint.Write($"Du siehst, was Spieler {Mate.Player + 1} sieht.");
+                _hint.Place(Shown.Center + near * Shown.Span * 0.43f + Vector3.up * Shown.Span * 0.17f, Shown.Span * 0.029f, Gaze);
+            }
+            else
+            {
+                _hint.Write(covered ? "" : hint);
+                _hint.Place(cursor + Vector3.up * unit * 1.5f, Shown.Span * 0.032f, Gaze);
+            }
 
             // Allgemeine Meldungen liegen am Brettrand auf der Seite des Spielers.
-            var near = Near();
-            float text = View.Span * 0.029f;
+            float text = Shown.Span * 0.029f;
             _hud.Write(_host.GamePanel(Player) == null ? Status() : "");
-            _hud.Place(View.Center + near * View.Span * 0.43f + Vector3.up * View.Span * 0.03f, text, Gaze);
+            _hud.Place(Shown.Center + near * Shown.Span * 0.43f + Vector3.up * Shown.Span * 0.03f, text, Gaze);
 
             if (_lesson != null)
             {
-                bool show = _menu == null && _carousel == null && _gamePanel == null;
+                bool show = _menu == null && _carousel == null && _gamePanel == null && !Peeking;
                 _lesson.Root.SetActive(show);
+                _lesson.Highlight(_host.ReadingLeft);
                 float small = View.Span * 0.027f;
                 var at = View.Center + near * View.Span * 0.34f + Vector3.up * (View.Span * 0.055f + _lesson.Height * small * 0.5f);
                 var t = _lesson.Root.transform;
@@ -828,15 +940,16 @@ namespace Errlings.Play
             }
 
             // Dreht oder verschiebt sich die Karte, müssen offene Tafeln mitkommen und zum Betrachter zeigen.
-            if (_menu != null) Hover(_menu, _menuAt ?? View.Center, 0.95f);
+            if (_menu != null) Hover(_menu, _menuAt ?? View.Center, _menuSize, _menuTall);
             if (_card != null && _cardAt.HasValue) Hover(_card, _cardAt.Value, 0.7f);
             PlaceCorners();
             CountLooking(_lookedBefore, _houseBefore, dt);
 
             if ((_toastTime -= dt) <= 0) _toast.Write("");
-            _toast.Visible = !covered;
+            _toast.Visible = !covered && !Peeking;
             var far = _lesson != null ? View.Center - near * View.Span * 0.25f : View.Center + near * View.Span * 0.3f;
             _toast.Place(far + Vector3.up * View.Span * 0.13f, text, Gaze);
+            ShowMate();
         }
 
         /// <summary>
@@ -847,12 +960,13 @@ namespace Errlings.Play
         /// </summary>
         private void PlaceCorners()
         {
-            bool show = _host.GamePanel(Player) == null;
+            // Offene Menüs sind groß: Die Ecksymbole machen ihnen Platz.
+            bool show = _host.GamePanel(Player) == null && (Peeking ? Mate._menu : _menu) == null;
             _mode.SetActive(show);
             _dial.SetActive(show && _host.Sim != null);
             PlaceAtCorner(_mode.transform, 1);
             _mode.GetComponent<MeshRenderer>().sharedMaterial =
-                Sprites.IconMaterial(Turning ? IconKind.StickTurn : IconKind.StickPan, true, 105);
+                Sprites.IconMaterial((Peeking ? Mate.Turning : Turning) ? IconKind.StickTurn : IconKind.StickPan, true, 105);
             if (_host.Sim == null) return;
 
             // Sonne bzw. Mond ziehen im Bogen von links nach rechts über das Zifferblatt.
@@ -872,14 +986,14 @@ namespace Errlings.Play
         {
             var far = -Near();
             var right = Vector3.Cross(Vector3.up, far);
-            var corner = View.Center + right * (View.Span * 0.56f * side) + far * (View.Span * 0.4f);
+            var corner = Shown.Center + right * (Shown.Span * 0.56f * side) + far * (Shown.Span * 0.4f);
             float above = Mathf.Max(0.01f, Eye.y - corner.y);
-            float height = Mathf.Min(View.Span * 0.3f, above * 0.45f);
+            float height = Mathf.Min(Shown.Span * 0.3f, above * 0.45f);
             float nearer = height / above; // Anteil des Wegs von der Ecke zum Auge
             t.position = Vector3.Lerp(corner, Eye, nearer);
             t.rotation = Gaze;
             // Näher am Auge entsprechend kleiner, damit sie gleich groß erscheint.
-            t.localScale = Vector3.one * (View.Span * 0.085f * (1f - nearer));
+            t.localScale = Vector3.one * (Shown.Span * 0.085f * (1f - nearer));
         }
 
         /// <summary>Kurze Aussetzer (Errling läuft weiter, Hand zittert) unterbrechen die Zählung nicht.</summary>

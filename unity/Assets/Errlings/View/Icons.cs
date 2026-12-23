@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Errlings.View
 {
     public enum IconKind { Hand, Fist, Finger, Grab, Build, Rope, Lens, Cloud, Sleep, Alarm, Heart, Talk, Dream, Animal, Angry, Food, Dot, Ring, Card,
-        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing, DialDay, DialNight, Sun, Moon, Flag, Mud, MudFast, FoeFlag }
+        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing, DialDay, DialNight, Sun, Moon, Flag, Mud, MudFast, FoeFlag, NoStop, PlayerOne, PlayerTwo }
 
     /// <summary>
     /// Zeichnet Symbole zur Laufzeit: Formen werden als Abstandsfelder vereinigt, mit Tuscherand und
@@ -103,6 +103,18 @@ namespace Errlings.View
                     Cap(66, 22, 53, 27, 4.5f, Style.Ink); Cap(66, 22, 68, 36, 4.5f, Style.Ink);
                     Disc(47, 53, 16, Style.RoofBlue); Cap(57, 43, 65, 35, 5, Style.Ink);
                     Cap(40, 53, 54, 53, 3, Style.White); Cap(47, 46, 47, 60, 3, Style.White);
+                    break;
+                case IconKind.NoStop: // Halteverbot: erst lesen
+                    Disc(50, 50, 48, Style.Ink); Disc(50, 50, 44, Style.Bad); Disc(50, 50, 33, Style.RoofBlue);
+                    Cap(26, 26, 74, 74, 6, Style.Bad); Cap(26, 74, 74, 26, 6, Style.Bad);
+                    break;
+                case IconKind.PlayerOne: // Brustbild mit einem bzw. zwei Punkten
+                    Cap(32, 24, 68, 24, 20, Style.RoofBlue); Disc(50, 66, 22, Style.RoofBlue);
+                    Disc(50, 24, 8, Style.White);
+                    break;
+                case IconKind.PlayerTwo:
+                    Cap(32, 24, 68, 24, 20, Style.Gold); Disc(50, 66, 22, Style.Gold);
+                    Disc(38, 24, 7, Style.Ink); Disc(62, 24, 7, Style.Ink);
                     break;
                 case IconKind.Store: // Kiste: Lagerplatz
                     Cap(30, 30, 70, 30, 14, Style.WoodDark); Cap(30, 66, 70, 66, 14, Style.WoodDark);

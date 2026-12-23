@@ -27,13 +27,13 @@ namespace Errlings.Play
                 p => Mathf.Abs(Mathf.DeltaAngle(p.View.Yaw, _yaws[p.Player])) > 30f);
             Personal("Zurück zum Verschieben", "Drückt noch einmal auf den Stick.",
                 p => !p.Turning);
-            Personal("Holz", "Greift einen Errling (Trigger halten)\nund setzt ihn auf einen Baum.\nX springt zu einem, der nichts tut.",
+            Personal("Holz", "Greift einen Errling (Trigger halten)\nund setzt ihn auf einen Baum.\nY springt zu einem, der nichts tut.",
                 p => (p.Deeds & Deed.PlacedLumberjack) != 0);
             Add("Steine", "Setzt einen zweiten Errling\nauf einen grauen Felsen.", () => Working(JobKind.Mine));
             Personal("Werkzeug wählen", "Tasten 1 und 2 blättern durch die\nWerkzeuge. Bleibt bei der Lupe stehen,\nnach zwei Sekunden habt ihr sie.",
                 p => p.Tool == Tool.Lens);
             Personal("Nachsehen", "Zeigt fünf Sekunden lang mit der Lupe\nauf denselben Errling. Sein Haar verrät\ndie Laune: hängt es, ist er unzufrieden.",
-                p => p.LookedAtErrling >= LookSeconds).Keep = () => { foreach (var p in _players) p.LookGoal = LookSeconds; };
+                p => p.LookedAtErrling >= LookSeconds).Keep = AskToLook;
             Add("Ein Feld planen", "Wählt das Werkzeug Bauplan,\ndann „Feld“, und setzt es\nauf eine freie Wiese.",
                 () => Has(BuildingKind.Field, false));
             Add("Material holen", "Eine Baustelle braucht Material.\nSetzt einen Errling auf das Rathaus:\nEr wird Bote und trägt Waren.",
@@ -47,7 +47,7 @@ namespace Errlings.Play
             Add("Bäckerei", "Jetzt könnt ihr eine Bäckerei\nplanen und bauen.", () => Has(BuildingKind.Bakery, true));
             Add("Brot", "Setzt einen Errling in die Bäckerei.\nAus Korn wird Brot: Damit ist der\nKreislauf geschlossen!",
                 () => WorksAt(BuildingKind.Bakery));
-            var dream = Personal("Abgelenkt!", "Ein Errling träumt vor sich hin.\nWählt den Zeigefinger und kitzelt ihn.\nX bringt euch hin.",
+            var dream = Personal("Abgelenkt!", "Ein Errling träumt vor sich hin.\nWählt den Zeigefinger und kitzelt ihn.\nY bringt euch hin.",
                 p => (p.Deeds & Deed.Poked) != 0);
             dream.Enter = Distract;
             // Die Tagträumerei vergeht von selbst: dann träumt der Nächste.
@@ -59,6 +59,8 @@ namespace Errlings.Play
                 p => (p.Deeds & Deed.Threatened) != 0);
             Personal("Überblick", "Taste B zeigt „Unser Volk“: wer was tut,\nLaune und Vorräte. Oben links zeigen\nSonne und Mond die Tageszeit.",
                 p => (p.Deeds & Deed.SawOverview) != 0);
+            Personal("Mit den Augen des anderen", "Haltet X: Ihr seht den Ausschnitt, das\nWerkzeug und die Tafeln des anderen.\nLoslassen bringt euch zurück.",
+                p => (p.Deeds & Deed.Peeked) != 0).Pairs = true;
             Add("Grundlagen geschafft!", "Ihr kennt jetzt die Grundlagen.\nTeil 2 zeigt Engpässe und Handel,\nTeil 3 Streit und Türme.");
         }
     }

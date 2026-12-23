@@ -27,7 +27,9 @@ namespace Errlings.Play
     /// </summary>
     public sealed class FloatingPanel
     {
-        private const float Line = 1.0f, Row = 1.55f, Gap = 1.1f, MinWidth = 11f;
+        private const float Line = 1.0f, Row = 1.55f, Gap = 1.1f, MinWidth = 11f, Badges = 1.5f;
+        private GameObject _frame;
+        private static Material _frameMaterial;
 
         public readonly GameObject Root;
         private readonly List<MenuEntry> _entries;
@@ -36,14 +38,18 @@ namespace Errlings.Play
         public float Height { get; }
         public float Width { get; }
 
-        public FloatingPanel(Transform parent, int layer, string title, string body, List<MenuEntry> entries = null, float alpha = 1f)
+        /// <param name="second">Zweite Textspalte rechts neben dem Text.</param>
+        /// <param name="together">Zeigt beide Spielersymbole: Einer von beiden soll es tun, sprecht euch ab.</param>
+        public FloatingPanel(Transform parent, int layer, string title, string body, List<MenuEntry> entries = null,
+            float alpha = 1f, string second = null, bool together = false)
         {
             _entries = entries ?? new List<MenuEntry>();
             Root = new GameObject("tafel " + title);
             Root.transform.SetParent(parent, false);
             int lines = string.IsNullOrEmpty(body) ? 0 : body.Split('\n').Length;
+            if (second != null) lines = Mathf.Max(lines, second.Split('\n').Length);
             int apart = _entries.FindAll(e => e.Apart).Count;
-            Height = 2.1f + lines * Line + _entries.Count * Row + apart * Gap + 0.5f;
+            Height = 2.1f + lines * Line + _entries.Count * Row + apart * Gap + 0.5f + (together ? Badges : 0);
 
             float widest = 0;
             Transform Write(string text, float size, Color color, float extra = 0)
@@ -58,9 +64,27 @@ namespace Errlings.Play
             float y = Height / 2 - 1.1f;
             Write(title, 1.15f, Style.Ink).localPosition = new Vector3(0, y, 0);
             y -= 1.0f;
+            if (together)
+            {
+                var one = Sprites.Icon(IconKind.PlayerOne, Root.transform, 1.25f, true, 110);
+                one.transform.localPosition = new Vector3(-1.7f, y, 0);
+                var two = Sprites.Icon(IconKind.PlayerTwo, Root.transform, 1.25f, true, 110);
+                two.transform.localPosition = new Vector3(1.7f, y, 0);
+                Write("oder", 0.7f, Style.Ink).localPosition = new Vector3(0, y, 0);
+                y -= Badges;
+            }
             if (lines > 0)
             {
-                Write(body, 0.75f, Style.Ink).localPosition = new Vector3(0, y + 0.35f - lines * Line / 2, 0);
+                // Zwei Spalten: beide so breit wie die breitere, dazwischen etwas Luft.
+                float before = widest;
+                widest = 0;
+                var left = Write(body, 0.75f, Style.Ink);
+                var right = second == null ? null : Write(second, 0.75f, Style.Ink);
+                float column = widest;
+                widest = Mathf.Max(before, right == null ? column : column * 2 + 1.4f);
+                float x = right == null ? 0 : column / 2 + 0.7f;
+                left.localPosition = new Vector3(-x, y + 0.35f - (body.Split('\n').Length) * Line / 2, 0);
+                if (right != null) right.localPosition = new Vector3(x, y + 0.35f - (second.Split('\n').Length) * Line / 2, 0);
                 y -= lines * Line;
             }
             var marks = new List<Transform>();
@@ -123,6 +147,107 @@ namespace Errlings.Play
 
         public MenuEntry Hovered => Hover >= 0 ? _entries[Hover] : null;
 
+        /// <summary>
+        /// Oranger Rahmen um eine neue Tafel, die erst gelesen werden will. Er läuft wie ein umgekehrter
+        /// Fortschrittsbalken ab: Von oben Mitte verschwindet er im Uhrzeigersinn.
+        /// </summary>
+        /// <param name="left">Noch übriger Anteil, 1 = ganz, 0 = aus.</param>
+        public void Highlight(float left)
+        {
+            Highlighted = Mathf.Clamp01(left);
+            if (Highlighted <= 0) { if (_frame != null) _frame.SetActive(false); return; }
+            if (_frame == null)
+            {
+                if (_frameMaterial == null)
+                {
+                    _frameMaterial = new Material(Shader.Find("Errlings/Flat")) { mainTexture = Texture2D.whiteTexture, renderQueue = 3101 };
+                    _frameMaterial.SetFloat("_ZTest", 8);
+                    _frameMaterial.SetColor("_Tint", new Color(1f, 0.52f, 0.08f));
+                }
+                _frame = MeshBuilder.Spawn("rahmen", new Mesh(), Root.transform, _frameMaterial);
+                SetLayer(_frame, Root.layer);
+            }
+            _frame.SetActive(true);
+            FillFrame(_frame.GetComponent<MeshFilter>().sharedMesh, Highlighted);
+        }
+
+        /// <summary>Anteil des Rahmens, der gerade zu sehen ist.</summary>
+        public float Highlighted { get; private set; }
+
+        /// <summary>Zeichnet vom Umlauf nur den hinteren Teil: die Strecke von 1 - left bis 1.</summary>
+        private void FillFrame(Mesh mesh, float left)
+        {
+            const float thick = 0.45f;
+            float x = Width / 2 + thick / 2, y = Height / 2 + thick / 2;
+            var path = new[]
+            {
+                new Vector2(0, y), new Vector2(x, y), new Vector2(x, -y), new Vector2(-x, -y), new Vector2(-x, y), new Vector2(0, y)
+            };
+            float total = 4 * (x + y), from = total * (1 - left), walked = 0;
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            for (int i = 0; i + 1 < path.Length; i++)
+            {
+                float length = Vector2.Distance(path[i], path[i + 1]);
+                float start = Mathf.Max(0, from - walked);
+                walked += length;
+                if (start >= length) continue;
+                var along = (path[i + 1] - path[i]) / length;
+                var side = new Vector2(-along.y, along.x) * (thick / 2);
+                // Etwas länger als die Seite, damit die Ecken geschlossen sind.
+                Vector2 a = path[i] + along * (start > 0 ? start : -thick / 2), b = path[i + 1] + along * (thick / 2);
+                int n = vertices.Count;
+                vertices.Add(a + side); vertices.Add(b + side); vertices.Add(b - side); vertices.Add(a - side);
+                triangles.AddRange(new[] { n, n + 1, n + 2, n, n + 2, n + 3 });
+            }
+            mesh.Clear();
+            mesh.SetVertices(vertices);
+            var colors = new Color[vertices.Count];
+            for (int i = 0; i < colors.Length; i++) colors[i] = Color.white;
+            mesh.colors = colors;
+            mesh.uv = new Vector2[vertices.Count];
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+        }
+
+        private GameObject _progress;
+        private Transform _progressFill;
+        /// <summary>Stand des angezeigten Fortschrittsbalkens, 0 wenn keiner zu sehen ist.</summary>
+        public float Progressed { get; private set; }
+
+        /// <summary>Fortschrittsbalken über der Tafel, damit er ihren Inhalt nicht verdeckt; unter 0 aus.</summary>
+        public void Progress(float fraction, string label)
+        {
+            Progressed = Mathf.Max(0, fraction);
+            if (fraction < 0) { if (_progress != null) _progress.SetActive(false); return; }
+            const float width = 11f, height = 1.5f;
+            if (_progress == null)
+            {
+                _progress = new GameObject("fortschritt");
+                _progress.transform.SetParent(Root.transform, false);
+                _progress.transform.localPosition = new Vector3(0, Height / 2 + height * 0.75f, 0);
+                Sprites.Card(_progress.transform, width, height, 0.5f, true, 100);
+                if (_fillMaterial == null) MakeFillMaterial();
+                var fill = Sprites.Card(_progress.transform, 1, 1, 0.4f, true, 106);
+                fill.GetComponent<MeshRenderer>().sharedMaterial = _fillMaterial;
+                _progressFill = fill.transform;
+                var line = new GameObject("zeile").transform;
+                line.SetParent(_progress.transform, false);
+                IconText.Build(line, label, 0.8f, Style.Ink, true, 115);
+                SetLayer(_progress, Root.layer);
+            }
+            float full = width - 0.3f, done = Mathf.Max(0.8f, full * Mathf.Clamp01(fraction));
+            Sprites.Resize(_progressFill, done, height - 0.3f, 0.4f);
+            _progressFill.localPosition = new Vector3((done - full) / 2, 0, 0);
+            _progress.SetActive(true);
+        }
+
+        private static void MakeFillMaterial()
+        {
+            _fillMaterial = new Material(Sprites.IconMaterial(IconKind.Card, true, 106));
+            _fillMaterial.SetColor("_Tint", Style.Good);
+        }
+
         private Transform _fill;
         private static Material _fillMaterial;
 
@@ -132,11 +257,7 @@ namespace Errlings.Play
             if (fraction <= 0 || Hover < 0) { if (_fill != null) _fill.gameObject.SetActive(false); return; }
             if (_fill == null)
             {
-                if (_fillMaterial == null)
-                {
-                    _fillMaterial = new Material(Sprites.IconMaterial(IconKind.Card, true, 106));
-                    _fillMaterial.SetColor("_Tint", Style.Good);
-                }
+                if (_fillMaterial == null) MakeFillMaterial();
                 var card = Sprites.Card(Root.transform, 1, 1, 0.4f, true, 106);
                 card.GetComponent<MeshRenderer>().sharedMaterial = _fillMaterial;
                 SetLayer(card, Root.layer);

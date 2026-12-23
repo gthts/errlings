@@ -17,7 +17,7 @@ namespace Errlings.Play
         {
             Add("Sie haben Gefühle", "Jeder Errling hat ein Wesen und eine\nLaune. Schlecht gelaunt arbeiten sie\nlangsamer und lassen sich leicht ablenken.");
             Personal("Kennenlernen", "Haltet die Lupe fünf Sekunden auf\neinen Errling. Die Tafel zeigt Wesen,\nLaune und Kraft.",
-                p => p.LookedAtErrling >= LookSeconds).Keep = () => { foreach (var p in _players) p.LookGoal = LookSeconds; };
+                p => p.LookedAtErrling >= LookSeconds).Keep = AskToLook;
 
             var bored = Add("Immer dasselbe", "Einer hat seine Arbeit satt, seine Laune\nsinkt. Gebt ihm eine andere: Greift ihn\nund setzt ihn woanders hin.",
                 () => _bored.Job.Kind != _boredJob && _bored.Job.Kind != JobKind.Idle);
@@ -38,7 +38,7 @@ namespace Errlings.Play
                 if (Waiting(p => true) && !_sim.Errlings.Exists(e => e.Activity is GossipActivity)) Chat();
             };
 
-            var lost = Add("Vergesslich", "Nach einer Ablenkung wissen sie oft\nnicht mehr, was sie taten. Ein rotes X\nzeigt Häuser ohne Arbeiter, X springt zu\nden Untätigen. Gebt beiden wieder Arbeit.",
+            var lost = Add("Vergesslich", "Nach einer Ablenkung wissen sie oft\nnicht mehr, was sie taten. Ein rotes X\nzeigt Häuser ohne Arbeiter, Y springt zu\nden Untätigen. Gebt beiden wieder Arbeit.",
                 () => _strays.TrueForAll(e => e.Job.Kind != JobKind.Idle));
             lost.Enter = () =>
             {

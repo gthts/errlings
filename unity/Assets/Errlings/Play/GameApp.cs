@@ -72,6 +72,8 @@ namespace Errlings.Play
             }
             Sound = new SoundDirector(mute, glasses, gameObject);
             for (int i = 0; i < 2; i++) Players[i] = new PlayerController(i, PlayerLayers[i], this);
+            Players[0].Mate = Players[1];
+            Players[1].Mate = Players[0];
 
             _settings.Seed = UnityEngine.Random.Range(1, 100000);
             ShowTitle();
@@ -144,7 +146,7 @@ namespace Errlings.Play
             foreach (var p in Players)
             {
                 p.Reset(new Vec2(hall.X + (p.Player == 0 ? 0 : 1), hall.Y - 1));
-                p.Toast("Setzt eure Errlinge an die Arbeit! Stick: Karte schieben. 1/2: Werkzeug. X: Untätige finden.", 9f);
+                p.Toast("Setzt eure Errlinge an die Arbeit! Stick: Karte schieben. 1/2: Werkzeug. Y: Untätige finden. X: Blick des anderen.", 9f);
             }
         }
 
@@ -164,8 +166,11 @@ namespace Errlings.Play
         private MenuEntry QuitEntry(string text) =>
             new MenuEntry(text, () => Ask("Wirklich beenden?", Application.Quit)) { Apart = true };
 
-        public (string title, string body, List<MenuEntry> entries, int revision)? LessonPanel(int player) =>
-            Tutorial == null || Phase != Phase.Playing ? ((string, string, List<MenuEntry>, int)?)null : Tutorial.Panel(player);
+        public (string title, string body, List<MenuEntry> entries, int revision, bool together)? LessonPanel(int player) =>
+            Tutorial == null || Phase != Phase.Playing ? ((string, string, List<MenuEntry>, int, bool)?)null : Tutorial.Panel(player);
+
+        public float ReadingLeft => Tutorial != null && Phase == Phase.Playing ? Tutorial.ReadingLeft : 0;
+        public bool Reading => ReadingLeft > 0;
 
         public (string title, string body, List<MenuEntry> entries)? GamePanel(int player)
         {
@@ -260,10 +265,10 @@ namespace Errlings.Play
                 if (glasses && _rig.TryEye(i, out var eye, out var look)) { p.Eye = eye; p.Look = look; }
                 else if (!glasses) { p.Eye = Screen.transform.position; p.Look = Screen.transform.rotation; }
                 p.Update(dt);
-                if (glasses) _rig.ApplyView(i, p.View.Center, p.View.Span, p.View.Yaw);
-                Sound.Listeners[i] = new Listener { Active = p.Active, Center = new Vec2(p.View.Center.x, p.View.Center.z), Span = p.View.Span };
+                if (glasses) _rig.ApplyView(i, p.Shown.Center, p.Shown.Span, p.Shown.Yaw);
+                Sound.Listeners[i] = new Listener { Active = p.Active, Center = new Vec2(p.Shown.Center.x, p.Shown.Center.z), Span = p.Shown.Span };
             }
-            if (!anyWand) Players[0].View.ApplyTo(Screen);
+            if (!anyWand) Players[0].Shown.ApplyTo(Screen);
 
             Measure();
             World.Update(Phase == Phase.Paused ? 0 : dt);

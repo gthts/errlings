@@ -78,7 +78,7 @@ namespace Errlings.Play
             };
             attack.Skip = () => _sim.RemoveBuilding(_outpost);
 
-            var more = Personal("Verstärkung", "Wenige brauchen lange. Tippt mit dem\nFahnen-Werkzeug auf weitere Errlinge:\nSie laufen mit. X hilft, Untätige zu\nfinden.",
+            var more = Personal("Verstärkung", "Wenige brauchen lange. Tippt mit dem\nFahnen-Werkzeug auf weitere Errlinge:\nSie laufen mit. Y hilft, Untätige zu\nfinden.",
                 p => (p.Deeds & Deed.Reinforced) != 0);
             more.Enter = () => Show(_sim.TownHall(0).Center, 18);
 

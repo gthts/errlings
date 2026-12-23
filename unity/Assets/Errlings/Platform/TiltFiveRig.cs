@@ -50,8 +50,10 @@ namespace Errlings.Platform
                 if (Held(T5Input.WandButton.Three, index)) s.Held |= Buttons.StickPress;
                 if (Held(T5Input.WandButton.A, index)) s.Held |= Buttons.Cancel;
                 if (Held(T5Input.WandButton.B, index)) s.Held |= Buttons.Overview;
-                if (Held(T5Input.WandButton.X, index)) s.Held |= Buttons.NextIdle;
-                if (Held(T5Input.WandButton.Y, index) || Held(T5Input.WandButton.T5, index)) s.Held |= Buttons.Menu;
+                if (Held(T5Input.WandButton.X, index)) s.Held |= Buttons.Peek;
+                if (Held(T5Input.WandButton.Y, index)) s.Held |= Buttons.NextIdle;
+                // Das Menü liegt nur auf der Systemtaste, damit es niemand versehentlich öffnet.
+                if (Held(T5Input.WandButton.T5, index)) s.Held |= Buttons.Menu;
                 return s;
             }
 

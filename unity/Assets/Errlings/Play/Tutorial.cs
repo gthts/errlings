@@ -16,6 +16,13 @@ namespace Errlings.Play
         public static readonly string[] Chapters = { "Grundlagen", "Handel und Engpässe", "Streit und Türme", "Launen und Feierabend" };
         /// <summary>So lange muss die Lupe auf demselben Errling oder Haus bleiben.</summary>
         public const float LookSeconds = 5f, BuildingLookSeconds = 3f;
+        /// <summary>So lange will eine neue Tafel gelesen werden; der Selbsttest verkürzt das.</summary>
+        public static float ReadSeconds = 5f;
+        private float _reading;
+        /// <summary>Lesepause: Nichts, was die Spieler tun, erfüllt jetzt schon die Aufgabe.</summary>
+        public bool Reading => _reading > 0;
+        /// <summary>Übriger Anteil der Lesepause, 0 bis 1.</summary>
+        public float ReadingLeft => Reading ? Mathf.Clamp01(_reading / ReadSeconds) : 0;
 
         private sealed class Step
         {
@@ -29,6 +36,8 @@ namespace Errlings.Play
             public Action Keep;
             /// <summary>Beim Überspringen: nachholen, was spätere Schritte brauchen.</summary>
             public Action Skip;
+            /// <summary>Nur sinnvoll mit zwei Spielern; allein wird der Schritt ausgelassen.</summary>
+            public bool Pairs;
         }
 
         private readonly Simulation _sim;
@@ -79,12 +88,18 @@ namespace Errlings.Play
                 {
                     if (!p.Active) continue;
                     someone = true;
-                    if (!_passed[p.Player] && each(p)) { _passed[p.Player] = true; _revision++; }
+                    if (!_passed[p.Player] && each(p)) { _passed[p.Player] = true; p.LookGoal = 0; _revision++; }
                     all &= _passed[p.Player];
                 }
                 return someone && all;
             };
             return step;
+        }
+
+        /// <summary>Den Fortschritt beim Hinsehen bekommt nur, wer den Schritt noch vor sich hat.</summary>
+        private void AskToLook()
+        {
+            foreach (var p in _players) p.LookGoal = _passed[p.Player] ? 0 : LookSeconds;
         }
 
         private bool Waiting(Func<PlayerController, bool> test)
@@ -128,6 +143,7 @@ namespace Errlings.Play
         {
             _revision++;
             _praise = 0;
+            _reading = ReadSeconds;
             var step = _steps[Index];
             step.Enter?.Invoke();
             foreach (var p in _players)
@@ -136,6 +152,7 @@ namespace Errlings.Play
                 _spans[p.Player] = p.View.Span;
                 _yaws[p.Player] = p.View.Yaw;
                 p.ForgetDeeds();
+                p.LookGoal = 0;
                 _passed[p.Player] = false;
             }
         }
@@ -144,8 +161,11 @@ namespace Errlings.Play
         {
             if (Index + 1 >= _steps.Count) { _finish(); return; }
             Index++;
+            if (_steps[Index].Pairs && !Two && Index + 1 < _steps.Count) Index++;
             Enter();
         }
+
+        private bool Two => _players[0].Active && _players[1].Active;
 
         private void SkipStep()
         {
@@ -163,13 +183,18 @@ namespace Errlings.Play
                 return false;
             }
             step.Keep?.Invoke();
+            if (_reading > 0)
+            {
+                _reading -= dt;
+                return false;
+            }
             if (step.Done == null || !step.Done()) return false;
             _praise = 1.5f;
             _revision++;
             return true;
         }
 
-        public (string title, string body, List<MenuEntry> entries, int revision) Panel(int player)
+        public (string title, string body, List<MenuEntry> entries, int revision, bool together) Panel(int player)
         {
             var step = _steps[Index];
             var entries = new List<MenuEntry>();
@@ -184,13 +209,12 @@ namespace Errlings.Play
             }
             string title = _praise > 0 ? "Prima!" : $"{Index + 1}/{_steps.Count}  {step.Title}";
             string body = step.Text;
-            bool two = _players[0].Active && _players[1].Active;
-            if (_praise <= 0 && two && step.Each != null)
+            if (_praise <= 0 && Two && step.Each != null)
             {
                 if (_passed[player]) { title = "Prima!"; body = "Jetzt noch der andere Spieler."; }
                 else title += "  (jeder)";
             }
-            return (title, body, entries, _revision);
+            return (title, body, entries, _revision, _praise <= 0 && Two && step.Each == null && step.Done != null);
         }
     }
 }

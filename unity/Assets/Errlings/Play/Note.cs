@@ -24,6 +24,7 @@ namespace Errlings.Play
         }
 
         public bool Visible { set => _root.gameObject.SetActive(value); }
+        public GameObject Root => _root.gameObject;
 
         public void Write(string text)
         {
