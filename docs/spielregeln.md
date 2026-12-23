@@ -114,6 +114,8 @@ hinteren Brettecke zeigt Sonne bzw. Mond. Die Färbung setzt der globale Shaderw
 - **Raufmarke** (Werkzeug Fahne, höchstens 3 je Volk): Raufbolde laufen hin und raufen oder reißen Häuser im Umkreis
   von 4 Feldern ein; Entfernen mit demselben Werkzeug, dann kehren sie zur alten Arbeit zurück. Ein Volk ohne jeden
   Raufbold schickt bis zu vier gewöhnliche Errlinge. Schläfer folgen erst, wenn man sie weckt.
+- **Verstärkung:** mit dem Fahnen-Werkzeug auf einen eigenen Errling tippen, solange eine Marke steht. Die eigene
+  Fahne ist grün, die des Gegners rot.
 - Näher als 6 Felder an gegnerischen Häusern kann niemand abgesetzt werden. Absetzen löst keinen Kampf mehr aus.
 - **Wachturm:** wirft nur mit Wache (1 Platz); ein Raufbold wirft doppelt so schnell. Die Wache ist oben unerreichbar.
 - Angegriffene Schläfer wachen auf (schlecht gelaunt).

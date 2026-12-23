@@ -134,6 +134,28 @@ namespace Errlings.Sim
         }
     }
 
+    /// <summary>Verstärkung: ein Errling läuft zur nächsten Raufmarke, auch wenn er kein Raufbold ist.</summary>
+    public sealed class JoinRaid : ICommand
+    {
+        private readonly int _faction, _errling;
+        public JoinRaid(int faction, int errling) { _faction = faction; _errling = errling; }
+        public bool Execute(Simulation sim)
+        {
+            var e = sim.FindErrling(_errling);
+            if (e == null || e.Faction != _faction || e.HeldBy >= 0 || e.IsChild || e.IsAsleep) return false;
+            if (e.Job.Kind == JobKind.Fight) return false;
+            RaidMark nearest = null;
+            foreach (var m in sim.Marks)
+                if (m.Faction == _faction &&
+                    (nearest == null || Vec2.Distance(m.Position, e.Position) < Vec2.Distance(nearest.Position, e.Position)))
+                    nearest = m;
+            if (nearest == null) return false;
+            e.Activity = null;
+            sim.SetJob(e, new FightJob(nearest, e.Job));
+            return true;
+        }
+    }
+
     internal static class Wake
     {
         public static void Apply(Simulation sim, Errling e, SleepActivity sleep)

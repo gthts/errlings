@@ -103,7 +103,7 @@ namespace Errlings.View
                 var go = new GameObject("raufmarke");
                 go.transform.SetParent(Root.transform, false);
                 go.transform.localPosition = Terrain.World(m.Position);
-                var flag = Sprites.Icon(IconKind.Flag, go.transform, 0.9f);
+                var flag = Sprites.Icon(m.Faction == 0 ? IconKind.Flag : IconKind.FoeFlag, go.transform, 0.9f);
                 flag.transform.localPosition = new Vector3(0.22f, 0.45f, 0);
                 flag.AddComponent<Billboard>();
                 if (m.Faction == 0)

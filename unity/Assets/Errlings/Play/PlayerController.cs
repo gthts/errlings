@@ -9,7 +9,7 @@ namespace Errlings.Play
 {
     /// <summary>Handgriffe, die das Tutorial jedem Spieler einzeln anrechnet.</summary>
     [System.Flags]
-    public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8, Woke = 16, SawOverview = 32, Marked = 64, Unmarked = 128 }
+    public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8, Woke = 16, SawOverview = 32, Marked = 64, Unmarked = 128, Reinforced = 256 }
 
     /// <summary>Was die Spieler gemeinsam haben; wird vom Spielablauf bereitgestellt.</summary>
     public interface IPlayHost
@@ -452,7 +452,7 @@ namespace Errlings.Play
                         }
                     }
                     return errling.Faction == Faction ? $"{errling.Name} ({Traits.Name(errling.Feeling)})" : "Gegner";
-                case Tool.Mark: return UseMark(spot, down);
+                case Tool.Mark: return UseMark(spot, errling, down);
                 case Tool.Build: return UseBuild(spot, down);
                 case Tool.Rope: return UseRope(ground, building, down);
                 default: return UseLens(errling, building, down);
@@ -533,10 +533,23 @@ namespace Errlings.Play
 
         // ---- Raufmarken -----------------------------------------------------------
 
-        private string UseMark(Vec2 spot, bool down)
+        private string UseMark(Vec2 spot, Errling errling, bool down)
         {
             var sim = _host.Sim;
             var own = sim.Marks.FindAll(m => m.Faction == Faction);
+            // Auf einen Errling gezeigt, während eine Fahne steht: Er kommt als Verstärkung mit.
+            if (own.Count > 0 && errling != null && errling.Faction == Faction && !errling.IsChild &&
+                errling.Job.Kind != JobKind.Fight)
+            {
+                if (errling.IsAsleep) return $"{errling.Name} schläft";
+                if (down && sim.Execute(new JoinRaid(Faction, errling.Id)))
+                {
+                    Record(Deed.Reinforced);
+                    _host.World.ShowIcon(IconKind.Flag, errling.Position, 1.1f, 0.45f);
+                    _host.Sound.For(Player, Sound.Chime);
+                }
+                return $"{errling.Name}: mitkommen!";
+            }
             var at = own.Find(m => Vec2.Distance(m.Position, spot) < 1.5f);
             if (at != null)
             {
@@ -859,7 +872,7 @@ namespace Errlings.Play
         {
             var far = -Near();
             var right = Vector3.Cross(Vector3.up, far);
-            var corner = View.Center + right * (View.Span * 0.47f * side) + far * (View.Span * 0.4f);
+            var corner = View.Center + right * (View.Span * 0.56f * side) + far * (View.Span * 0.4f);
             float above = Mathf.Max(0.01f, Eye.y - corner.y);
             float height = Mathf.Min(View.Span * 0.3f, above * 0.45f);
             float nearer = height / above; // Anteil des Wegs von der Ecke zum Auge

@@ -177,6 +177,8 @@ internal static class Program
         Run(sim, 2);
         Check(e.Job is FightJob, "Raufbold folgt der Marke nicht");
         Check(!sim.Errlings.Exists(x => x.Faction == 0 && x != e && x.Job.Kind == JobKind.Fight), "Gewöhnliche folgen mit");
+        var helper = sim.Errlings.Find(x => x.Faction == 0 && x != e);
+        Check(sim.Execute(new JoinRaid(0, helper.Id)) && helper.Job is FightJob, "Verstärkung");
         Check(sim.Execute(new RemoveRaidMark(0, sim.Marks[0].Id)), "Marke entfernen");
         Run(sim, 2);
         Check(e.Job.Kind != JobKind.Fight, "rauft ohne Marke weiter");

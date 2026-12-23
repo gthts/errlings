@@ -405,13 +405,18 @@ namespace Errlings.Play
             yield return Shot("v07-gegenbesuch");
             var target = sim.Buildings.First(b => b.Faction == 1 && b.Type.Kind == BuildingKind.House);
             sim.Execute(new PlaceRaidMark(0, sim.ApproachPoint(target, sim.TownHall(0).Center)));
-            for (int i = 0; i < 400 && App.Tutorial.Index == 8; i++)
+            yield return Passed(8);
+            var helper = sim.Errlings.First(e => e.Faction == 0 && !e.IsChild && e.HeldBy < 0 && e.Job.Kind != JobKind.Fight && !e.InTower);
+            Check(sim.Execute(new JoinRaid(0, helper.Id)), "Verstärkung läuft mit");
+            P.Record(Deed.Reinforced);
+            yield return Passed(9);
+            for (int i = 0; i < 400 && App.Tutorial.Index == 10; i++)
             {
                 if (i == 40) yield return Shot("v08-abriss");
                 App.Advance(0.2f);
                 yield return null;
             }
-            yield return Passed(8);
+            yield return Passed(10);
             yield return Frames(5);
             yield return Click(P.ShownLesson.EntryPosition(0));
             Check(App.Tutorial != null && App.Tutorial.Chapter == 3, "weiter mit Teil 4");

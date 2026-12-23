@@ -68,8 +68,8 @@ namespace Errlings.Play
                 p => (p.Deeds & Deed.Unmarked) != 0);
             unmark.Enter = () => Show(_sim.Marks.Find(m => m.Faction == 0)?.Position ?? _sim.TownHall(0).Center, 16);
 
-            var attack = Add("Gegenbesuch", "Die Roten haben ein Haus zu nah gebaut.\nSetzt eine Marke daran, bis es einstürzt.\nHinsetzen könnt ihr dort niemanden.",
-                () => _outpost.Destroyed);
+            var attack = Add("Gegenbesuch", "Die Roten haben ein Haus zu nah gebaut.\nSetzt eine Fahne daran. Hinsetzen könnt\nihr dort niemanden.",
+                () => _outpost.Destroyed || _sim.Marks.Exists(m => m.Faction == 0 && _outpost.DistanceTo(m.Position) <= RaidMark.Radius));
             attack.Enter = () =>
             {
                 foreach (var m in _sim.Marks.FindAll(m => m.Faction == 0)) _sim.RemoveMark(m);
@@ -77,6 +77,15 @@ namespace Errlings.Play
                 Show(_outpost.Center, 16);
             };
             attack.Skip = () => _sim.RemoveBuilding(_outpost);
+
+            var more = Personal("Verstärkung", "Wenige brauchen lange. Tippt mit dem\nFahnen-Werkzeug auf weitere Errlinge:\nSie laufen mit. X hilft, Untätige zu\nfinden.",
+                p => (p.Deeds & Deed.Reinforced) != 0);
+            more.Enter = () => Show(_sim.TownHall(0).Center, 18);
+
+            var fall = Add("Bis es fällt", "Jeder Helfer zählt, Raufbolde aber\nviel mehr: Sie werfen doppelt so oft\nund härter. Bildet für große Angriffe\nmehr in der Raufschule aus.",
+                () => _outpost.Destroyed);
+            fall.Enter = () => Show(_outpost.Center, 16);
+            fall.Skip = () => _sim.RemoveBuilding(_outpost);
 
             Add("Gut gerauft!", "Im Spiel gewinnt, wer beim anderen alle\nHäuser und Errlinge vertreibt. Vergesst\ndie Marken nicht wieder. Viel Glück!").Enter = () =>
             {

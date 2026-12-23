@@ -1,5 +1,9 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 18
+
+Verstärkung per Fahne (im Tutorial Teil 3 erklärt), eigene Raufmarke grün, Eck-Symbole weiter außen.
+
 ## Prototyp 17
 
 Nachtangriffe des schweren Gegners; Geweckte bleiben 40 s wach (vorher legten sie sich nachts sofort wieder hin).

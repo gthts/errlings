@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Errlings.View
 {
     public enum IconKind { Hand, Fist, Finger, Grab, Build, Rope, Lens, Cloud, Sleep, Alarm, Heart, Talk, Dream, Animal, Angry, Food, Dot, Ring, Card,
-        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing, DialDay, DialNight, Sun, Moon, Flag, Mud, MudFast }
+        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing, DialDay, DialNight, Sun, Moon, Flag, Mud, MudFast, FoeFlag }
 
     /// <summary>
     /// Zeichnet Symbole zur Laufzeit: Formen werden als Abstandsfelder vereinigt, mit Tuscherand und
@@ -135,9 +135,11 @@ namespace Errlings.View
                         Disc(62 + Mathf.Cos(a * Mathf.Deg2Rad) * 28, 50 + Mathf.Sin(a * Mathf.Deg2Rad) * 28,
                             15 - Mathf.Abs(a - 180) * 0.11f, Style.Paper);
                     break;
-                case IconKind.Flag: // Raufmarke: Fahne mit Faustknubbel
+                case IconKind.Flag: // Raufmarke: eigene Fahne grün, die des Gegners rot
+                case IconKind.FoeFlag:
+                    var cloth = kind == IconKind.Flag ? Style.Hex(0x3F9E55) : Style.Bad;
                     Cap(26, 10, 26, 88, 5, Style.WoodDark);
-                    Cap(36, 74, 70, 68, 13, Style.Bad); Cap(36, 62, 62, 64, 9, Style.Bad);
+                    Cap(36, 74, 70, 68, 13, cloth); Cap(36, 62, 62, 64, 9, cloth);
                     Disc(26, 90, 7, Style.Gold);
                     break;
                 case IconKind.Mud: // Wurftempo der Turmwache: eine Matschkugel ...
