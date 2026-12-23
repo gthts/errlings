@@ -14,6 +14,8 @@ namespace Errlings.Sim
             if (e.SinceHit > 15 && e.Health < Errling.MaxHealth) e.Health = System.Math.Min(Errling.MaxHealth, e.Health + dt * 0.5f);
             if (e.Activity != null) return;
 
+            if (sim.Settings.Calm) return;
+
             bool busy = e.Job.Kind != JobKind.Idle;
             if (busy)
             {

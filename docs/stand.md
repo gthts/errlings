@@ -1,5 +1,12 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 4
+
+Rückmeldung vom ersten Brillentest: Schrift zu klein, Schilder standen senkrecht, Beenden zu leicht getroffen,
+Einstieg überfordernd. Umgesetzt: größere Schrift auf hellem Grund, zur Brille geneigte Schilder, Meldungen am
+Brettrand, neues Startmenü mit Nachfrage, Tutorial. Geprüft im stummen Selbsttest (Menüs und alle
+Tutorial-Schritte). **An der Brille noch nicht geprüft:** Neigung, Schriftgröße, Lage am Rand.
+
 ## Prototyp 3
 
 Aus den Erfahrungen der Nachbarsitzungen (Marbles, Forest): Blickpunkt in der Flächenmitte des XE-Bretts,

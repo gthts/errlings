@@ -26,7 +26,7 @@ namespace Errlings.Play
             float pitch = Mathf.Lerp(34f, 60f, Mathf.InverseLerp(MinSpan, 45f, Span));
             var rotation = Quaternion.Euler(pitch, Yaw, 0);
             camera.fieldOfView = 40f;
-            float distance = Span * 0.5f / (Mathf.Tan(20f * Mathf.Deg2Rad) * Mathf.Max(1f, camera.aspect)) * 1.25f;
+            float distance = Span * 0.5f / (Mathf.Tan(20f * Mathf.Deg2Rad) * Mathf.Max(1f, camera.aspect)) * 1.5f; // etwas Rand, damit die Meldungen am Brettrand sichtbar sind
             camera.transform.SetPositionAndRotation(Center - rotation * Vector3.forward * distance, rotation);
             camera.nearClipPlane = 0.3f;
             camera.farClipPlane = 600f;

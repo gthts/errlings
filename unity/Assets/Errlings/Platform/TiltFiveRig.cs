@@ -111,7 +111,13 @@ namespace Errlings.Platform
             catch (Exception) { return false; }
         }
 
-        public Camera Head(int player) => _heads[player];
+        /// <summary>Kopfposition aus der Brillenverfolgung, in Weltkoordinaten.</summary>
+        public bool TryEye(int player, out Vector3 eye)
+        {
+            bool ok = Glasses.TryGetPose(Index(player), out var pose) && pose.position != Vector3.zero;
+            eye = pose.position;
+            return ok;
+        }
         public IPlayerInput Input(int player) => new WandInput(this, player);
 
         /// <summary>Legt das Brett so, dass <paramref name="span"/> Welteinheiten auf die Spielfläche passen.</summary>

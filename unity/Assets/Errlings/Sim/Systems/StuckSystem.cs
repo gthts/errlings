@@ -13,7 +13,7 @@ namespace Errlings.Sim
                 if (b.Destroyed) continue;
                 b.Problem = Diagnose(sim, b);
                 b.StuckSeconds = b.Problem == null ? 0 : b.StuckSeconds + 1;
-                if (b.StuckSeconds < Balance.StuckMoodSeconds) continue;
+                if (b.StuckSeconds < Balance.StuckMoodSeconds || sim.Settings.Calm) continue;
                 foreach (var e in sim.Errlings)
                 {
                     if (e.Gone || e.Job.Building != b || e.Activity != null) continue;

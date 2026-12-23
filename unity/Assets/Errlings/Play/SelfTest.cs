@@ -39,11 +39,12 @@ namespace Errlings.Play
             _folder = i + 1 < args.Length ? args[i + 1] : "selftest";
             Directory.CreateDirectory(_folder);
             P.Input = _wand;
-            P.Head = App.Screen;
             App.Players[1].Input = null;
             Application.logMessageReceived += (text, stack, type) =>
             {
                 if (type == LogType.Exception || type == LogType.Error) { _failed++; File.AppendAllText(Log, "FEHLER " + text + "\n" + stack); }
+                // Nach einer Ausnahme läuft die Testfolge nicht weiter: beenden statt hängen.
+                if (type == LogType.Exception) Application.Quit(_failed);
             };
             File.WriteAllText(Log, "");
             StartCoroutine(Run());
@@ -103,7 +104,6 @@ namespace Errlings.Play
             var second = new ScriptedInput();
             var other = App.Players[1];
             other.Input = second;
-            other.Head = App.Screen;
             var mine = sim.Errlings.Where(e => e.Faction == 0 && e != busy).Take(2).ToArray();
             var free = sim.Map.FindNear(sim.TownHall(0).Door.ToCell(), 8, sim.Map.IsWalkable).Value;
             mine[0].Position = free.Center + new Vec2(-2f, -1.5f);
@@ -145,8 +145,113 @@ namespace Errlings.Play
             return ms;
         }
 
+        /// <summary>Startmenü, Untermenü und Nachfrage vor dem Beenden.</summary>
+        private IEnumerator Menus()
+        {
+            yield return Frames(10);
+            yield return Shot("00-titel");
+            yield return Click(P.ShownGamePanel.EntryPosition(2));
+            yield return Shot("00-nachfrage");
+            yield return Click(P.ShownGamePanel.EntryPosition(0));
+            Check(App.Phase == Phase.Title, "Beenden fragt nach, „Nein“ führt zurück");
+            yield return Click(P.ShownGamePanel.EntryPosition(1));
+            Check(App.Phase == Phase.Setup, "Einmal-Spiel öffnet das Untermenü");
+            yield return Shot("00-einmal");
+            yield return Click(P.ShownGamePanel.EntryPosition(4));
+            Check(App.Phase == Phase.Title, "Zurück führt zum Start");
+            yield return Click(P.ShownGamePanel.EntryPosition(0));
+            Check(App.Tutorial != null, "Tutorial startet");
+        }
+
+        private Errling Worker(Simulation sim) =>
+            sim.Errlings.FirstOrDefault(e => e.Faction == 0 && e.Job.Kind == JobKind.Idle && !e.IsChild) ??
+            sim.Errlings.First(e => e.Faction == 0 && e.Job.Kind == JobKind.Build);
+
+        private bool Put(Simulation sim, Vec2 where)
+        {
+            var e = Worker(sim);
+            return sim.Execute(new PickUpErrling(0, 0, e.Id)) && sim.Execute(new DropErrling(0, e.Id, where));
+        }
+
+        private Building Plan(Simulation sim, BuildingKind kind)
+        {
+            var cell = sim.Map.FindNear(sim.TownHall(0).Center.ToCell(), 16, c => sim.CanPlace(kind, c)).Value;
+            sim.Execute(new PlaceBuilding(0, kind, cell));
+            return sim.Buildings.Last(b => b.Faction == 0 && b.Type.Kind == kind);
+        }
+
+        /// <summary>Wartet, bis das Tutorial weiterschaltet; die Partie läuft dabei im Zeitraffer.</summary>
+        private IEnumerator Passed(int step)
+        {
+            for (int i = 0; i < 2000 && App.Tutorial != null && App.Tutorial.Index == step; i++)
+            {
+                App.Advance(0.2f);
+                yield return null;
+            }
+            Check(App.Tutorial == null || App.Tutorial.Index > step, $"Tutorial Schritt {step + 1} erfüllbar");
+        }
+
+        /// <summary>Spielt das Tutorial einmal durch: jeder Schritt muss sich erfüllen lassen.</summary>
+        private IEnumerator TutorialRun()
+        {
+            var sim = App.Sim;
+            var hall = sim.TownHall(0);
+            Building field = null, mill = null, bakery = null;
+            yield return Frames(20);
+            yield return Shot("t01-willkommen");
+            yield return Click(P.ShownLesson.EntryPosition(0));
+            yield return Passed(0);
+            P.View.Center += new Vector3(5, 0, 0); yield return Passed(1);
+            P.View.Span *= 1.5f; yield return Passed(2);
+            P.View.Yaw = 45; yield return Passed(3);
+            P.View.Yaw = 0;
+            Put(sim, sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30).Cell.Center); yield return Passed(4);
+            Put(sim, sim.Map.NearestNode(NodeKind.Rock, hall.Center, 40).Cell.Center); yield return Passed(5);
+            _wand.State.Stick = new Vector2(-1, 0);
+            yield return Frames(3);
+            _wand.State.Stick = Vector2.zero;
+            yield return Frames(20);
+            yield return Click(P.View.Center);
+            yield return Passed(6);
+            var seen = Worker(sim);
+            P.View.Center = Ground(seen.Position); P.View.Span = 11;
+            yield return Frames(3);
+            Aim(Ground(seen.Position) + Vector3.up * 0.35f);
+            yield return Frames(10);
+            yield return Shot("t08-lupe");
+            yield return Passed(7);
+            field = Plan(sim, BuildingKind.Field); yield return Passed(8);
+            Put(sim, hall.Center); yield return Passed(9);
+            Put(sim, field.Center); yield return Passed(10);
+            Put(sim, field.Center); yield return Passed(11);
+            mill = Plan(sim, BuildingKind.Sawmill);
+            Put(sim, mill.Center); yield return Passed(12);
+            Put(sim, mill.Center); yield return Passed(13);
+            bakery = Plan(sim, BuildingKind.Bakery);
+            Put(sim, bakery.Center);
+            yield return Frames(5);
+            yield return Shot("t15-bauen");
+            yield return Passed(14);
+            Put(sim, bakery.Center); yield return Passed(15);
+            var dreamer = sim.Errlings.FirstOrDefault(e => e.Faction == 0 && e.Activity != null);
+            Check(dreamer != null && sim.Execute(new PokeErrling(0, dreamer.Id)), "Tagträumer zum Kitzeln da");
+            yield return Passed(16);
+            sim.Execute(new ThreatenErrling(0, sim.Errlings.First(e => e.Faction == 0).Id)); yield return Passed(17);
+            Check(sim.Errlings.All(e => !e.IsAsleep), "im Tutorial schläft niemand");
+            for (int step = 18; App.Tutorial != null && step < 22; step++)
+            {
+                yield return Frames(5);
+                yield return Click(P.ShownLesson.EntryPosition(0));
+                yield return Frames(5);
+            }
+            Check(App.Phase == Phase.Title && App.Tutorial == null, "Tutorial endet im Startmenü");
+        }
+
         private IEnumerator Run()
         {
+            yield return Menus();
+            yield return TutorialRun();
+
             App.NewLandscape(7);
             yield return Shot("01-start");
 

@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Errlings.Play
 {
-    public enum Phase { Setup, Playing, Paused, Over }
+    public enum Phase { Title, Setup, Playing, Paused, Over }
 
     /// <summary>
     /// Spielablauf: Startmenü mit Landschaftsvorschau, Partie, Pause, Ende. Läuft bewusst nach dem
@@ -37,6 +37,8 @@ namespace Errlings.Play
         private bool _testRun;
         private float _alarmPause;
         private Advisor _advisor;
+        public Tutorial Tutorial { get; private set; }
+        private (string question, Action yes)? _confirm;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot() => new GameObject("Errlings").AddComponent<GameApp>();
@@ -72,7 +74,7 @@ namespace Errlings.Play
             for (int i = 0; i < 2; i++) Players[i] = new PlayerController(i, PlayerLayers[i], this);
 
             _settings.Seed = UnityEngine.Random.Range(1, 100000);
-            NewLandscape(_settings.Seed);
+            ShowTitle();
             if (_testRun) gameObject.AddComponent<SelfTest>().App = this;
         }
 
@@ -80,13 +82,42 @@ namespace Errlings.Play
 
         // ---- Ablauf -----------------------------------------------------------
 
+        public void ShowTitle()
+        {
+            NewLandscape(UnityEngine.Random.Range(1, 100000));
+            Phase = Phase.Title;
+        }
+
+        /// <summary>Feste kleine Karte, ruhige Errlinge, untätiger Gegner.</summary>
+        public void StartTutorial()
+        {
+            var normal = _settings.Size;
+            _settings.Size = MapSize.Klein;
+            _settings.Calm = true;
+            NewLandscape(7);
+            _settings.Size = normal;
+            Phase = Phase.Playing;
+            var hall = Sim.TownHall(0).Center;
+            foreach (var p in Players) p.Reset(new Vec2(hall.X, hall.Y - 1));
+            _ai = null;
+            _advisor = null;
+            Tutorial = new Tutorial(Sim, Players, ShowTitle);
+            PanelRevision++;
+        }
+
         /// <summary>Neue Welt als Vorschau hinter dem Startmenü.</summary>
         public void NewLandscape(int seed)
         {
             _settings.Seed = seed;
+            _confirm = null;
+            Tutorial = null;
             World?.Destroy();
             foreach (var p in Players) p.Reset(new Vec2(0, 0));
-            Sim = new Simulation(_settings);
+            Sim = new Simulation(new MatchSettings
+            {
+                Size = _settings.Size, Seed = seed, Difficulty = _settings.Difficulty, Calm = _settings.Calm
+            });
+            _settings.Calm = false;
             World = new WorldView(Sim);
             foreach (var p in Players)
             {
@@ -101,6 +132,7 @@ namespace Errlings.Play
         {
             _settings.Difficulty = difficulty;
             _ai = new AiController(1, difficulty);
+            Tutorial = null;
             Phase = Phase.Playing;
             PanelRevision++;
             var hall = Sim.TownHall(0).Center;
@@ -108,7 +140,7 @@ namespace Errlings.Play
             foreach (var p in Players)
             {
                 p.Reset(new Vec2(hall.X + (p.Player == 0 ? 0 : 1), hall.Y - 1));
-                p.Toast("Setzt eure Errlinge an die Arbeit!\nStick: Werkzeug wählen   1/2: Zoom   X: Untätige finden", 9f);
+                p.Toast("Setzt eure Errlinge an die Arbeit! Stick: Werkzeug wählen. 1/2: Zoom. X: Untätige finden.", 9f);
             }
         }
 
@@ -119,14 +151,40 @@ namespace Errlings.Play
             PanelRevision++;
         }
 
-        private void Quit() => Application.Quit();
+        private void Ask(string question, Action yes)
+        {
+            _confirm = (question, yes);
+            PanelRevision++;
+        }
+
+        private MenuEntry QuitEntry(string text) =>
+            new MenuEntry(text, () => Ask("Wirklich beenden?", Application.Quit)) { Apart = true };
+
+        public (string title, string body, List<MenuEntry> entries, int revision)? LessonPanel() =>
+            Tutorial == null || Phase != Phase.Playing ? ((string, string, List<MenuEntry>, int)?)null : Tutorial.Panel();
 
         public (string title, string body, List<MenuEntry> entries)? GamePanel(int player)
         {
+            if (_confirm.HasValue)
+            {
+                var (question, yes) = _confirm.Value;
+                return (question, "", new List<MenuEntry>
+                {
+                    new MenuEntry("Nein, zurück", () => { _confirm = null; PanelRevision++; }),
+                    new MenuEntry("Ja", () => { _confirm = null; PanelRevision++; yes(); }) { Apart = true }
+                });
+            }
             switch (Phase)
             {
+                case Phase.Title:
+                    return ("Errlings", "", new List<MenuEntry>
+                    {
+                        new MenuEntry("Tutorial", StartTutorial, true, IconKind.Finger),
+                        new MenuEntry("Einmal-Spiel", () => { Phase = Phase.Setup; PanelRevision++; }, true, IconKind.Hand),
+                        QuitEntry("Beenden")
+                    });
                 case Phase.Setup:
-                    return ("Errlings", "Vertreibt das Volk mit den roten Halstüchern,\nbevor es euch vertreibt!", new List<MenuEntry>
+                    return ("Einmal-Spiel", "Vertreibt das Volk mit den roten Halstüchern,\nbevor es euch vertreibt!", new List<MenuEntry>
                     {
                         new MenuEntry("Karte: " + Name(_settings.Size), () =>
                         {
@@ -139,32 +197,25 @@ namespace Errlings.Play
                             PanelRevision++;
                         }),
                         new MenuEntry("Neue Landschaft", () => NewLandscape(UnityEngine.Random.Range(1, 100000))),
-                        new MenuEntry("Los geht's!", () => StartMatch(_settings.Difficulty), true, IconKind.Hand),
-                        new MenuEntry("Beenden", Quit)
+                        new MenuEntry("Los geht's!", () => StartMatch(_settings.Difficulty), true, IconKind.Hand) { Apart = true },
+                        new MenuEntry("Zurück", () => { Phase = Phase.Title; PanelRevision++; }) { Apart = true }
                     });
                 case Phase.Paused:
-                    var pause = new List<MenuEntry>
-                    {
-                        new MenuEntry("Weiterspielen", TogglePause),
-                        new MenuEntry("Zurück zum Start", () => NewLandscape(UnityEngine.Random.Range(1, 100000))),
-                        new MenuEntry("Spiel beenden", Quit)
-                    };
+                    var pause = new List<MenuEntry> { new MenuEntry("Weiterspielen", TogglePause) };
                     if (Sound.CanSwap)
-                        pause.Insert(1, new MenuEntry("Ton der Brillen tauschen", () =>
+                        pause.Add(new MenuEntry("Ton der Brillen tauschen", () =>
                         {
                             Sound.SwapGlasses();
                             Sound.For(player, Audio.Sound.Chime); // Hörprobe auf dem neuen Gerät
                         }));
+                    pause.Add(new MenuEntry("Zurück zum Start", () => Ask("Partie abbrechen?", ShowTitle)) { Apart = true });
+                    pause.Add(QuitEntry("Spiel beenden"));
                     return ("Pause", "", pause);
                 case Phase.Over:
                     bool won = Sim.Winner == 0;
                     return (won ? "Gewonnen!" : "Verloren ...",
                         won ? "Die Roten haben das Weite gesucht." : "Eure Errlinge sind davongelaufen.",
-                        new List<MenuEntry>
-                        {
-                            new MenuEntry("Neues Spiel", () => NewLandscape(UnityEngine.Random.Range(1, 100000))),
-                            new MenuEntry("Beenden", Quit)
-                        });
+                        new List<MenuEntry> { new MenuEntry("Zum Start", ShowTitle), QuitEntry("Beenden") });
                 default: return null;
             }
         }
@@ -179,8 +230,9 @@ namespace Errlings.Play
             if (Phase == Phase.Playing)
             {
                 Advance(dt);
-                var tip = _advisor.Next(Sim, dt);
-                if (tip != null) Tell(tip, 7f);
+                var tip = _advisor?.Next(Sim, dt);
+                if (tip != null) Tell(tip, 8f);
+                if (Tutorial != null && Tutorial.Update(dt)) Sound.For(-1, Audio.Sound.Chime);
             }
 
             bool anyWand = false;
@@ -189,9 +241,11 @@ namespace Errlings.Play
                 bool glasses = _rig != null && _rig.Connected(i);
                 var p = Players[i];
                 if (_testRun) { /* Eingabe setzt der Selbsttest */ }
-                else if (glasses) { p.Input = _wands[i]; p.Head = _rig.Head(i); anyWand = true; }
-                else if (i == 0) { p.Input = _mouse; p.Head = Screen; }
+                else if (glasses) { p.Input = _wands[i]; anyWand = true; }
+                else if (i == 0) p.Input = _mouse;
                 else p.Input = null;
+                if (glasses && _rig.TryEye(i, out var eye)) p.Eye = eye;
+                else if (!glasses) p.Eye = Screen.transform.position;
                 p.Update(dt);
                 if (glasses) _rig.ApplyView(i, p.View.Center, p.View.Span, p.View.Yaw);
                 Sound.Listeners[i] = new Listener { Active = p.Active, Center = new Vec2(p.View.Center.x, p.View.Center.z), Span = p.View.Span };
@@ -222,7 +276,7 @@ namespace Errlings.Play
         /// <summary>Rechnet die Partie weiter und verteilt die Meldungen.</summary>
         public void Advance(float seconds)
         {
-            _ai.Tick(Sim, seconds);
+            _ai?.Tick(Sim, seconds);
             Sim.Advance(seconds);
             _alarmPause -= seconds;
             while (Sim.Events.Count > 0) Handle(Sim.Events.Dequeue());
@@ -231,6 +285,7 @@ namespace Errlings.Play
         private void Handle(SimEvent ev)
         {
             Sound.Handle(ev);
+            Tutorial?.OnEvent(ev);
             switch (ev.Kind)
             {
                 case SimEventKind.Throw:

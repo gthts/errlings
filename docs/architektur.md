@@ -62,3 +62,9 @@ Unity bedient nur ein Audiogerät. Jede Brille ist ein eigenes Windows-Gerät (�
 Treibers, `Resources/pluginversion.txt` und die beiden SDK-Shader aus dem installierten `unitypackage`. Ohne
 `pluginversion` bricht `TiltFiveManager2.Awake` ab und die Brillen bleiben dunkel. Das SDK 1.5-beta selbst wird vom
 Treiber 1.4.2 abgewiesen.
+
+## Schilder und Kopfposition
+
+Die Kamera-Objekte, die man dem SDK übergibt, bewegen sich **nicht** mit dem Kopf. Die Kopfposition kommt aus
+`Glasses.TryGetPose` (`TiltFiveRig.TryEye` → `PlayerController.Eye`); daran richten sich Tafeln und Kärtchen
+(`Note`) aus. Gemeinsame Schilder in der Welt (`Billboard`) drehen sich je Kamera nach deren Sichtmatrix.

@@ -12,6 +12,8 @@ namespace Errlings.Sim
         public int Seed = 1;
         /// <summary>Errlinge je Volk zu Beginn.</summary>
         public int StartErrlings = 7;
+        /// <summary>Tutorial: niemand wird müde, niemand lässt sich ablenken, niemand läuft davon.</summary>
+        public bool Calm;
     }
 
     /// <summary>

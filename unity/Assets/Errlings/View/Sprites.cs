@@ -71,6 +71,17 @@ namespace Errlings.View
             return onTop ? _textOnTop : _text;
         }
 
+        /// <summary>Helles Kärtchen hinter einem Text; nach jeder Textänderung erneut aufrufen.</summary>
+        public static void Backing(TextMesh text)
+        {
+            var card = text.transform.childCount > 0
+                ? text.transform.GetChild(0) : Icon(IconKind.Card, text.transform, 1f, false, 10).transform;
+            var bounds = text.GetComponent<MeshRenderer>().localBounds;
+            card.gameObject.SetActive(text.text.Length > 0);
+            card.localPosition = bounds.center + new Vector3(0, 0, 0.02f);
+            card.localScale = new Vector3(bounds.size.x * 1.12f + 0.4f, bounds.size.y * 1.15f, 1);
+        }
+
         /// <summary>Text mit der Zeilenhöhe <paramref name="height"/> in Welteinheiten.</summary>
         public static TextMesh Label(string text, Transform parent, float height, Color color, bool onTop = false,
             TextAnchor anchor = TextAnchor.MiddleCenter)
@@ -92,11 +103,20 @@ namespace Errlings.View
         }
     }
 
-    /// <summary>Dreht sich für jede Kamera (auch jedes Brillenauge) zum Betrachter.</summary>
+    /// <summary>
+    /// Dreht sich für jede Kamera (auch jedes Brillenauge) zum Betrachter. Maßgeblich ist die
+    /// Sichtmatrix, mit der wirklich gerendert wird, nicht die Lage des Kamera-Objekts.
+    /// </summary>
     public sealed class Billboard : MonoBehaviour
     {
         private static readonly System.Collections.Generic.List<Billboard> All = new System.Collections.Generic.List<Billboard>();
         private static bool _hooked;
+
+        /// <summary>Höhe des Textes in Welteinheiten; größer 0: aus der Ferne mitwachsen, damit er lesbar bleibt.</summary>
+        public float TextHeight;
+        private Vector3 _scale;
+
+        private void Awake() => _scale = transform.localScale;
 
         private void OnEnable()
         {
@@ -110,8 +130,16 @@ namespace Errlings.View
 
         private static void Face(Camera cam)
         {
-            var rotation = Quaternion.LookRotation(cam.transform.forward, cam.transform.up);
-            foreach (var b in All) b.transform.rotation = rotation;
+            var view = cam.cameraToWorldMatrix;
+            Vector3 eye = view.GetColumn(3);
+            var rotation = Quaternion.LookRotation(-(Vector3)view.GetColumn(2), view.GetColumn(1));
+            foreach (var b in All)
+            {
+                b.transform.rotation = rotation;
+                if (b.TextHeight <= 0) continue;
+                float grow = Vector3.Distance(eye, b.transform.position) * 0.028f / b.TextHeight;
+                b.transform.localScale = b._scale * Mathf.Clamp(grow, 1f, 2.6f);
+            }
         }
     }
 }

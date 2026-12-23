@@ -28,3 +28,10 @@
 - Verliert die Wand die Verfolgung, bleibt der Zeiger stehen, bis sie wieder gesehen wird.
 - Kommt der Ton in der falschen Brille an: Pause → „Ton der Brillen tauschen“ (nur bei zwei Brillen, wird gemerkt).
 - Beim XE-Brett liegt der Blickpunkt in der Mitte der Fläche, nicht im Ursprung des Bretts.
+
+## Menüs und Schilder
+
+- Start: **Tutorial**, **Einmal-Spiel** (Untermenü mit Karte, Gegner, Neue Landschaft, Los geht's, Zurück), **Beenden**.
+- Beenden und „Partie abbrechen“ fragen nach; riskante Einträge stehen mit Abstand.
+- Alle Schilder neigen sich zur Brille. Bestände, Meldungen und die Tutorial-Tafel liegen am Brettrand auf der
+  Seite, an der man steht.

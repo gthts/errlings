@@ -11,6 +11,8 @@ namespace Errlings.Play
         public IconKind? Icon;
         public bool Enabled = true;
         public Action Choose;
+        /// <summary>Zusätzlicher Abstand darüber, damit man nicht versehentlich danebengreift.</summary>
+        public bool Apart;
         public MenuEntry(string text, Action choose, bool enabled = true, IconKind? icon = null)
         {
             Text = text; Choose = choose; Enabled = enabled; Icon = icon;
@@ -19,18 +21,18 @@ namespace Errlings.Play
 
     /// <summary>
     /// Schwebende Tafel eines Spielers (nur in seiner Brille sichtbar): Überschrift, Text und wählbare
-    /// Einträge. Bedient wird durch Zielen und Trigger. Maße in Tafel-Einheiten (Breite 10).
+    /// Einträge. Bedient wird durch Zielen und Trigger. Maße in Tafel-Einheiten; die Breite folgt dem Text.
     /// </summary>
     public sealed class FloatingPanel
     {
-        public const float Width = 12f;
-        private const float Line = 0.78f, Row = 1.15f;
+        private const float Line = 1.0f, Row = 1.55f, Gap = 1.1f, MinWidth = 11f;
 
         public readonly GameObject Root;
         private readonly List<MenuEntry> _entries;
         private readonly List<(float y, Transform mark)> _rows = new List<(float, Transform)>();
         public int Hover { get; private set; } = -1;
         public float Height { get; }
+        public float Width { get; }
 
         public FloatingPanel(Transform parent, int layer, string title, string body, List<MenuEntry> entries = null)
         {
@@ -38,33 +40,56 @@ namespace Errlings.Play
             Root = new GameObject("tafel " + title);
             Root.transform.SetParent(parent, false);
             int lines = string.IsNullOrEmpty(body) ? 0 : body.Split('\n').Length;
-            Height = 1.7f + lines * Line + _entries.Count * Row + 0.4f;
+            int apart = _entries.FindAll(e => e.Apart).Count;
+            Height = 2.1f + lines * Line + _entries.Count * Row + apart * Gap + 0.5f;
 
-            var card = Sprites.Icon(IconKind.Card, Root.transform, 1f, true, 100);
-            card.transform.localScale = new Vector3(Width * 1.04f, Height * 1.04f, 1);
-            float y = Height / 2 - 0.9f;
-            Sprites.Label(title, Root.transform, 0.85f, Style.Ink, true).transform.localPosition = new Vector3(0, y, 0);
-            y -= 0.9f;
+            float widest = 0;
+            TextMesh Write(string text, float size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter, float extra = 0)
+            {
+                var label = Sprites.Label(text, Root.transform, size, color, true, anchor);
+                widest = Mathf.Max(widest, label.GetComponent<MeshRenderer>().localBounds.size.x + extra);
+                return label;
+            }
+
+            float y = Height / 2 - 1.1f;
+            Write(title, 1.15f, Style.Ink).transform.localPosition = new Vector3(0, y, 0);
+            y -= 1.0f;
             if (lines > 0)
             {
-                var text = Sprites.Label(body, Root.transform, 0.5f, Style.Ink, true, TextAnchor.UpperCenter);
-                text.transform.localPosition = new Vector3(0, y + 0.3f, 0);
+                Write(body, 0.75f, Style.Ink, TextAnchor.UpperCenter).transform.localPosition = new Vector3(0, y + 0.35f, 0);
                 y -= lines * Line;
             }
+            var marks = new List<Transform>();
+            var icons = new List<Transform>();
             foreach (var entry in _entries)
             {
+                if (entry.Apart) y -= Gap;
                 y -= Row / 2;
                 var mark = Sprites.Icon(IconKind.Card, Root.transform, 1f, true, 105);
-                mark.transform.localScale = new Vector3(Width * 0.92f, Row * 0.98f, 1);
                 mark.transform.localPosition = new Vector3(0, y, 0);
-                mark.SetActive(false);
+                marks.Add(mark.transform);
                 _rows.Add((y, mark.transform));
                 var color = entry.Enabled ? Style.Ink : new Color(0.55f, 0.5f, 0.55f);
-                Sprites.Label(entry.Text, Root.transform, 0.6f, color, true).transform.localPosition = new Vector3(entry.Icon.HasValue ? 0.5f : 0, y, 0);
+                Write(entry.Text, 0.85f, color, extra: entry.Icon.HasValue ? 2.6f : 0.6f)
+                    .transform.localPosition = new Vector3(entry.Icon.HasValue ? 0.6f : 0, y, 0);
                 if (entry.Icon.HasValue)
-                    Sprites.Icon(entry.Icon.Value, Root.transform, 1f, true, 110).transform.localPosition = new Vector3(-Width * 0.4f, y, 0);
+                {
+                    var icon = Sprites.Icon(entry.Icon.Value, Root.transform, 1.3f, true, 110);
+                    icon.transform.localPosition = new Vector3(0, y, 0);
+                    icons.Add(icon.transform);
+                }
                 y -= Row / 2;
             }
+
+            Width = Mathf.Max(MinWidth, widest + 1.2f);
+            foreach (var mark in marks)
+            {
+                mark.localScale = new Vector3(Width * 0.92f, Row * 0.98f, 1);
+                mark.gameObject.SetActive(false);
+            }
+            foreach (var icon in icons) icon.localPosition = new Vector3(-Width * 0.4f, icon.localPosition.y, 0);
+            var card = Sprites.Icon(IconKind.Card, Root.transform, 1f, true, 100);
+            card.transform.localScale = new Vector3(Width * 1.04f, Height * 1.04f, 1);
             SetLayer(Root, layer);
         }
 
@@ -155,10 +180,10 @@ namespace Errlings.Play
             for (int i = 0; i < _icons.Length; i++)
                 _icons[i] = Sprites.Icon(Tools.Icon(Tools.All[i]), Root.transform, 1f, true, 110).transform;
             var plate = Sprites.Icon(IconKind.Card, Root.transform, 1f, true, 100);
-            plate.transform.localScale = new Vector3(10f, 1.2f, 1);
-            plate.transform.localPosition = new Vector3(0, -2.6f, 0);
-            _caption = Sprites.Label("", Root.transform, 0.65f, Style.Ink, true);
-            _caption.transform.localPosition = new Vector3(0, -2.6f, 0);
+            plate.transform.localScale = new Vector3(14f, 1.6f, 1);
+            plate.transform.localPosition = new Vector3(0, -2.8f, 0);
+            _caption = Sprites.Label("", Root.transform, 0.9f, Style.Ink, true);
+            _caption.transform.localPosition = new Vector3(0, -2.8f, 0);
             FloatingPanel.SetLayer(Root, layer);
             Animate(10f);
         }
