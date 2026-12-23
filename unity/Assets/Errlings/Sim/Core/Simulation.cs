@@ -129,7 +129,8 @@ namespace Errlings.Sim
             int id = _nextErrlingId++;
             var trait = (Trait)Rng.Range(0, Enum.GetValues(typeof(Trait)).Length);
             var e = new Errling(id, Names.Next(Rng, id), trait, faction, position);
-            e.Tiredness = Rng.Range(0f, 2f);
+            // Unterschiedlich ausgeschlafen starten, sonst geht das ganze Volk gleichzeitig ins Bett.
+            e.Tiredness = Rng.Range(0f, 4.5f);
             Errlings.Add(e);
             return e;
         }
@@ -345,9 +346,18 @@ namespace Errlings.Sim
 
         // ---- Versorgung -------------------------------------------------------
 
+        /// <summary>Nächstes Haus mit freiem Bett, notfalls das nächste überhaupt.</summary>
         public Building FindHome(Errling e)
         {
-            return NearestBuilding(e.Faction, e.Position, b => b.IsComplete && b.Type.Beds > 0);
+            return NearestBuilding(e.Faction, e.Position, b => b.IsComplete && Sleepers(b) < b.Type.Beds)
+                   ?? NearestBuilding(e.Faction, e.Position, b => b.IsComplete && b.Type.Beds > 0);
+        }
+
+        private int Sleepers(Building house)
+        {
+            int n = 0;
+            foreach (var e in Errlings) if (!e.Gone && e.Activity is SleepActivity s && s.Home == house) n++;
+            return n;
         }
 
         public int FoodStock(int faction)

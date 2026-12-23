@@ -1,17 +1,28 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 2
+
+Neu seit Prototyp 1:
+- Ratgeber: kurze Hinweise passend zur Lage
+- Sägeblatt und Rauch bewegen sich, Essen und Ausbildung bekommen Symbole, Baumaterial liegt sichtbar am Bauplatz
+- Zweiter Spieler im Selbsttest geprüft (beide greifen zugleich, ein gehaltener Errling ist vergeben)
+- Schlafenszeiten gestaffelt, Schläfer verteilen sich auf Häuser und Plätzchen
+
+Geprüft: 7 Simulationstests, Selbsttest ohne Brillen (60 B/s; vier Augenbilder höchstens 6 ms auf GTX 1060).
+**Nicht geprüft:** alles mit echten Brillen und Wands (Bild, Zielen, Maßstab, Bildrate, Ton je Brille), Hörprobe.
+
+KI-Vergleich (je 6 Karten, 60 min Grenze): „Schwer“ gegen „Leicht“ 3 Siege, 2 Niederlagen, 1 offen;
+„Mittel“ gegen „Leicht“ 4 Siege, 1 Niederlage, 1 offen. Die Stufen unterscheiden sich also noch zu wenig.
+
 ## Prototyp 1
 
-Spielbar von Start bis Sieg/Niederlage. Geprüft: Simulationstests, Selbsttest ohne Brillen.
-**Nicht geprüft:** alles mit echten Brillen und Wands (Bild, Zielen, Maßstab, Bildrate, Ton je Brille), Hörprobe.
+Erster spielbarer Stand von Start bis Sieg/Niederlage.
 
 ## Als Nächstes
 
 - Rückmeldungen vom Brillentest einarbeiten (Zeigerlage, Tafelgröße, Lesbarkeit, Bildrate)
-- Animationen verfeinern (Kitzeln, Tratsch, Feierabend, Essen), mehr Geräusche
-- Gebäude sichtbar belebter (Rauch, Sägeblatt, Ofenfeuer)
-- Stärke der Schwierigkeitsgrade schärfen: „Schwer“ verliert noch manchmal gegen „Leicht“
-- Kurze Einführung im Spiel
+- Stärke der Schwierigkeitsgrade schärfen
+- Animationen verfeinern (Kitzeln, Tratsch, Feierabend), mehr Geräusche
 
 ## Offene Fragen an den Auftraggeber
 

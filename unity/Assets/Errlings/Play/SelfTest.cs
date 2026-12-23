@@ -97,6 +97,54 @@ namespace Errlings.Play
             target.Release();
         }
 
+        /// <summary>Beide greifen gleichzeitig: verschiedene Errlinge ja, denselben nein.</summary>
+        private IEnumerator TwoPlayers(Simulation sim, Errling busy)
+        {
+            var second = new ScriptedInput();
+            var other = App.Players[1];
+            other.Input = second;
+            other.Head = App.Screen;
+            var mine = sim.Errlings.Where(e => e.Faction == 0 && e != busy).Take(2).ToArray();
+            var free = sim.Map.FindNear(sim.TownHall(0).Door.ToCell(), 8, sim.Map.IsWalkable).Value;
+            mine[0].Position = free.Center + new Vec2(-2f, -1.5f);
+            mine[1].Position = free.Center + new Vec2(2f, -1.5f);
+            App.TogglePause();   // Errlinge stillhalten
+            yield return Frames(3);
+            App.TogglePause();
+            P.View.Center = other.View.Center = Ground(free.Center);
+            P.View.Span = other.View.Span = 11;
+            yield return Frames(3);
+            second.Eye = App.Screen.transform.position;
+            second.Target = Ground(mine[1].Position) + Vector3.up * 0.35f;
+            Aim(Ground(mine[0].Position) + Vector3.up * 0.35f);
+            yield return Frames(1);
+            _wand.State.Trigger = second.State.Trigger = 1;
+            yield return Frames(3);
+            Check(mine[0].HeldBy == 0 && mine[1].HeldBy == 1, $"Zwei Spieler greifen zugleich ({mine[0].HeldBy}/{mine[1].HeldBy})");
+            Check(!sim.Execute(new PickUpErrling(0, 1, mine[0].Id)), "gehaltener Errling ist vergeben");
+            _wand.State.Trigger = second.State.Trigger = 0;
+            yield return Frames(3);
+            Check(mine[0].HeldBy < 0 && mine[1].HeldBy < 0, "beide abgesetzt");
+            other.Input = null;
+        }
+
+        /// <summary>Zeit für vier Bilder in Brillenauflösung (grober Anhalt für zwei Brillen).</summary>
+        private float FourEyes()
+        {
+            var target = new RenderTexture(1216, 768, 24) { antiAliasing = 4 };
+            var probe = new Texture2D(1, 1);
+            App.Screen.targetTexture = target;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 10 * 4; i++) App.Screen.Render();
+            RenderTexture.active = target;
+            probe.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); // wartet auf die Grafikkarte
+            float ms = (float)clock.Elapsed.TotalMilliseconds / 10f;
+            App.Screen.targetTexture = null;
+            RenderTexture.active = null;
+            target.Release();
+            return ms;
+        }
+
         private IEnumerator Run()
         {
             App.NewLandscape(7);
@@ -126,6 +174,8 @@ namespace Errlings.Play
             _wand.State.Trigger = 0;
             yield return Frames(3);
             Check(errling.Job.Kind == JobKind.Lumber, "Absetzen am Baum ergibt Holzfäller (" + errling.Job.Kind + ")");
+
+            yield return TwoPlayers(sim, errling);
 
             // Karte ziehen (an einer freien Stelle)
             var free = sim.Map.FindNear(sim.TownHall(0).Center.ToCell(), 12, c => sim.CanPlace(BuildingKind.House, c)).Value;
@@ -189,6 +239,13 @@ namespace Errlings.Play
             float start = Time.realtimeSinceStartup;
             yield return Frames(120);
             File.AppendAllText(Log, $"Bildrate Gesamtansicht: {120f / (Time.realtimeSinceStartup - start):0} B/s\n");
+            File.AppendAllText(Log, $"Vier Augenbilder, Gesamtansicht: {FourEyes():0.0} ms\n");
+            P.View.Center = Ground(sim.TownHall(0).Center);
+            P.View.Span = 14;
+            yield return Frames(10);
+            yield return Shot("11-spaet");
+            File.AppendAllText(Log, $"Vier Augenbilder, Dorf nah: {FourEyes():0.0} ms\n");
+
             File.AppendAllText(Log, _failed == 0 ? "SELBSTTEST BESTANDEN\n" : $"{_failed} Fehler\n");
             Application.Quit(_failed);
         }

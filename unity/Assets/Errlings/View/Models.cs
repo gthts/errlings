@@ -152,6 +152,20 @@ namespace Errlings.View
 
         public static Mesh ButterflyWing => Get("bwing", b => b.Blob(V(0.07f, 0, 0), V(0.07f, 0.008f, 0.06f), Style.RoofViolet, 8, 4));
 
+        /// <summary>Sägeblatt mit Zähnen, Drehachse X.</summary>
+        public static Mesh SawBlade => Get("blade", b =>
+        {
+            b.Cylinder(V(0.02f, 0, 0), 0.27f, 0.27f, 0.04f, Style.Stone, 12, Quaternion.Euler(0, 0, 90));
+            for (int i = 0; i < 8; i++)
+            {
+                var q = Quaternion.Euler(i * 45f, 0, 0);
+                b.Cylinder(q * V(0, 0.26f, 0), 0.045f, 0f, 0.09f, Style.Stone, 3, q);
+            }
+            b.Box(V(0.025f, 0, 0), V(0.03f, 0.1f, 0.1f), Style.WoodDark);
+        });
+
+        public static Mesh Smoke => Get("smoke", b => b.Blob(V(0, 0, 0), V(0.12f, 0.1f, 0.12f), Style.White, 8, 5));
+
         // ---- Gebäude (Ursprung = Mitte der Grundfläche) -------------------------
 
         private static void House(MeshBuilder b, float w, float d, float h, Color wall, Color roof, float roofHeight)
@@ -214,7 +228,6 @@ namespace Errlings.View
                     b.Box(V(-0.35f, 0.4f, 0.1f), V(1.0f, 0.8f, 1.3f), Style.Wood);
                     b.Roof(V(-0.35f, 0.8f, 0.1f), 1.2f, 1.6f, 0.45f, Style.RoofViolet);
                     b.Box(V(0.55f, 0.2f, 0), V(0.65f, 0.08f, 1.3f), Style.WoodDark);
-                    b.Cylinder(V(0.57f, 0.42f, -0.1f), 0.3f, 0.3f, 0.04f, Style.Stone, 12, Quaternion.Euler(0, 0, 90));
                     b.Cylinder(V(0.55f, 0.33f, -0.6f), 0.11f, 0.11f, 1.05f, Style.Trunk, 8, Quaternion.Euler(90, 0, 0));
                     Flag(-0.95f, -0.8f, 1.1f);
                     break;

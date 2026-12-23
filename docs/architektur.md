@@ -4,7 +4,7 @@
 
 ```
 Editor/   Build-Skript
-Play/     Spielablauf, Spieler (Werkzeuge, Tafeln), Selbsttest
+Play/     Spielablauf, Spieler (Werkzeuge, Tafeln), Ratgeber (`Advisor`), Selbsttest
 View/     Darstellung: Gelände, Modelle, Figuren, Symbole, Stil      liest Sim
 Audio/    Klänge, Mischung je Brille                                 liest Sim-Meldungen
 Platform/ Eingabe (Wand, Maus), Tilt-Five-Brillen

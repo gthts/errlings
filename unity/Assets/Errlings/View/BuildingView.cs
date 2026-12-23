@@ -20,6 +20,10 @@ namespace Errlings.View
         private readonly List<GameObject> _crop = new List<GameObject>();
         private string _inputKey = "", _outputKey = "", _contentKey = "";
         private int _level = 1;
+        private Transform _blade;
+        private readonly List<Transform> _smoke = new List<Transform>();
+        private Vector3 _chimney;
+        private float _bladeAngle, _lastTime;
 
         public BuildingView(Building b, Transform parent, float groundY)
         {
@@ -40,6 +44,20 @@ namespace Errlings.View
             _inputs = Holder("vorrat", -b.Type.Size * 0.5f - 0.1f);
             _outputs = Holder("ertrag", b.Type.Size * 0.5f + 0.1f);
             _contents = Holder("inhalt", 0);
+            if (b.Type.Kind == BuildingKind.Sawmill)
+            {
+                _blade = MeshBuilder.Spawn("saege", Models.SawBlade, Root.transform).transform;
+                _blade.localPosition = new Vector3(0.55f, 0.42f, -0.1f);
+            }
+            var chimney = b.Type.Kind == BuildingKind.Bakery ? new Vector3(0.75f, 1.3f, 0.3f)
+                : b.Type.Kind == BuildingKind.House ? new Vector3(0.45f, 1.45f, 0.2f)
+                : b.Type.Kind == BuildingKind.FisherHut ? new Vector3(0f, 1.3f, 0f) : Vector3.zero;
+            if (chimney != Vector3.zero)
+            {
+                _chimney = chimney;
+                for (int i = 0; i < 3; i++)
+                    _smoke.Add(MeshBuilder.Spawn("rauch", Models.Smoke, Root.transform, Style.Ghost).transform);
+            }
             if (b.Type.Kind == BuildingKind.Field)
                 for (int x = 0; x < 6; x++)
                 for (int z = 0; z < 6; z++)
@@ -66,6 +84,26 @@ namespace Errlings.View
 
         private float Top => Building.Type.Kind == BuildingKind.TownHall ? 3.3f :
             Building.Type.Kind == BuildingKind.Field || Building.Type.Kind == BuildingKind.LogPile ? 1.1f : 2.1f;
+
+        /// <summary>Lebenszeichen: drehendes Sägeblatt, Rauch bei Betrieb.</summary>
+        private void Animate(float time, bool busy)
+        {
+            float dt = time - _lastTime;
+            _lastTime = time;
+            if (_blade != null)
+            {
+                _blade.gameObject.SetActive(Building.IsComplete);
+                if (busy) _bladeAngle += dt * 500f;
+                _blade.localRotation = Quaternion.Euler(_bladeAngle, 0, 0);
+            }
+            for (int i = 0; i < _smoke.Count; i++)
+            {
+                _smoke[i].gameObject.SetActive(busy);
+                float u = Mathf.Repeat(time * 0.35f + i / 3f, 1f);
+                _smoke[i].localPosition = _chimney + new Vector3(u * u * 0.35f, u * 0.9f, 0);
+                _smoke[i].localScale = Vector3.one * (0.5f + u * 1.4f) * (1f - u * u * u);
+            }
+        }
 
         public void Update(float time)
         {
@@ -107,12 +145,17 @@ namespace Errlings.View
             // Ein Treffer lässt das Haus wackeln.
             Root.transform.localRotation = Quaternion.Euler(0, 0, b.SinceHit < 0.3f ? Mathf.Sin(b.SinceHit * 60f) * 2.5f : 0);
 
+            // Wohnhäuser rauchen immer, Werkstätten nur beim Arbeiten.
+            Animate(time, done && (b.Type.Kind == BuildingKind.House || b.Production >= 0));
+
             var recipe = b.Type.Recipe;
+            if (done && recipe == null && _inputKey.Length > 0) Stack(_inputs, new GoodsBag(), ref _inputKey);
             if (recipe != null && done)
             {
                 Stack(_inputs, b.Inputs, ref _inputKey);
                 Stack(_outputs, b.Outputs, ref _outputKey);
             }
+            if (!done) Stack(_inputs, b.Materials, ref _inputKey);
             if (b.Type.IsStorage && done) Stack(_contents, b.Stored, ref _contentKey, storage: true);
             if (_crop.Count > 0) UpdateCrop();
         }

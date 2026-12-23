@@ -45,6 +45,8 @@ Wachturm brauchen Rathaus Stufe 2 (8 Bretter, 6 Steine, 6 Gold, also Hafen).
 - **Stupsen**: Laune +12 (kitzlig +22), holt aus Ablenkungen zurück. Öfter als alle 20 s nervt. Weckt Schläfer.
 - **Drohen**: 60 s lang +40 % Tempo und keine Ablenkung, Laune −10 (sensibel −20); Schreckhafte nebenan fliehen.
 - **Wecken** kostet Laune und lässt sie müde.
+- **Schlafplätze**: Jeder geht zum nächsten Haus mit freiem Bett und legt sich an ein eigenes Plätzchen davor.
+  Zu Spielbeginn sind alle unterschiedlich ausgeschlafen, damit nicht das ganze Volk auf einmal ausfällt.
 - **Nachwuchs**: freies Bett in einem Wohnhaus, Essensvorrat, Laune über 50.
 
 ## Klemmer

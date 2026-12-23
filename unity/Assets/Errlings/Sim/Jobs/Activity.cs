@@ -15,6 +15,8 @@ namespace Errlings.Sim
     {
         private float _slept;
         public bool Asleep { get; private set; }
+        /// <summary>Gewähltes Schlafhaus (null, wenn es keines gibt).</summary>
+        public Building Home { get; private set; }
         public float HoursSlept => _slept / Balance.SecondsPerGameHour;
         public override bool IsDistraction => false;
         public override string Label => Asleep ? "schläft" : "geht heim";
@@ -23,11 +25,15 @@ namespace Errlings.Sim
         {
             if (!Asleep)
             {
-                var home = sim.FindHome(e);
-                if (home == null || sim.MoveTowards(e, home.Door, Balance.WalkSpeed, dt))
+                if (Home == null || Home.Destroyed) Home = sim.FindHome(e);
+                // Jeder hat sein eigenes Plätzchen vor der Tür.
+                var bed = Home == null ? e.Position
+                    : Home.Door + new Vec2((e.Id % 4 - 1.5f) * 0.65f, -0.2f - e.Id / 4 % 3 * 0.55f);
+                if (Home != null && !sim.Map.IsWalkable(bed.ToCell())) bed = Home.Door;
+                if (Home == null || sim.MoveTowards(e, bed, Balance.WalkSpeed, dt))
                 {
                     Asleep = true;
-                    sim.Eat(e, home);
+                    sim.Eat(e, Home);
                 }
                 return true;
             }

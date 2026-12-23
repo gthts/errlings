@@ -36,6 +36,7 @@ namespace Errlings.Play
         private readonly IPlayerInput[] _wands = new IPlayerInput[2];
         private bool _testRun;
         private float _alarmPause;
+        private Advisor _advisor;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot() => new GameObject("Errlings").AddComponent<GameApp>();
@@ -103,6 +104,7 @@ namespace Errlings.Play
             Phase = Phase.Playing;
             PanelRevision++;
             var hall = Sim.TownHall(0).Center;
+            _advisor = new Advisor();
             foreach (var p in Players)
             {
                 p.Reset(new Vec2(hall.X + (p.Player == 0 ? 0 : 1), hall.Y - 1));
@@ -167,7 +169,12 @@ namespace Errlings.Play
         private void Update()
         {
             float dt = Mathf.Min(Time.deltaTime, 0.1f);
-            if (Phase == Phase.Playing) Advance(dt);
+            if (Phase == Phase.Playing)
+            {
+                Advance(dt);
+                var tip = _advisor.Next(Sim, dt);
+                if (tip != null) Tell(tip, 7f);
+            }
 
             bool anyWand = false;
             for (int i = 0; i < 2; i++)
@@ -184,8 +191,25 @@ namespace Errlings.Play
             }
             if (!anyWand) Players[0].View.ApplyTo(Screen);
 
+            Measure();
             World.Update(Phase == Phase.Paused ? 0 : dt);
             Sound.Update(Sim, Playing, dt);
+        }
+
+        private float _measureTime;
+        private int _frames;
+
+        /// <summary>Alle 10 s eine Zeile ins Player.log: Bildrate, Brillen, Größe der Partie.</summary>
+        private void Measure()
+        {
+            _frames++;
+            _measureTime += Time.unscaledDeltaTime;
+            if (_measureTime < 10f) return;
+            Debug.Log($"Messung: {_frames / _measureTime:0} B/s, Brille 1 {(_rig != null && _rig.Connected(0) ? "ja" : "nein")}, " +
+                      $"Brille 2 {(_rig != null && _rig.Connected(1) ? "ja" : "nein")}, Errlinge {Sim.Errlings.Count}, " +
+                      $"Gebäude {Sim.Buildings.Count}, Ausschnitt {Players[0].View.Span:0}");
+            _frames = 0;
+            _measureTime = 0;
         }
 
         /// <summary>Rechnet die Partie weiter und verteilt die Meldungen.</summary>
@@ -224,6 +248,13 @@ namespace Errlings.Play
                 case SimEventKind.Born:
                     if (ev.Faction == 0) { World.ShowIcon(IconKind.Heart, ev.Position, 1.4f, 0.7f, 3f); Tell("Nachwuchs!"); }
                     break;
+                case SimEventKind.Eat:
+                    World.ShowIcon(IconKind.Food, ev.Position, 0.9f, 0.35f);
+                    Sound.At(Audio.Sound.Chime, ev.Position, 0.3f);
+                    break;
+                case SimEventKind.Trained:
+                    if (ev.Faction == 0) { World.ShowIcon(IconKind.Fist, ev.Position, 1.2f, 0.6f, 2.5f); Tell("Ein neuer Raufbold!"); }
+                    break;
                 case SimEventKind.Hungry:
                     if (ev.Faction == 0) { World.ShowIcon(IconKind.Food, ev.Position, 1.3f, 0.5f, 3f); Tell("Jemand hat nichts zu essen!"); }
                     break;
@@ -237,9 +268,9 @@ namespace Errlings.Play
             }
         }
 
-        private void Tell(string text)
+        private void Tell(string text, float seconds = 4f)
         {
-            foreach (var p in Players) p.Toast(text);
+            foreach (var p in Players) p.Toast(text, seconds);
         }
     }
 }
