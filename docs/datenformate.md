@@ -35,3 +35,9 @@ Buildable, RequiredTownHallLevel, RequiredBuilding`
 0 = Spieler (blaue Halstücher), 1 = Computer (rot).
 
 Einen Spielstand auf Platte gibt es noch nicht.
+
+## Text mit Symbolen
+
+Alle Anzeigen laufen über `View/IconText`: `{Name}` im Text wird zum Symbol `IconKind.Name`, z. B.
+`"4 {Log}  2 {Stone}"`. Waren: `IconText.Of(Good)`. Symbole: Log, Plank, Stone, Grain, Bread, Fish, Smoked,
+Gold, Food (Essen), Person (Errlinge), Idle (ohne Arbeit). Die Übersicht (B) zeigt die Zeichenerklärung.

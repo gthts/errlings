@@ -15,7 +15,8 @@ namespace Errlings.View
         private readonly GameObject _solid, _ghost, _cloud;
         private readonly MeshRenderer _solidRenderer;
         private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
-        private readonly TextMesh _label;
+        private readonly IconSign _label;
+        private readonly Transform _labelRoot;
         private readonly Transform _inputs, _outputs, _contents;
         private readonly List<GameObject> _crop = new List<GameObject>();
         private string _inputKey = "", _outputKey = "", _contentKey = "";
@@ -38,8 +39,9 @@ namespace Errlings.View
             var label = new GameObject("schild");
             label.transform.SetParent(Root.transform, false);
             label.AddComponent<Billboard>();
-            _label = Sprites.Label("", label.transform, 0.24f, Style.Ink);
+            _label = new IconSign(label.transform, 0.24f);
             label.GetComponent<Billboard>().TextHeight = 0.24f;
+            _labelRoot = label.transform;
             _cloud = Sprites.Icon(IconKind.Cloud, Root.transform, 0.9f);
             _cloud.AddComponent<Billboard>();
             _inputs = Holder("vorrat", -b.Type.Size * 0.5f - 0.1f);
@@ -136,19 +138,14 @@ namespace Errlings.View
                 if (!b.HasAllMaterials)
                 {
                     text += "\n";
-                    foreach (var (good, n) in b.Type.Cost.Items()) text += $"{Goods.Name(good)} {b.Materials[good]}/{n} ";
+                    foreach (var (good, n) in b.Type.Cost.Items()) text += $"{IconText.Of(good)}{b.Materials[good]}/{n}  ";
                     text = text.TrimEnd();
                 }
             }
-            else if (b.StuckSeconds >= Balance.StuckCloudSeconds) text = b.Problem;
+            else if (b.StuckSeconds >= Balance.StuckCloudSeconds) text = IconText.Replace(b.Problem);
             else if (b.SinceHit < 4f) text = $"{Mathf.CeilToInt(100 * b.Health / b.Type.Health)} %";
-            if (_label.text != text)
-            {
-                _label.text = text;
-                Sprites.Backing(_label);
-            }
-            _label.color = b.SinceHit < 4f ? Style.Bad * 0.8f : Style.Ink;
-            _label.transform.parent.localPosition = new Vector3(0, Top + 0.2f, 0);
+            _label.Write(text, b.SinceHit < 4f ? Style.Bad * 0.8f : Style.Ink);
+            _labelRoot.localPosition = new Vector3(0, Top + 0.2f, 0);
 
             bool cloudy = b.StuckSeconds >= Balance.StuckCloudSeconds && b.Faction == 0;
             _cloud.SetActive(cloudy);
@@ -219,7 +216,7 @@ namespace Errlings.View
                     tag.transform.SetParent(holder, false);
                     tag.transform.localPosition = new Vector3(0, 0.45f + Mathf.Min(n, 8) * 0.11f + row * 0.42f, -0.4f + row * 0.45f);
                     tag.AddComponent<Billboard>();
-                    Sprites.Backing(Sprites.Label($"{n} {Goods.Name(good)}", tag.transform, 0.22f, Style.Ink));
+                    new IconSign(tag.transform, 0.22f).Write($"{n} {IconText.Of(good)}", Style.Ink);
                     tag.GetComponent<Billboard>().TextHeight = 0.22f;
                 }
                 row++;

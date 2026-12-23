@@ -44,19 +44,21 @@ namespace Errlings.Play
             Height = 2.1f + lines * Line + _entries.Count * Row + apart * Gap + 0.5f;
 
             float widest = 0;
-            TextMesh Write(string text, float size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter, float extra = 0)
+            Transform Write(string text, float size, Color color, float extra = 0)
             {
-                var label = Sprites.Label(text, Root.transform, size, color, true, anchor);
-                widest = Mathf.Max(widest, label.GetComponent<MeshRenderer>().localBounds.size.x + extra);
-                return label;
+                var line = new GameObject("zeile").transform;
+                line.SetParent(Root.transform, false);
+                var measured = IconText.Build(line, text, size, color, true, 115);
+                widest = Mathf.Max(widest, measured.x + extra);
+                return line;
             }
 
             float y = Height / 2 - 1.1f;
-            Write(title, 1.15f, Style.Ink).transform.localPosition = new Vector3(0, y, 0);
+            Write(title, 1.15f, Style.Ink).localPosition = new Vector3(0, y, 0);
             y -= 1.0f;
             if (lines > 0)
             {
-                Write(body, 0.75f, Style.Ink, TextAnchor.UpperCenter).transform.localPosition = new Vector3(0, y + 0.35f, 0);
+                Write(body, 0.75f, Style.Ink).localPosition = new Vector3(0, y + 0.35f - lines * Line / 2, 0);
                 y -= lines * Line;
             }
             var marks = new List<Transform>();
@@ -71,7 +73,7 @@ namespace Errlings.Play
                 _rows.Add((y, mark.transform));
                 var color = entry.Enabled ? Style.Ink : new Color(0.55f, 0.5f, 0.55f);
                 Write(entry.Text, 0.85f, color, extra: entry.Icon.HasValue ? 2.6f : 0.6f)
-                    .transform.localPosition = new Vector3(entry.Icon.HasValue ? 0.6f : 0, y, 0);
+                    .localPosition = new Vector3(entry.Icon.HasValue ? 0.6f : 0, y, 0);
                 if (entry.Icon.HasValue)
                 {
                     var icon = Sprites.Icon(entry.Icon.Value, Root.transform, 1.3f, true, 110);

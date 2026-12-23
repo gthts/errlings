@@ -122,17 +122,6 @@ namespace Errlings.View
         /// <summary>Deckkraft der Schilder, die an Gebäuden und Errlingen hängen.</summary>
         public const float PlaceAlpha = 0.55f;
 
-        /// <summary>Durchscheinendes Kärtchen hinter einem Text; nach jeder Textänderung erneut aufrufen.</summary>
-        public static void Backing(TextMesh text)
-        {
-            var card = text.transform.childCount > 0
-                ? text.transform.GetChild(0) : Card(text.transform, 1, 1, 0.07f, false, 10, PlaceAlpha).transform;
-            var bounds = text.GetComponent<MeshRenderer>().localBounds;
-            card.gameObject.SetActive(text.text.Length > 0);
-            card.localPosition = bounds.center + new Vector3(0, 0, 0.02f);
-            Resize(card, bounds.size.x + 0.14f, bounds.size.y * 1.08f, 0.07f);
-        }
-
         /// <summary>Text mit der Zeilenhöhe <paramref name="height"/> in Welteinheiten.</summary>
         public static TextMesh Label(string text, Transform parent, float height, Color color, bool onTop = false,
             TextAnchor anchor = TextAnchor.MiddleCenter)

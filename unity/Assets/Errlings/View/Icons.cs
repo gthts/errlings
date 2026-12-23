@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace Errlings.View
 {
-    public enum IconKind { Hand, Fist, Finger, Grab, Build, Rope, Lens, Cloud, Sleep, Alarm, Heart, Talk, Dream, Animal, Angry, Food, Dot, Ring, Card }
+    public enum IconKind { Hand, Fist, Finger, Grab, Build, Rope, Lens, Cloud, Sleep, Alarm, Heart, Talk, Dream, Animal, Angry, Food, Dot, Ring, Card,
+        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle }
 
     /// <summary>
     /// Zeichnet Symbole zur Laufzeit: Formen werden als Abstandsfelder vereinigt, mit Tuscherand und
@@ -35,8 +36,58 @@ namespace Errlings.View
                 list.Add(new Shape { A = new Vector2(ax, ay), B = new Vector2(bx, by), Radius = r, Color = c });
             void Disc(float x, float y, float r, Color c) => Cap(x, y, x, y, r, c);
             var skin = Style.Skin; var w = Style.White;
+            // Kopf eines Errlings mit grünem Schopf, für Zählungen
+            void Head(float x, float y)
+            {
+                Cap(x, y + 22, x, y + 42, 8, Style.Hair); Cap(x - 10, y + 20, x - 22, y + 34, 7, Style.Hair);
+                Cap(x + 10, y + 20, x + 22, y + 34, 7, Style.Hair);
+                Disc(x, y, 27, skin); Disc(x - 10, y + 2, 5.5f, Style.Ink); Disc(x + 10, y + 2, 5.5f, Style.Ink);
+                Disc(x, y - 11, 5.5f, Style.Bad);
+            }
             switch (kind)
             {
+                case IconKind.Log:
+                    Cap(28, 36, 62, 56, 21, Style.Trunk); Disc(66, 58, 21, Style.Wood); Disc(66, 58, 9, Style.WoodDark);
+                    break;
+                case IconKind.Plank:
+                    Cap(17, 24, 75, 40, 10, Style.Wood); Cap(25, 46, 83, 62, 10, Style.Wall); Cap(17, 68, 75, 84, 10, Style.Wood);
+                    break;
+                case IconKind.Stone:
+                    Cap(22, 28, 44, 28, 14, Style.Rock); Cap(30, 34, 40, 50, 13, Style.Rock);
+                    Cap(58, 28, 80, 28, 14, Style.Stone); Cap(66, 34, 74, 46, 11, Style.Stone);
+                    Cap(48, 50, 56, 72, 15, Style.Stone); Cap(40, 58, 54, 60, 11, Style.Rock);
+                    break;
+                case IconKind.Grain:
+                    Cap(50, 12, 50, 62, 5, Style.Trunk);
+                    Cap(32, 40, 44, 50, 9, Style.Grain); Cap(68, 40, 56, 50, 9, Style.Grain);
+                    Cap(30, 60, 43, 70, 9, Style.Grain); Cap(70, 60, 57, 70, 9, Style.Grain);
+                    Cap(50, 72, 50, 86, 10, Style.Grain);
+                    break;
+                case IconKind.Bread:
+                    Cap(34, 48, 66, 48, 27, Style.Bread);
+                    Cap(34, 56, 42, 70, 6, Style.Wall); Cap(50, 56, 58, 70, 6, Style.Wall); Cap(66, 54, 72, 64, 6, Style.Wall);
+                    break;
+                case IconKind.Fish:
+                    Cap(68, 50, 86, 70, 9, Style.Fish); Cap(68, 50, 86, 30, 9, Style.Fish);
+                    Cap(34, 50, 56, 50, 22, Style.Fish); Disc(30, 55, 6, Style.Ink);
+                    break;
+                case IconKind.Smoked:
+                    Cap(68, 36, 86, 54, 9, Style.Bread); Cap(68, 36, 86, 18, 9, Style.Bread);
+                    Cap(34, 36, 56, 36, 21, Style.Bread); Disc(30, 41, 6, Style.Ink);
+                    Cap(36, 68, 46, 78, 6, Style.Stone); Cap(46, 78, 38, 90, 6, Style.Stone);
+                    Cap(60, 68, 70, 78, 6, Style.Stone); Cap(70, 78, 62, 90, 6, Style.Stone);
+                    break;
+                case IconKind.Gold:
+                    Disc(50, 50, 36, Style.Gold); Disc(50, 50, 23, Style.Grain); Cap(50, 40, 50, 60, 7, Style.Gold);
+                    break;
+                case IconKind.Person:
+                    Head(50, 34);
+                    break;
+                case IconKind.Idle: // Errling mit Fragezeichen: hat nichts zu tun
+                    Head(34, 32);
+                    Cap(66, 82, 78, 88, 6, Style.RoofBlue); Cap(78, 88, 87, 77, 6, Style.RoofBlue);
+                    Cap(87, 77, 76, 64, 6, Style.RoofBlue); Disc(75, 48, 7, Style.RoofBlue);
+                    break;
                 case IconKind.Hand:
                     Cap(50, 34, 50, 42, 20, skin);
                     Cap(34, 46, 28, 74, 7, skin); Cap(45, 52, 43, 85, 7, skin);
@@ -103,7 +154,9 @@ namespace Errlings.View
                     Cap(78, 22, 56, 36, 7, Style.Bad);
                     break;
                 case IconKind.Food:
-                    Cap(34, 46, 66, 46, 22, Style.Bread); Cap(36, 54, 44, 66, 3, Style.Wall); Cap(52, 54, 60, 66, 3, Style.Wall);
+                    Cap(38, 30, 62, 30, 19, Style.RoofRed); Cap(19, 48, 81, 48, 9, Style.Wall);
+                    Cap(36, 66, 44, 76, 5.5f, Style.Stone); Cap(44, 76, 37, 88, 5.5f, Style.Stone);
+                    Cap(58, 66, 66, 76, 5.5f, Style.Stone); Cap(66, 76, 59, 88, 5.5f, Style.Stone);
                     break;
                 case IconKind.Dot:
                     Disc(50, 50, 40, Style.White);

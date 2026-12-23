@@ -473,7 +473,7 @@ namespace Errlings.Play
                 bool unlocked = sim.IsUnlocked(type.Kind, Faction);
                 string text = type.Name + "   ";
                 if (unlocked)
-                    foreach (var (good, n) in type.Cost.Items()) text += $"{n} {Goods.Name(good)}  ";
+                    foreach (var (good, n) in type.Cost.Items()) text += $"{n} {IconText.Of(good)}  ";
                 else
                     text += type.RequiredTownHallLevel > 1 ? "(Rathaus aufwerten)" : $"(erst {BuildingCatalog.Get(type.RequiredBuilding.Value).Name})";
                 var kind = type.Kind;
@@ -525,7 +525,7 @@ namespace Errlings.Play
             if (b.Type.Kind == BuildingKind.TownHall && b.Level < 2)
             {
                 string cost = "";
-                foreach (var (good, n) in UpgradeTownHall.Cost.Items()) cost += $"{n} {Goods.Name(good)}  ";
+                foreach (var (good, n) in UpgradeTownHall.Cost.Items()) cost += $"{n} {IconText.Of(good)}  ";
                 body += "\nAufwerten kostet: " + cost;
                 entries.Add(new MenuEntry("Rathaus aufwerten", () =>
                 {
@@ -600,9 +600,9 @@ namespace Errlings.Play
             if (b.Type.IsStorage)
             {
                 text += $"\nLager {b.Stored.Total}/{b.Type.StorageCapacity}";
-                foreach (var (good, n) in b.Stored.Items()) text += $"\n{Goods.Name(good)}: {n}";
+                foreach (var (good, n) in b.Stored.Items()) text += $"\n{IconText.Of(good)} {Goods.Name(good)}: {n}";
             }
-            if (b.Problem != null) text += "\n" + b.Problem + "!";
+            if (b.Problem != null) text += "\n" + IconText.Replace(b.Problem);
             return text;
         }
 
@@ -656,7 +656,9 @@ namespace Errlings.Play
             int enemy = sim.Errlings.FindAll(e => e.Faction != Faction).Count;
             string body = $"Errlinge: {mine.Count}   Raufbolde: {fighters}\nohne Arbeit: {idle}\nabgelenkt: {distracted}\n" +
                           $"schlafen: {asleep}\nschlecht gelaunt: {unhappy}\nLaune  {Bar(mine.Count > 0 ? mood / mine.Count / 100f : 0)}\n" +
-                          $"Essen im Vorrat: {sim.FoodStock(Faction)}\nGegner: {enemy} Errlinge";
+                          $"Essen im Vorrat: {sim.FoodStock(Faction)}\nGegner: {enemy} Errlinge\n" +
+                          "{Log} Stämme  {Plank} Bretter  {Stone} Steine\n{Grain} Korn  {Bread} Brot  {Fish} Fisch\n" +
+                          "{Smoked} Räucherfisch  {Gold} Gold\n{Food} Essen  {Person} Errlinge  {Idle} ohne Arbeit";
             CloseMenu();
             _menu = new FloatingPanel(_root, Layer, "Unser Volk", body, new List<MenuEntry> { new MenuEntry("Schließen", null) });
             Hover(_menu, View.Center, 0.95f);
@@ -729,8 +731,9 @@ namespace Errlings.Play
             var sim = _host.Sim;
             var mine = sim.Errlings.FindAll(e => e.Faction == Faction);
             int idle = mine.FindAll(e => !e.IsChild && e.Job.Kind == JobKind.Idle && e.Activity == null).Count;
-            return $"Stämme {sim.StockOf(Faction, Good.Log)} · Bretter {sim.StockOf(Faction, Good.Plank)} · Steine {sim.StockOf(Faction, Good.Stone)}\n" +
-                   $"Essen {sim.FoodStock(Faction)} · Gold {sim.StockOf(Faction, Good.Gold)} · Errlinge {mine.Count} · frei {idle}";
+            return $"{{Log}} {sim.StockOf(Faction, Good.Log)}   {{Plank}} {sim.StockOf(Faction, Good.Plank)}   " +
+                   $"{{Stone}} {sim.StockOf(Faction, Good.Stone)}   {{Gold}} {sim.StockOf(Faction, Good.Gold)}\n" +
+                   $"{{Food}} {sim.FoodStock(Faction)}   {{Person}} {mine.Count}   {{Idle}} {idle}";
         }
     }
 }

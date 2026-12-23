@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Errlings.View;
 using UnityEngine;
 
@@ -9,14 +10,16 @@ namespace Errlings.Play
     {
         private const int Columns = 40;
         private readonly Transform _root, _card;
-        private readonly TextMesh _text;
+        private readonly Transform _content;
+        private string _shown = "";
 
         public Note(Transform parent, string name, float alpha = 1f)
         {
             _root = new GameObject(name).transform;
             _root.SetParent(parent, false);
             _card = Sprites.Card(_root, 1, 1, 0.4f, true, 115, alpha).transform;
-            _text = Sprites.Label("", _root, 1f, Style.Ink, true);
+            _content = new GameObject("inhalt").transform;
+            _content.SetParent(_root, false);
             _card.gameObject.SetActive(false);
         }
 
@@ -25,11 +28,13 @@ namespace Errlings.Play
         public void Write(string text)
         {
             text = Wrap(text, Columns);
-            if (_text.text == text) return;
-            _text.text = text;
-            var size = _text.GetComponent<MeshRenderer>().localBounds.size;
+            if (_shown == text) return;
+            _shown = text;
+            // Die Ebene des Spielers weiterreichen, sonst sähe der andere die Symbole.
+            _content.gameObject.layer = _root.gameObject.layer;
+            var size = IconText.Build(_content, text, 1f, Style.Ink, true, 120);
             _card.gameObject.SetActive(text.Length > 0);
-            Sprites.Resize(_card, size.x + 1f, size.y + 0.45f, 0.4f);
+            if (text.Length > 0) Sprites.Resize(_card, size.x + 1f, size.y + 0.3f, 0.4f);
         }
 
         /// <param name="height">Zeilenhöhe in Welteinheiten.</param>
@@ -47,6 +52,8 @@ namespace Errlings.Play
             foreach (var line in text.Split('\n'))
             {
                 if (result.Length > 0) result.Append('\n');
+                // Passt die Zeile, bleiben ihre Abstände erhalten; Symbole zählen nur wie ein Zeichen.
+                if (Regex.Replace(line, @"\{\w+\}", "#").Length <= columns) { result.Append(line); continue; }
                 int used = 0;
                 foreach (var word in line.Split(' '))
                 {

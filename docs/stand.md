@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 7
+
+Rückmeldung: ausgeschriebene Warennamen sind sperrig. Umgesetzt: gezeichnete Symbole in Bestandsanzeige,
+Baumenü, Bauschildern, Stapeln und Gewitterwolken-Meldung; Zeichenerklärung in der Übersicht (B).
+
 ## Prototyp 6
 
 Rückmeldung: Tutorial klappt; Bauschild zu groß; Steuerung umstellen. Umgesetzt: Stick verschiebt, Stick-Druck
