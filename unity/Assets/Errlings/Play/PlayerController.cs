@@ -45,6 +45,13 @@ namespace Errlings.Play
         public bool Turning { get; private set; }
         /// <summary>Zeigt die Lupe gerade auf einen eigenen Errling?</summary>
         public bool Inspecting { get; private set; }
+        /// <summary>Sekunden, die die Lupe schon auf demselben eigenen Errling liegt.</summary>
+        public float LookedAtErrling { get; private set; }
+        /// <summary>Eigenes Gebäude unter der Lupe und seit wann.</summary>
+        public Building LookedAtBuilding { get; private set; }
+        public float BuildingLook { get; private set; }
+        /// <summary>Vom Tutorial gesetzt: dann zeigt der Zeiger an, wie lange noch.</summary>
+        public float LookGoal;
         /// <summary>Offene Tafeln (für Tests).</summary>
         public FloatingPanel ShownGamePanel => _gamePanel;
         public FloatingPanel ShownLesson => _lesson;
@@ -58,7 +65,11 @@ namespace Errlings.Play
         private readonly Transform _root;
         private readonly GameObject _cursor, _ring;
         private readonly MeshRenderer _cursorIcon;
-        private readonly Note _hint, _hud, _toast, _mode;
+        private readonly Note _hint, _hud, _toast;
+        private GameObject _mode;
+        private int _pointedErrling, _lookedBefore;
+        private Building _pointedBuilding, _houseBefore;
+        private float _lookGap, _buildingGap;
 
         private bool _pressed;
         private Buttons _previous;
@@ -92,7 +103,8 @@ namespace Errlings.Play
             _hint = new Note(_root, "hinweis", Sprites.PlaceAlpha);
             _hud = new Note(_root, "anzeige");
             _toast = new Note(_root, "meldung");
-            _mode = new Note(_root, "stickmodus");
+            _mode = Sprites.Icon(IconKind.StickPan, _root, 1f, true, 105);
+            FloatingPanel.SetLayer(_mode, Layer);
             FloatingPanel.SetLayer(_root.gameObject, layer);
         }
 
@@ -109,6 +121,9 @@ namespace Errlings.Play
             _held = 0;
             Tool = Tool.Hand;
             Turning = false;
+            LookGoal = 0;
+            LookedAtErrling = BuildingLook = 0;
+            LookedAtBuilding = null;
             View.Center = new Vector3(home.X, 0, home.Y);
             View.Span = 16f;
             View.Yaw = 0;
@@ -148,6 +163,10 @@ namespace Errlings.Play
             _host.World.HeldPositions[Player] = null;
             if (!Active) { PutBack(); _pressed = false; _previous = Buttons.None; Inspecting = false; return; }
             Inspecting = false;
+            _lookedBefore = _pointedErrling;
+            _houseBefore = _pointedBuilding;
+            _pointedErrling = 0;
+            _pointedBuilding = null;
 
             bool wasPressed = _pressed;
             _pressed = state.Trigger > (_pressed ? ReleaseAt : PressAt);
@@ -610,13 +629,17 @@ namespace Errlings.Play
         {
             var sim = _host.Sim;
             if (down) _lensTarget = errling != null ? errling.Id : 0;
+            // Gezählt wird nur, worauf wirklich gezeigt wird, nicht die festgehaltene Karte.
+            if (errling != null && errling.Faction == Faction) _pointedErrling = errling.Id;
+            else if (errling == null && building != null && building.Faction == Faction) _pointedBuilding = building;
             var shown = errling ?? sim.FindErrling(_lensTarget);
             if (shown != null)
             {
                 Inspecting = shown.Faction == Faction;
                 Card(shown.Name, shown.Faction == Faction ? Describe(shown) : "gehört zum Gegner\nist " + Traits.Name(shown.Feeling),
                     _host.World.Terrain.World(shown.Position) + Vector3.up * 1.6f);
-                return "";
+                float left = LookGoal - LookedAtErrling;
+                return errling != null && LookGoal > 0 && left > 0 ? $"noch {Mathf.CeilToInt(left)} s draufhalten" : "";
             }
             if (building != null)
                 Card(building.Type.Name, building.Faction == Faction ? Describe(building) : $"gehört zum Gegner\nZustand {100 * building.Health / building.Type.Health:0} %",
@@ -700,6 +723,7 @@ namespace Errlings.Play
             }
 
             PlaceMode();
+            CountLooking(_lookedBefore, _houseBefore, dt);
 
             if ((_toastTime -= dt) <= 0) _toast.Write("");
             _toast.Visible = !covered;
@@ -707,23 +731,41 @@ namespace Errlings.Play
             _toast.Place(far + Vector3.up * View.Span * 0.13f, text, Gaze);
         }
 
-        /// <summary>
-        /// Die Modusanzeige folgt dem Blick nach oben rechts. Sichtbar ist nur, was über dem Brett liegt,
-        /// darum wird sie auf die Fläche begrenzt.
-        /// </summary>
+        /// <summary>Die Modusanzeige klebt als Zeichen in der Spielfeldecke rechts vom Spieler aus gesehen.</summary>
         private void PlaceMode()
         {
-            var ray = new Ray(Eye, Look * new Vector3(0.26f, 0.17f, 1f).normalized);
-            var plane = new Plane(Vector3.up, new Vector3(0, View.Center.y + View.Span * 0.1f, 0));
-            var at = plane.Raycast(ray, out float d) ? ray.GetPoint(d) : View.Center;
-            var turn = Quaternion.Euler(0, View.Yaw, 0);
-            var local = Quaternion.Inverse(turn) * (at - View.Center);
-            float limit = View.Span * 0.43f;
-            local.x = Mathf.Clamp(local.x, -limit, limit);
-            local.z = Mathf.Clamp(local.z, -limit, limit);
-            at = View.Center + turn * local;
-            _mode.Write(_host.GamePanel(Player) != null ? "" : Turning ? "Stick: Drehen + Zoom" : "Stick: Verschieben");
-            _mode.Place(at, Vector3.Distance(Eye, at) * 0.022f, Gaze);
+            _mode.SetActive(_host.GamePanel(Player) == null);
+            var far = -Near();
+            var right = Vector3.Cross(Vector3.up, far);
+            var t = _mode.transform;
+            t.position = View.Center + (far + right) * (View.Span * 0.42f) + Vector3.up * 0.02f;
+            t.rotation = Quaternion.LookRotation(Vector3.down, far);
+            t.localScale = Vector3.one * (View.Span * 0.085f);
+            _mode.GetComponent<MeshRenderer>().sharedMaterial =
+                Sprites.IconMaterial(Turning ? IconKind.StickTurn : IconKind.StickPan, true, 105);
+        }
+
+        /// <summary>Kurze Aussetzer (Errling läuft weiter, Hand zittert) unterbrechen die Zählung nicht.</summary>
+        private void CountLooking(int errlingBefore, Building houseBefore, float dt)
+        {
+            const float Forgive = 0.6f;
+            if (_pointedErrling != 0)
+            {
+                if (errlingBefore != 0 && errlingBefore != _pointedErrling) LookedAtErrling = 0;
+                LookedAtErrling += dt;
+                _lookGap = 0;
+            }
+            else if ((_lookGap += dt) > Forgive) LookedAtErrling = 0;
+            else _pointedErrling = errlingBefore;
+
+            if (_pointedBuilding != null)
+            {
+                if (_pointedBuilding != LookedAtBuilding) BuildingLook = 0;
+                LookedAtBuilding = _pointedBuilding;
+                BuildingLook += dt;
+                _buildingGap = 0;
+            }
+            else if ((_buildingGap += dt) > Forgive) { BuildingLook = 0; LookedAtBuilding = null; }
         }
 
         private string Status()

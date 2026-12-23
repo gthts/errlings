@@ -32,9 +32,10 @@
 
 ## Menüs und Schilder
 
-- Start: **Tutorial**, **Einmal-Spiel** (Untermenü mit Karte, Gegner, Neue Landschaft, Los geht's, Zurück), **Beenden**.
+- Start: **Tutorial** (Untermenü mit drei Teilen), **Einmal-Spiel** (Untermenü mit Karte, Gegner, Neue Landschaft, Los geht's, Zurück), **Beenden**.
 - Beenden und „Partie abbrechen“ fragen nach; riskante Einträge stehen mit Abstand.
 - Alle Schilder neigen sich zur Brille. Bestände, Meldungen und die Tutorial-Tafel liegen am Brettrand auf der
   Seite, an der man steht.
-- Der Stick-Modus steht immer oben rechts im Blick (auf das Brett begrenzt, außerhalb wäre nichts zu sehen).
+- Der Stick-Modus liegt als Symbol in der Spielfeldecke rechts vom Spieler aus: vier Pfeile = Verschieben,
+  Kreispfeil mit Lupe = Drehen und Zoomen.
 - Ortsgebundene Schilder (Gebäude, Bestände, Zeigerhinweis, Lupe) sind durchscheinend.

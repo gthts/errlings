@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Errlings.View
 {
     public enum IconKind { Hand, Fist, Finger, Grab, Build, Rope, Lens, Cloud, Sleep, Alarm, Heart, Talk, Dream, Animal, Angry, Food, Dot, Ring, Card,
-        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle }
+        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn }
 
     /// <summary>
     /// Zeichnet Symbole zur Laufzeit: Formen werden als Abstandsfelder vereinigt, mit Tuscherand und
@@ -82,6 +82,27 @@ namespace Errlings.View
                     break;
                 case IconKind.Person:
                     Head(50, 34);
+                    break;
+                case IconKind.StickPan: // Stick-Modus Verschieben: vier Pfeile
+                    Disc(50, 50, 48, Style.Ink); Disc(50, 50, 43, Style.White);
+                    Cap(50, 20, 50, 80, 4.5f, Style.Ink); Cap(20, 50, 80, 50, 4.5f, Style.Ink);
+                    foreach (var (x, y, dx, dy) in new[] { (50, 84, 0, 1), (50, 16, 0, -1), (84, 50, 1, 0), (16, 50, -1, 0) })
+                    {
+                        Cap(x, y, x - dx * 11 + dy * 11, y - dy * 11 + dx * 11, 4.5f, Style.Ink);
+                        Cap(x, y, x - dx * 11 - dy * 11, y - dy * 11 - dx * 11, 4.5f, Style.Ink);
+                    }
+                    Disc(50, 50, 10, Style.RoofBlue);
+                    break;
+                case IconKind.StickTurn: // Drehen und Zoomen: Kreispfeil um eine Lupe mit Plus
+                    Disc(50, 50, 48, Style.Ink); Disc(50, 50, 43, Style.White);
+                    for (int a = 20; a < 300; a += 20)
+                    {
+                        float a0 = a * Mathf.Deg2Rad, a1 = (a + 20) * Mathf.Deg2Rad;
+                        Cap(50 + 32 * Mathf.Cos(a0), 50 + 32 * Mathf.Sin(a0), 50 + 32 * Mathf.Cos(a1), 50 + 32 * Mathf.Sin(a1), 4.5f, Style.Ink);
+                    }
+                    Cap(66, 22, 53, 27, 4.5f, Style.Ink); Cap(66, 22, 68, 36, 4.5f, Style.Ink);
+                    Disc(47, 53, 16, Style.RoofBlue); Cap(57, 43, 65, 35, 5, Style.Ink);
+                    Cap(40, 53, 54, 53, 3, Style.White); Cap(47, 46, 47, 60, 3, Style.White);
                     break;
                 case IconKind.Idle: // Errling mit Fragezeichen: hat nichts zu tun
                     Head(34, 32);

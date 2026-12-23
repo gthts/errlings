@@ -145,11 +145,11 @@ namespace Errlings.View
             else if (b.StuckSeconds >= Balance.StuckCloudSeconds) text = IconText.Replace(b.Problem);
             else if (b.SinceHit < 4f) text = $"{Mathf.CeilToInt(100 * b.Health / b.Type.Health)} %";
             _label.Write(text, b.SinceHit < 4f ? Style.Bad * 0.8f : Style.Ink);
-            _labelRoot.localPosition = new Vector3(0, Top + 0.2f, 0);
+            _labelRoot.localPosition = new Vector3(0, Top + (done ? 0.85f : 0.2f), 0);
 
             bool cloudy = b.StuckSeconds >= Balance.StuckCloudSeconds && b.Faction == 0;
             _cloud.SetActive(cloudy);
-            if (cloudy) _cloud.transform.localPosition = new Vector3(Mathf.Sin(time * 1.3f) * 0.15f, Top + 0.75f, 0);
+            if (cloudy) _cloud.transform.localPosition = new Vector3(Mathf.Sin(time * 1.3f) * 0.15f, Top + 1.4f, 0);
             // Ein Treffer lässt das Haus wackeln.
             Root.transform.localRotation = Quaternion.Euler(0, 0, b.SinceHit < 0.3f ? Mathf.Sin(b.SinceHit * 60f) * 2.5f : 0);
 
@@ -212,9 +212,12 @@ namespace Errlings.View
                         c.transform.localPosition = new Vector3(0, 0.25f + i * 0.11f, -0.4f + row * 0.45f);
                         c.transform.localScale = Vector3.one * 0.8f;
                     }
+                    // Auf Baustellen nennt schon das Bauschild die Mengen.
+                    if (!Building.IsComplete) { row++; continue; }
                     var tag = new GameObject("zahl");
                     tag.transform.SetParent(holder, false);
-                    tag.transform.localPosition = new Vector3(0, 0.45f + Mathf.Min(n, 8) * 0.11f + row * 0.42f, -0.4f + row * 0.45f);
+                    // Über Dachhöhe, sonst schneidet das Schild ins Haus.
+                    tag.transform.localPosition = new Vector3(0, Top + 0.15f + row * 0.4f, -0.4f + row * 0.45f);
                     tag.AddComponent<Billboard>();
                     new IconSign(tag.transform, 0.22f).Write($"{n} {IconText.Of(good)}", Style.Ink);
                     tag.GetComponent<Billboard>().TextHeight = 0.22f;

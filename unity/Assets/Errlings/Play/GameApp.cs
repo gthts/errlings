@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Errlings.Play
 {
-    public enum Phase { Title, Setup, Playing, Paused, Over }
+    public enum Phase { Title, Lessons, Setup, Playing, Paused, Over }
 
     /// <summary>
     /// Spielablauf: Startmenü mit Landschaftsvorschau, Partie, Pause, Ende. Läuft bewusst nach dem
@@ -88,8 +88,8 @@ namespace Errlings.Play
             Phase = Phase.Title;
         }
 
-        /// <summary>Feste kleine Karte, ruhige Errlinge, untätiger Gegner.</summary>
-        public void StartTutorial()
+        /// <summary>Feste kleine Karte, ruhige Errlinge, untätiger Gegner. Teil 0 bis 2.</summary>
+        public void StartTutorial(int chapter)
         {
             var normal = _settings.Size;
             _settings.Size = MapSize.Klein;
@@ -97,11 +97,13 @@ namespace Errlings.Play
             NewLandscape(7);
             _settings.Size = normal;
             Phase = Phase.Playing;
+            if (chapter == 1) Scenario.TradingVillage(Sim);
+            if (chapter == 2) Scenario.Stronghold(Sim);
             var hall = Sim.TownHall(0).Center;
             foreach (var p in Players) p.Reset(new Vec2(hall.X, hall.Y - 1));
             _ai = null;
             _advisor = null;
-            Tutorial = new Tutorial(Sim, Players, ShowTitle);
+            Tutorial = new Tutorial(chapter, Sim, Players, ShowTitle, StartTutorial);
             PanelRevision++;
         }
 
@@ -179,10 +181,19 @@ namespace Errlings.Play
                 case Phase.Title:
                     return ("Errlings", "", new List<MenuEntry>
                     {
-                        new MenuEntry("Tutorial", StartTutorial, true, IconKind.Finger),
+                        new MenuEntry("Tutorial", () => { Phase = Phase.Lessons; PanelRevision++; }, true, IconKind.Finger),
                         new MenuEntry("Einmal-Spiel", () => { Phase = Phase.Setup; PanelRevision++; }, true, IconKind.Hand),
                         QuitEntry("Beenden")
                     });
+                case Phase.Lessons:
+                    var lessons = new List<MenuEntry>();
+                    for (int i = 0; i < Play.Tutorial.Chapters.Length; i++)
+                    {
+                        int chapter = i;
+                        lessons.Add(new MenuEntry($"{i + 1}. {Play.Tutorial.Chapters[i]}", () => StartTutorial(chapter)));
+                    }
+                    lessons.Add(new MenuEntry("Zurück", () => { Phase = Phase.Title; PanelRevision++; }) { Apart = true });
+                    return ("Tutorial", "Am besten der Reihe nach.", lessons);
                 case Phase.Setup:
                     return ("Einmal-Spiel", "Vertreibt das Volk mit den roten Halstüchern,\nbevor es euch vertreibt!", new List<MenuEntry>
                     {

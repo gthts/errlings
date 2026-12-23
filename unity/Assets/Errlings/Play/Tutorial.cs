@@ -6,86 +6,60 @@ using UnityEngine;
 namespace Errlings.Play
 {
     /// <summary>
-    /// Führt Schritt für Schritt durch Bedienung und Wirtschaftskreislauf. Jeder Schritt wartet, bis einer
-    /// der Spieler ihn ausgeführt hat (reine Erklärungen: „Weiter“). Überspringen geht immer.
+    /// Führt Schritt für Schritt durch ein Thema. Jeder Schritt wartet, bis einer der Spieler ihn ausgeführt
+    /// hat (reine Erklärungen: „Weiter“). Überspringen geht immer. Die Lektionen der drei Teile stehen in
+    /// den Dateien Tutorial.*.cs.
     /// </summary>
-    public sealed class Tutorial
+    public sealed partial class Tutorial
     {
+        public static readonly string[] Chapters = { "Grundlagen", "Handel und Engpässe", "Streit und Türme" };
+        /// <summary>So lange muss die Lupe auf demselben Errling oder Haus bleiben.</summary>
+        public const float LookSeconds = 5f, BuildingLookSeconds = 3f;
+
         private sealed class Step
         {
             public string Title, Text;
             public Func<bool> Done;
+            /// <summary>Einmal beim Betreten.</summary>
             public Action Enter;
+            /// <summary>Jeden Takt, solange der Schritt offen ist.</summary>
+            public Action Keep;
+            /// <summary>Beim Überspringen: nachholen, was spätere Schritte brauchen.</summary>
+            public Action Skip;
         }
 
         private readonly Simulation _sim;
         private readonly PlayerController[] _players;
         private readonly Action _finish;
+        private readonly Action<int> _continue;
         private readonly List<Step> _steps = new List<Step>();
         private readonly Vector3[] _centers = new Vector3[2];
         private readonly float[] _spans = new float[2], _yaws = new float[2];
-        private bool _tickled;
         private float _praise;
         private int _revision;
 
+        public int Chapter { get; }
         public int Index { get; private set; }
         public int Count => _steps.Count;
 
-        public Tutorial(Simulation sim, PlayerController[] players, Action finish)
+        public Tutorial(int chapter, Simulation sim, PlayerController[] players, Action finish, Action<int> next)
         {
+            Chapter = chapter;
             _sim = sim;
             _players = players;
             _finish = finish;
-            Script();
+            _continue = next;
+            if (chapter == 0) Basics();
+            else if (chapter == 1) Trading();
+            else Fighting();
             Enter();
         }
 
-        private void Add(string title, string text, Func<bool> done = null, Action enter = null) =>
-            _steps.Add(new Step { Title = title, Text = text, Done = done, Enter = enter });
-
-        private void Script()
+        private Step Add(string title, string text, Func<bool> done = null)
         {
-            Add("Willkommen!", "Die kleinen Wesen mit den grünen Haaren\nsind eure Errlinge. Ich zeige euch,\nwie man sie versorgt.\nZielt auf „Weiter“ und drückt den Trigger.");
-            Add("Umsehen", "Bewegt den Stick:\ndie Karte verschiebt sich.",
-                () => Any(p => (p.View.Center - _centers[p.Player]).magnitude > 3f));
-            Add("Karte ziehen", "Zeigt mit der Hand auf eine freie Stelle,\nhaltet den Trigger und zieht.",
-                () => Any(p => (p.View.Center - _centers[p.Player]).magnitude > 3f));
-            Add("Stick umschalten", "Drückt auf den Stick. Oben rechts steht\ndann „Drehen + Zoom“.",
-                () => Any(p => p.Turning));
-            Add("Näher und weiter", "Stick nach oben holt euch heran,\nnach unten hebt euch in die Höhe.",
-                () => Any(p => Mathf.Abs(Mathf.Log(p.View.Span / _spans[p.Player])) > 0.25f));
-            Add("Drehen", "Stick nach links oder rechts\ndreht die Karte.",
-                () => Any(p => Mathf.Abs(Mathf.DeltaAngle(p.View.Yaw, _yaws[p.Player])) > 30f));
-            Add("Zurück zum Verschieben", "Drückt noch einmal auf den Stick.",
-                () => Any(p => !p.Turning));
-            Add("Holz", "Greift einen Errling (Trigger halten)\nund setzt ihn auf einen Baum.\nX springt zu einem, der nichts tut.",
-                () => Working(JobKind.Lumber));
-            Add("Steine", "Setzt einen zweiten Errling\nauf einen grauen Felsen.", () => Working(JobKind.Mine));
-            Add("Werkzeug wählen", "Tasten 1 und 2 blättern durch die\nWerkzeuge. Bleibt bei der Lupe stehen,\nnach zwei Sekunden habt ihr sie.",
-                () => Any(p => p.Tool == Tool.Lens));
-            Add("Nachsehen", "Zeigt mit der Lupe auf einen Errling.\nSein Haar verrät die Laune schon von\nweitem: hängt es, ist er unzufrieden.",
-                () => Any(p => p.Inspecting));
-            Add("Ein Feld planen", "Wählt das Werkzeug Bauplan,\ndann „Feld“, und setzt es\nauf eine freie Wiese.",
-                () => Has(BuildingKind.Field, false));
-            Add("Material holen", "Eine Baustelle braucht Material.\nSetzt einen Errling auf das Rathaus:\nEr wird Bote und trägt Waren.",
-                () => Working(JobKind.Carrier) || Has(BuildingKind.Field, true));
-            Add("Bauen", "Setzt einen Errling (Hand-Werkzeug)\nauf die Baustelle, bis das Feld fertig ist.",
-                () => Has(BuildingKind.Field, true));
-            Add("Korn", "Setzt einen Errling auf das Feld.\nEr baut Getreide an.", () => WorksAt(BuildingKind.Field));
-            Add("Sägewerk", "Plant ein Sägewerk und baut es.\nDer Bote bringt das Material,\nein Errling auf der Baustelle baut.",
-                () => Has(BuildingKind.Sawmill, true));
-            Add("Bretter", "Setzt einen Errling ins Sägewerk.\nDer Bote bringt ihm Stämme.", () => WorksAt(BuildingKind.Sawmill));
-            Add("Bäckerei", "Jetzt könnt ihr eine Bäckerei\nplanen und bauen.", () => Has(BuildingKind.Bakery, true));
-            Add("Brot", "Setzt einen Errling in die Bäckerei.\nAus Korn wird Brot: Damit ist der\nKreislauf geschlossen!",
-                () => WorksAt(BuildingKind.Bakery));
-            Add("Abgelenkt!", "Ein Errling träumt vor sich hin.\nWählt den Zeigefinger und kitzelt ihn.\nX bringt euch hin.",
-                () => _tickled, Distract);
-            Add("Streng sein", "Mit der Faust droht ihr einem Errling.\nEr passt dann besser auf,\nist aber beleidigt.",
-                () => _sim.Errlings.Exists(e => e.Faction == 0 && e.ThreatSeconds > 0));
-            Add("Feierabend", "Im echten Spiel werden Errlinge müde,\ngehen heim und essen. Wohnhäuser geben\nBetten und Nachwuchs. Danach muss man\nmanche wieder an die Arbeit setzen.");
-            Add("Gewitterwolken", "Eine Wolke über einem Haus heißt:\nDa klemmt etwas. Seht mit der Lupe nach,\nsonst laufen die Arbeiter davon.");
-            Add("Gold und Kampf", "Ein Errling am Hafen verdient Gold.\nDamit wertet ihr das Rathaus auf und baut\nRaufschule und Wachturm. Raufbolde neben\ngegnerischen Häusern reißen sie ein.");
-            Add("Geschafft!", "Jetzt könnt ihr ein Einmal-Spiel wagen.\nDer Menü-Knopf (Y) pausiert jederzeit.");
+            var step = new Step { Title = title, Text = text, Done = done };
+            _steps.Add(step);
+            return step;
         }
 
         private bool Any(Func<PlayerController, bool> test)
@@ -103,36 +77,47 @@ namespace Errlings.Play
         private bool Has(BuildingKind kind, bool complete) =>
             _sim.Buildings.Exists(b => b.Faction == 0 && b.Type.Kind == kind && (b.IsComplete || !complete));
 
-        private void Distract()
+        private Building Own(BuildingKind kind) => _sim.Buildings.Find(b => b.Faction == 0 && b.Type.Kind == kind);
+
+        /// <summary>Alle Spieler schauen dorthin; das Ziel liegt etwas hinter der Mitte, frei von der Tafel.</summary>
+        private void Show(Vec2 place, float span = 16f)
         {
-            var e = _sim.Errlings.Find(x => x.Faction == 0 && x.Activity == null && x.HeldBy < 0 && !x.IsChild);
-            if (e != null) _sim.Interrupt(e, new DaydreamActivity());
+            foreach (var p in _players)
+            {
+                var target = new Vector3(place.X, p.View.Center.y, place.Y);
+                var toPlayer = p.Eye - target;
+                toPlayer.y = 0;
+                p.View.Center = target + toPlayer.normalized * (span * 0.15f);
+                p.View.Span = span;
+            }
         }
 
         private void Enter()
         {
             _revision++;
-            _tickled = false;
             _praise = 0;
+            _tickled = false;
+            var step = _steps[Index];
+            step.Enter?.Invoke();
             foreach (var p in _players)
             {
                 _centers[p.Player] = p.View.Center;
                 _spans[p.Player] = p.View.Span;
                 _yaws[p.Player] = p.View.Yaw;
             }
-            _steps[Index].Enter?.Invoke();
         }
 
-        public void Next()
+        private void Next()
         {
             if (Index + 1 >= _steps.Count) { _finish(); return; }
             Index++;
             Enter();
         }
 
-        public void OnEvent(SimEvent ev)
+        private void SkipStep()
         {
-            if (ev.Kind == SimEventKind.Giggle && ev.Faction == 0) _tickled = true;
+            _steps[Index].Skip?.Invoke();
+            Next();
         }
 
         /// <summary>True in dem Augenblick, in dem ein Schritt erledigt wurde.</summary>
@@ -144,9 +129,7 @@ namespace Errlings.Play
                 if ((_praise -= dt) <= 0) Next();
                 return false;
             }
-            // Die Tagträumerei vergeht von selbst: dann träumt der Nächste.
-            if (step.Enter != null && !_tickled &&
-                !_sim.Errlings.Exists(e => e.Faction == 0 && e.Activity is DaydreamActivity)) step.Enter();
+            step.Keep?.Invoke();
             if (step.Done == null || !step.Done()) return false;
             _praise = 1.5f;
             _revision++;
@@ -157,8 +140,15 @@ namespace Errlings.Play
         {
             var step = _steps[Index];
             var entries = new List<MenuEntry>();
+            bool last = Index + 1 == _steps.Count;
             if (_praise <= 0)
-                entries.Add(new MenuEntry(Index + 1 == _steps.Count ? "Fertig" : step.Done == null ? "Weiter" : "Überspringen", Next));
+            {
+                if (last && Chapter + 1 < Chapters.Length)
+                    entries.Add(new MenuEntry("Weiter mit Teil " + (Chapter + 2), () => _continue(Chapter + 1)));
+                if (last) entries.Add(new MenuEntry("Zum Start", _finish));
+                else if (step.Done == null) entries.Add(new MenuEntry("Weiter", Next));
+                else entries.Add(new MenuEntry("Überspringen", SkipStep));
+            }
             string title = _praise > 0 ? "Prima!" : $"{Index + 1}/{_steps.Count}  {step.Title}";
             return (title, step.Text, entries, _revision);
         }

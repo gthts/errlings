@@ -40,4 +40,4 @@ Einen Spielstand auf Platte gibt es noch nicht.
 
 Alle Anzeigen laufen über `View/IconText`: `{Name}` im Text wird zum Symbol `IconKind.Name`, z. B.
 `"4 {Log}  2 {Stone}"`. Waren: `IconText.Of(Good)`. Symbole: Log, Plank, Stone, Grain, Bread, Fish, Smoked,
-Gold, Food (Essen), Person (Errlinge), Idle (ohne Arbeit). Die Übersicht (B) zeigt die Zeichenerklärung.
+Gold, Food (Essen), Person (Errlinge), Idle (ohne Arbeit), StickPan, StickTurn. Die Übersicht (B) zeigt die Zeichenerklärung.

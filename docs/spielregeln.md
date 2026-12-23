@@ -75,7 +75,17 @@ Partien dauern 27–60 Minuten. Ein Volk braucht etwa 5–10 Eingriffe je Minute
 
 ## Tutorial
 
-25 Schritte (`Play/Tutorial.cs`): Bedienung, dann der Kreislauf Holz/Stein → Feld → Sägewerk → Bäckerei → Brot,
+drei Teile (`Play/Tutorial.cs`): Bedienung, dann der Kreislauf Holz/Stein → Feld → Sägewerk → Bäckerei → Brot,
 dann Kitzeln, Drohen und Erklärungen zu Schlaf, Gewitterwolke, Hafen und Kampf. Jeder Schritt lässt sich
 überspringen. Feste kleine Karte, der Gegner tut nichts, und im ruhigen Modus (`MatchSettings.Calm`) wird
 niemand müde, lässt sich ablenken oder läuft davon.
+
+## Tutorial
+
+| Teil | Start | Inhalt |
+|---|---|---|
+| 1 Grundlagen | leeres Dorf | Bedienung, Lupe (5 s auf einen Errling), Holz bis Brot, Kitzeln, Drohen |
+| 2 Handel und Engpässe | fertiges Dorf mit zwei Gewitterwolken, kein Bote | Engpässe lesen und beheben, Lieferfaden, Fisch, Holzstapel, Wohnraum, Karawane, Rathaus |
+| 3 Streit und Türme | gut versorgtes Dorf, Rathaus Stufe 2 | Raufschule, Raufbolde, Wachturm, Angriff dreier Roter, ein Haus einreißen |
+
+In allen Teilen gilt „ruhig“ (niemand wird müde oder läuft davon), der Gegner-Computer ist aus.

@@ -1,5 +1,11 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 8
+
+Rückmeldung zu 6: Tutorial prima; Bestandsschilder ragten ins Haus; Stick-Modus als festes Symbol; Ende zu
+grob; Lupenübung erledigte sich zufällig. Umgesetzt: Schilder über Dachhöhe, Modussymbol in der Brettecke,
+Lupe 5 s, Tutorial in drei Teilen mit vorbereiteten Dörfern.
+
 ## Prototyp 7
 
 Rückmeldung: ausgeschriebene Warennamen sind sperrig. Umgesetzt: gezeichnete Symbole in Bestandsanzeige,

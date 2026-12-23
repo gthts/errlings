@@ -77,3 +77,9 @@ Die Kamera-Objekte, die man dem SDK übergibt, bewegen sich **nicht** mit dem Ko
 - Modelle: `MeshBuilder` liefert gerundete, leicht krumme Quader, knubbelige Ellipsoide, gebogene Spitzen,
   wellige Tannensäume und Schindeldächer. `Sketch.shader` malt Stufenlicht mit fransigen Grenzen und Schraffur.
 - Schilder: Neun-Teile-Kärtchen (`Sprites.Card`), damit der gezeichnete Rand überall gleich dick ist.
+
+## Tutorial
+
+`Play/Tutorial.cs` ist die Ablaufsteuerung (Schritte mit `Done`, `Enter`, `Keep`, `Skip`); die Lektionen stehen
+in `Tutorial.Grundlagen.cs`, `Tutorial.Handel.cs`, `Tutorial.Streit.cs`. Die vorbereiteten Dörfer, der
+Übungsangriff und der Vorposten sind reine Simulation: `Sim/World/Scenario.cs`.

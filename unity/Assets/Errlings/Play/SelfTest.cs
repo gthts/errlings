@@ -168,6 +168,9 @@ namespace Errlings.Play
             yield return Click(P.ShownGamePanel.EntryPosition(4));
             Check(App.Phase == Phase.Title, "Zurück führt zum Start");
             yield return Click(P.ShownGamePanel.EntryPosition(0));
+            Check(App.Phase == Phase.Lessons, "Tutorial öffnet die Auswahl der Teile");
+            yield return Shot("00-teile");
+            yield return Click(P.ShownGamePanel.EntryPosition(0));
             Check(App.Tutorial != null, "Tutorial startet");
         }
 
@@ -245,6 +248,13 @@ namespace Errlings.Play
             Aim(Ground(seen.Position) + Vector3.up * 0.35f);
             yield return Frames(10);
             yield return Shot("t08-lupe");
+            Check(App.Tutorial.Index == 10, "Kurzes Zeigen genügt nicht");
+            // Dem Errling folgen, bis die fünf Sekunden um sind.
+            for (float t = 0; t < 6f && App.Tutorial.Index == 10; t += Time.deltaTime)
+            {
+                Aim(Ground(seen.Position) + Vector3.up * 0.35f);
+                yield return null;
+            }
             yield return Passed(10);
             field = Plan(sim, BuildingKind.Field); yield return Passed(11);
             Put(sim, hall.Center); yield return Passed(12);
@@ -264,12 +274,101 @@ namespace Errlings.Play
             yield return Passed(19);
             sim.Execute(new ThreatenErrling(0, sim.Errlings.First(e => e.Faction == 0).Id)); yield return Passed(20);
             Check(sim.Errlings.All(e => !e.IsAsleep), "im Tutorial schläft niemand");
-            for (int step = 21; App.Tutorial != null && step < 25; step++)
+            yield return Frames(5);
+            yield return Shot("t21-ende");
+            yield return Click(P.ShownLesson.EntryPosition(0));
+            Check(App.Tutorial != null && App.Tutorial.Chapter == 1, "weiter mit Teil 2");
+        }
+
+        /// <summary>Teil 2: Engpässe, Handel, Aufwertung.</summary>
+        private IEnumerator TradingRun()
+        {
+            var sim = App.Sim;
+            var hall = sim.TownHall(0);
+            var mill = sim.Buildings.First(b => b.Faction == 0 && b.Type.Kind == BuildingKind.Sawmill);
+            var bakery = sim.Buildings.First(b => b.Faction == 0 && b.Type.Kind == BuildingKind.Bakery);
+            var field = sim.Buildings.First(b => b.Faction == 0 && b.Type.Kind == BuildingKind.Field);
+            var depot = sim.Buildings.First(b => b.Faction == 0 && b.Type.Kind == BuildingKind.Warehouse);
+            yield return Frames(30);
+            yield return Shot("u01-dorf");
+            Check(mill.Problem != null && bakery.Problem != null, "beide Engpässe bestehen");
+            yield return Click(P.ShownLesson.EntryPosition(0));
+            yield return Passed(0);
+            // Lupe aufs Sägewerk
+            yield return Press(Buttons.ToolPrevious);
+            yield return new WaitForSeconds(2.3f);
+            for (float t = 0; t < 5f && App.Tutorial.Index == 1; t += Time.deltaTime)
             {
-                yield return Frames(5);
-                yield return Click(P.ShownLesson.EntryPosition(0));
-                yield return Frames(5);
+                Aim(App.World.Terrain.World(mill.Center) + Vector3.up * 0.6f);
+                yield return null;
             }
+            yield return Shot("u02-lupe");
+            yield return Passed(1);
+            Put(sim, hall.Center); yield return Passed(2);
+            Put(sim, field.Center); yield return Passed(3);
+            yield return Frames(5);
+            yield return Click(P.ShownLesson.EntryPosition(0));
+            yield return Passed(4);
+            sim.Execute(new SetDeliveryRoute(0, mill.Id, depot.Id)); yield return Passed(5);
+            var hut = Plan(sim, BuildingKind.FisherHut);
+            Put(sim, hut.Center); yield return Passed(6);
+            var water = sim.Map.FindNear(hall.Center.ToCell(), 30, c => sim.Map[c].Terrain == TerrainKind.Water &&
+                sim.Map.FindNear(c, 2, sim.Map.IsWalkable) != null);
+            Put(sim, water.Value.Center); yield return Passed(7);
+            Put(sim, hut.Center); yield return Passed(8);
+            Put(sim, Plan(sim, BuildingKind.LogPile).Center); yield return Passed(9);
+            Put(sim, Plan(sim, BuildingKind.House).Center); yield return Passed(10);
+            yield return Frames(5);
+            yield return Shot("u12-hafen");
+            Put(sim, sim.Harbors[0].Center); yield return Passed(11);
+            yield return Passed(12);
+            yield return Frames(5);
+            yield return Shot("u14-rathaus");
+            Check(sim.Execute(new UpgradeTownHall(0)), "Rathaus lässt sich aufwerten");
+            yield return Passed(13);
+            yield return Frames(5);
+            yield return Click(P.ShownLesson.EntryPosition(0));
+            Check(App.Tutorial != null && App.Tutorial.Chapter == 2, "weiter mit Teil 3");
+        }
+
+        /// <summary>Teil 3: Ausbildung, Turm, Angriff abwehren, Haus einreißen.</summary>
+        private IEnumerator FightingRun()
+        {
+            var sim = App.Sim;
+            yield return Frames(30);
+            yield return Shot("v01-dorf");
+            yield return Click(P.ShownLesson.EntryPosition(0));
+            yield return Passed(0);
+            var school = Plan(sim, BuildingKind.BrawlSchool);
+            for (int i = 0; i < school.Type.MaxBuilders; i++) Put(sim, school.Center);
+            yield return Passed(1);
+            Put(sim, school.Center);
+            Put(sim, school.Center);
+            yield return Passed(2);
+            var tower = Plan(sim, BuildingKind.Watchtower);
+            Put(sim, tower.Center);
+            Put(sim, tower.Center);
+            yield return Passed(3);
+            yield return Frames(20);
+            yield return Shot("v05-angriff");
+            // Alle Raufbolde und ein paar Helfer neben die Angreifer setzen.
+            for (int round = 0; round < 12 && App.Tutorial.Index == 4; round++)
+            {
+                var foe = sim.Errlings.FirstOrDefault(e => e.Faction == 1 && e.Job.Kind == JobKind.Fight);
+                if (foe != null)
+                    foreach (var e in sim.Errlings.Where(e => e.Faction == 0 && !e.IsChild && e.Job.Kind != JobKind.Fight)
+                                 .OrderByDescending(e => e.IsFighter).Take(3).ToList())
+                        if (sim.Execute(new PickUpErrling(0, 0, e.Id))) sim.Execute(new DropErrling(0, e.Id, foe.Position));
+                for (int i = 0; i < 40 && App.Tutorial.Index == 4; i++) { App.Advance(0.2f); yield return null; }
+            }
+            yield return Passed(4);
+            yield return Frames(20);
+            yield return Shot("v06-gegenbesuch");
+            var target = sim.Buildings.First(b => b.Faction == 1 && b.Type.Kind == BuildingKind.House);
+            for (int i = 0; i < 6; i++) Put(sim, sim.ApproachPoint(target, sim.TownHall(0).Center));
+            yield return Passed(5);
+            yield return Frames(5);
+            yield return Click(P.ShownLesson.EntryPosition(0));
             Check(App.Phase == Phase.Title && App.Tutorial == null, "Tutorial endet im Startmenü");
         }
 
@@ -277,6 +376,8 @@ namespace Errlings.Play
         {
             yield return Menus();
             yield return TutorialRun();
+            yield return TradingRun();
+            yield return FightingRun();
 
             App.NewLandscape(7);
             yield return Shot("01-start");
