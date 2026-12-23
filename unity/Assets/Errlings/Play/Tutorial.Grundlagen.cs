@@ -12,6 +12,18 @@ namespace Errlings.Play
             if (e != null) _sim.Interrupt(e, new DaydreamActivity());
         }
 
+        /// <summary>Sorgt dafür, dass so viele Errlinge ohne Arbeit herumstehen, die Y finden kann.</summary>
+        private void LeaveIdle(int count)
+        {
+            bool Grown(Errling e) => e.Faction == 0 && !e.IsChild && e.HeldBy < 0 && e.Activity == null;
+            int missing = count - _sim.Errlings.FindAll(e => Grown(e) && e.Job.Kind == JobKind.Idle).Count;
+            foreach (var e in _sim.Errlings.FindAll(e => Grown(e) && e.Job.Kind != JobKind.Idle))
+            {
+                if (missing-- <= 0) return;
+                _sim.SetJob(e, new IdleJob());
+            }
+        }
+
         private void Basics()
         {
             Add("Willkommen!", "Die kleinen Wesen mit den grünen Haaren\nsind eure Errlinge. Ich zeige euch,\nwie man sie versorgt.\nZielt auf „Weiter“ und drückt den Trigger.");
@@ -29,6 +41,10 @@ namespace Errlings.Play
                 p => !p.Turning);
             Personal("Holz", "Greift einen Errling (Trigger halten)\nund setzt ihn auf einen Baum.\nY springt zu einem, der nichts tut.",
                 p => (p.Deeds & Deed.PlacedLumberjack) != 0);
+            Personal("Mit den Augen des anderen", "Haltet X: Ihr seht den Ausschnitt, das\nWerkzeug und die Tafeln des anderen.\nLoslassen bringt euch zurück.",
+                p => (p.Deeds & Deed.Peeked) != 0).Pairs = true;
+            var agree = Add("Sprecht euch ab", "Seht ihr diese zwei Zeichen auf einer\nTafel, dann sprecht euch ab, wer die\nAufgabe erledigt. Der andere schaut\nam besten mit X zu.");
+            agree.Pairs = agree.Symbols = true;
             Add("Steine", "Setzt einen zweiten Errling\nauf einen grauen Felsen.", () => Working(JobKind.Mine));
             Personal("Werkzeug wählen", "Tasten 1 und 2 blättern durch die\nWerkzeuge. Bleibt bei der Lupe stehen,\nnach zwei Sekunden habt ihr sie.",
                 p => p.Tool == Tool.Lens);
@@ -59,8 +75,11 @@ namespace Errlings.Play
                 p => (p.Deeds & Deed.Threatened) != 0);
             Personal("Überblick", "Taste B zeigt „Unser Volk“: wer was tut,\nLaune und Vorräte. Oben links zeigen\nSonne und Mond die Tageszeit.",
                 p => (p.Deeds & Deed.SawOverview) != 0);
-            Personal("Mit den Augen des anderen", "Haltet X: Ihr seht den Ausschnitt, das\nWerkzeug und die Tafeln des anderen.\nLoslassen bringt euch zurück.",
-                p => (p.Deeds & Deed.Peeked) != 0).Pairs = true;
+            var idle = Personal("Untätige finden", "Einige stehen ohne Arbeit herum.\nDrückt Y: Die Ansicht springt zu einem\nvon ihnen. Noch einmal Y zeigt den\nnächsten.",
+                p => (p.Deeds & Deed.FoundIdle) != 0);
+            idle.Enter = () => LeaveIdle(2);
+            // Gibt der andere ihnen inzwischen Arbeit, muss trotzdem jemand zu finden sein.
+            idle.Keep = () => { if (Waiting(p => true)) LeaveIdle(1); };
             Add("Grundlagen geschafft!", "Ihr kennt jetzt die Grundlagen.\nTeil 2 zeigt Engpässe und Handel,\nTeil 3 Streit und Türme.");
         }
     }

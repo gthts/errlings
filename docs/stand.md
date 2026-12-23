@@ -1,5 +1,11 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 20
+
+Tutorial Teil 1: Zu zweit wird X jetzt vor der ersten gemeinsamen Aufgabe geübt, danach erklärt eine Tafel die
+beiden Spielersymbole (absprechen, der andere schaut mit X zu). Neuer Schritt „Untätige finden“ (Y), der selbst
+für Untätige sorgt.
+
 ## Prototyp 19
 
 „Unser Volk“ etwa doppelt so groß (zwei Spalten). Tutorial: Spielersymbole bei gemeinsamen Aufgaben, 5 s

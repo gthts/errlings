@@ -38,6 +38,8 @@ namespace Errlings.Play
             public Action Skip;
             /// <summary>Nur sinnvoll mit zwei Spielern; allein wird der Schritt ausgelassen.</summary>
             public bool Pairs;
+            /// <summary>Zeigt die beiden Spielersymbole, um sie zu erklären.</summary>
+            public bool Symbols;
         }
 
         private readonly Simulation _sim;
@@ -161,7 +163,7 @@ namespace Errlings.Play
         {
             if (Index + 1 >= _steps.Count) { _finish(); return; }
             Index++;
-            if (_steps[Index].Pairs && !Two && Index + 1 < _steps.Count) Index++;
+            while (_steps[Index].Pairs && !Two && Index + 1 < _steps.Count) Index++;
             Enter();
         }
 
@@ -214,7 +216,7 @@ namespace Errlings.Play
                 if (_passed[player]) { title = "Prima!"; body = "Jetzt noch der andere Spieler."; }
                 else title += "  (jeder)";
             }
-            return (title, body, entries, _revision, _praise <= 0 && Two && step.Each == null && step.Done != null);
+            return (title, body, entries, _revision, _praise <= 0 && Two && step.Each == null && (step.Done != null || step.Symbols));
         }
     }
 }

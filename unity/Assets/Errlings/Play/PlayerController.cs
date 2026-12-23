@@ -9,7 +9,7 @@ namespace Errlings.Play
 {
     /// <summary>Handgriffe, die das Tutorial jedem Spieler einzeln anrechnet.</summary>
     [System.Flags]
-    public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8, Woke = 16, SawOverview = 32, Marked = 64, Unmarked = 128, Reinforced = 256, Peeked = 512 }
+    public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8, Woke = 16, SawOverview = 32, Marked = 64, Unmarked = 128, Reinforced = 256, Peeked = 512, FoundIdle = 1024 }
 
     /// <summary>Was die Spieler gemeinsam haben; wird vom Spielablauf bereitgestellt.</summary>
     public interface IPlayHost
@@ -467,6 +467,7 @@ namespace Errlings.Play
                 (e.Job.Kind == JobKind.Idle && e.Activity == null || e.Activity != null && e.Activity.IsDistraction));
             if (list.Count == 0) { Toast("Alle sind beschäftigt!", 2f); return; }
             var pick = list[_idleCursor++ % list.Count];
+            Record(Deed.FoundIdle);
             View.Center = new Vector3(pick.Position.X, View.Center.y, pick.Position.Y);
             View.Span = Mathf.Min(View.Span, 14f);
             Toast($"{pick.Name}: {(pick.Activity != null ? pick.Activity.Label : pick.Job.Label)}", 2.5f);
