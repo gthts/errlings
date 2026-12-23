@@ -1,5 +1,9 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 14
+
+Tag und Nacht mit Tagesuhr; nachts wird gemeinsam geschlafen. Tutorial erklärt „Unser Volk“ (Taste B).
+
 ## Prototyp 13
 
 Halten mit Ladebalken, rotes X, Boten-Anzeige, Tutorial-Teil 4 (Launen und Feierabend).

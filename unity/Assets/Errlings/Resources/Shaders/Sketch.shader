@@ -17,6 +17,7 @@ Shader "Errlings/Sketch"
         #include "UnityCG.cginc"
         float _Outline, _Hatch, _ClipHeight, _Sway;
         fixed4 _Tint;
+        float _Night; // 0 = Tag, 1 = Nacht (global)
         float hash21(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
         float vnoise(float2 p)
         {
@@ -117,6 +118,8 @@ Shader "Errlings/Sketch"
                 col = lerp(col, ink, h * _Hatch);
                 // Papierkörnung
                 col *= 0.965 + 0.07 * vnoise(p.xz * 30.0 + p.y * 23.0);
+                // Nachts kühler und gedämpft, aber nie dunkel.
+                col *= lerp(float3(1, 1, 1), float3(0.6, 0.65, 0.87), _Night);
                 return fixed4(col, 1);
             }
             ENDCG

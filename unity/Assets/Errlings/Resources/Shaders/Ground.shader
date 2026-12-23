@@ -14,6 +14,7 @@ Shader "Errlings/Ground"
             #include "UnityCG.cginc"
 
             sampler2D _Field;
+            float _Night; // 0 = Tag, 1 = Nacht (global)
             float4 _Size; // Kartenbreite, -höhe in Feldern
             float4 _Grass, _Meadow, _Hill, _Sand, _Water, _Deep, _Ink, _White;
 
@@ -125,6 +126,8 @@ Shader "Errlings/Ground"
 
                 // Papierkörnung
                 col *= 0.96 + 0.08 * vnoise(w * 14);
+                // Nachts kühler und gedämpft, aber nie dunkel.
+                col *= lerp(float3(1, 1, 1), float3(0.6, 0.65, 0.87), _Night);
                 return fixed4(col, 1);
             }
             ENDCG

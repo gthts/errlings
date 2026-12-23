@@ -6,6 +6,8 @@ namespace Errlings.Sim
         public const float SecondsPerGameHour = 25f;
         public const float WorkHoursUntilTired = 8f;
         public const float SleepHours = 3.5f;
+        /// <summary>So viele Arbeitsstunden genügen, um bei Nacht schlafen zu gehen.</summary>
+        public const float TiredEnoughForNight = 4f;
         public const float BoredAfterHours = 4f;
         public const float BoredomMoodPerHour = 4f;
         public const float WalkSpeed = 1.7f;

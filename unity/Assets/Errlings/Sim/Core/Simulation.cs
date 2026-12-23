@@ -38,6 +38,11 @@ namespace Errlings.Sim
         private readonly Dictionary<int, (string text, float until)> _complaints = new Dictionary<int, (string, float)>();
 
         public float Time { get; private set; }
+        private float _clock;
+        /// <summary>Tageszeit in Spielstunden, 0 bis <see cref="DayCycle.Hours"/>.</summary>
+        public float Hour => (Time / Balance.SecondsPerGameHour + _clock) % DayCycle.Hours;
+        /// <summary>Stellt die Uhr vor, ohne dass sonst Zeit vergeht (Tutorial).</summary>
+        public void SkipTo(float hour) => _clock = (_clock + hour - Hour + DayCycle.Hours) % DayCycle.Hours;
         /// <summary>-1 solange die Partie läuft, sonst das siegreiche Volk.</summary>
         public int Winner { get; private set; } = -1;
 

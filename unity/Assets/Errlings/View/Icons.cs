@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Errlings.View
 {
     public enum IconKind { Hand, Fist, Finger, Grab, Build, Rope, Lens, Cloud, Sleep, Alarm, Heart, Talk, Dream, Animal, Angry, Food, Dot, Ring, Card,
-        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing }
+        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing, DialDay, DialNight, Sun, Moon }
 
     /// <summary>
     /// Zeichnet Symbole zur Laufzeit: Formen werden als Abstandsfelder vereinigt, mit Tuscherand und
@@ -112,6 +112,28 @@ namespace Errlings.View
                 case IconKind.Missing: // rotes X: hier fehlt ein Arbeiter
                     Cap(24, 24, 76, 76, 15, Style.Ink); Cap(24, 76, 76, 24, 15, Style.Ink);
                     Cap(24, 24, 76, 76, 10, Style.Bad); Cap(24, 76, 76, 24, 10, Style.Bad);
+                    break;
+                case IconKind.DialDay: // Tagesuhr: Himmel mit Wiese, darauf wandert die Sonne
+                    Disc(50, 50, 48, Style.Ink); Disc(50, 50, 43, Style.Water);
+                    Cap(24, 24, 76, 24, 11, Style.Grass);
+                    break;
+                case IconKind.DialNight:
+                    Disc(50, 50, 48, Style.Ink); Disc(50, 50, 43, new Color(0.34f, 0.36f, 0.58f));
+                    Disc(26, 66, 3, w); Disc(68, 74, 3, w); Disc(52, 56, 2.5f, w);
+                    Cap(24, 24, 76, 24, 11, Style.Pine);
+                    break;
+                case IconKind.Sun:
+                    for (int a = 0; a < 360; a += 45)
+                    {
+                        float dx = Mathf.Cos(a * Mathf.Deg2Rad), dy = Mathf.Sin(a * Mathf.Deg2Rad);
+                        Cap(50 + dx * 32, 50 + dy * 32, 50 + dx * 42, 50 + dy * 42, 5, Style.Gold);
+                    }
+                    Disc(50, 50, 24, Style.Gold);
+                    break;
+                case IconKind.Moon: // Sichel aus kurzen Bögen
+                    for (int a = 100; a <= 260; a += 20)
+                        Disc(62 + Mathf.Cos(a * Mathf.Deg2Rad) * 28, 50 + Mathf.Sin(a * Mathf.Deg2Rad) * 28,
+                            15 - Mathf.Abs(a - 180) * 0.11f, Style.Paper);
                     break;
                 case IconKind.Idle: // Errling mit Fragezeichen: hat nichts zu tun
                     Head(34, 32);

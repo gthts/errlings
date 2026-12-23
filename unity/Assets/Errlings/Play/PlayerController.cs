@@ -9,7 +9,7 @@ namespace Errlings.Play
 {
     /// <summary>Handgriffe, die das Tutorial jedem Spieler einzeln anrechnet.</summary>
     [System.Flags]
-    public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8, Woke = 16 }
+    public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8, Woke = 16, SawOverview = 32 }
 
     /// <summary>Was die Spieler gemeinsam haben; wird vom Spielablauf bereitgestellt.</summary>
     public interface IPlayHost
@@ -75,7 +75,7 @@ namespace Errlings.Play
         private readonly GameObject _cursor, _ring;
         private readonly MeshRenderer _cursorIcon;
         private readonly Note _hint, _hud, _toast;
-        private GameObject _mode;
+        private GameObject _mode, _dial, _star;
         private int _pointedErrling, _lookedBefore;
         private Building _pointedBuilding, _houseBefore;
         private float _lookGap, _buildingGap;
@@ -120,6 +120,9 @@ namespace Errlings.Play
             _toast = new Note(_root, "meldung");
             _mode = Sprites.Icon(IconKind.StickPan, _root, 1f, true, 105);
             FloatingPanel.SetLayer(_mode, Layer);
+            _dial = Sprites.Icon(IconKind.DialDay, _root, 1f, true, 104);
+            _star = Sprites.Icon(IconKind.Sun, _dial.transform, 0.36f, true, 106);
+            FloatingPanel.SetLayer(_dial, Layer);
             FloatingPanel.SetLayer(_root.gameObject, layer);
         }
 
@@ -210,7 +213,7 @@ namespace Errlings.Play
             else
             {
                 if ((pushed & Buttons.Menu) != 0) _host.TogglePause();
-                if ((pushed & Buttons.Overview) != 0) ShowOverview();
+                if ((pushed & Buttons.Overview) != 0) { ShowOverview(); Record(Deed.SawOverview); }
                 if ((pushed & Buttons.NextIdle) != 0) JumpToIdle();
                 if ((pushed & Buttons.Cancel) != 0) CancelAll();
 
@@ -784,7 +787,7 @@ namespace Errlings.Play
             // Dreht oder verschiebt sich die Karte, müssen offene Tafeln mitkommen und zum Betrachter zeigen.
             if (_menu != null) Hover(_menu, _menuAt ?? View.Center, 0.95f);
             if (_card != null && _cardAt.HasValue) Hover(_card, _cardAt.Value, 0.7f);
-            PlaceMode();
+            PlaceCorners();
             CountLooking(_lookedBefore, _houseBefore, dt);
 
             if ((_toastTime -= dt) <= 0) _toast.Write("");
@@ -794,26 +797,46 @@ namespace Errlings.Play
         }
 
         /// <summary>
-        /// Die Modusanzeige sitzt, vom Spieler aus gesehen, fest über der rechten hinteren Brettecke. Sie
-        /// schwebt hoch in der Luft, denn die Landschaft wirkt wie ein Diorama unter dem Brett. Damit sie dort
-        /// trotzdem auf dem Brett zu sehen ist, liegt sie auf der Sichtlinie vom Auge zur Ecke.
+        /// Modusanzeige und Tagesuhr sitzen, vom Spieler aus gesehen, fest über der rechten und der linken
+        /// hinteren Brettecke. Sie schweben hoch in der Luft, denn die Landschaft wirkt wie ein Diorama unter
+        /// dem Brett. Damit sie dort trotzdem auf dem Brett zu sehen sind, liegen sie auf der Sichtlinie vom
+        /// Auge zur Ecke.
         /// </summary>
-        private void PlaceMode()
+        private void PlaceCorners()
         {
-            _mode.SetActive(_host.GamePanel(Player) == null);
+            bool show = _host.GamePanel(Player) == null;
+            _mode.SetActive(show);
+            _dial.SetActive(show && _host.Sim != null);
+            PlaceAtCorner(_mode.transform, 1);
+            _mode.GetComponent<MeshRenderer>().sharedMaterial =
+                Sprites.IconMaterial(Turning ? IconKind.StickTurn : IconKind.StickPan, true, 105);
+            if (_host.Sim == null) return;
+
+            // Sonne bzw. Mond ziehen im Bogen von links nach rechts über das Zifferblatt.
+            PlaceAtCorner(_dial.transform, -1);
+            float hour = _host.Sim.Hour;
+            bool night = DayCycle.IsNight(hour) || hour >= DayCycle.Dawn;
+            float gone = night ? (hour - DayCycle.Nightfall) / (DayCycle.Hours - DayCycle.Nightfall) : hour / DayCycle.Nightfall;
+            float angle = Mathf.PI * (1f - Mathf.Clamp01(gone));
+            _star.transform.localPosition = new Vector3(Mathf.Cos(angle) * 0.27f, Mathf.Sin(angle) * 0.34f - 0.1f, 0);
+            _dial.GetComponent<MeshRenderer>().sharedMaterial =
+                Sprites.IconMaterial(night ? IconKind.DialNight : IconKind.DialDay, true, 104);
+            _star.GetComponent<MeshRenderer>().sharedMaterial =
+                Sprites.IconMaterial(night ? IconKind.Moon : IconKind.Sun, true, 106);
+        }
+
+        private void PlaceAtCorner(Transform t, int side)
+        {
             var far = -Near();
             var right = Vector3.Cross(Vector3.up, far);
-            var corner = View.Center + right * (View.Span * 0.47f) + far * (View.Span * 0.4f);
+            var corner = View.Center + right * (View.Span * 0.47f * side) + far * (View.Span * 0.4f);
             float above = Mathf.Max(0.01f, Eye.y - corner.y);
             float height = Mathf.Min(View.Span * 0.3f, above * 0.45f);
             float nearer = height / above; // Anteil des Wegs von der Ecke zum Auge
-            var t = _mode.transform;
             t.position = Vector3.Lerp(corner, Eye, nearer);
             t.rotation = Gaze;
             // Näher am Auge entsprechend kleiner, damit sie gleich groß erscheint.
             t.localScale = Vector3.one * (View.Span * 0.085f * (1f - nearer));
-            _mode.GetComponent<MeshRenderer>().sharedMaterial =
-                Sprites.IconMaterial(Turning ? IconKind.StickTurn : IconKind.StickPan, true, 105);
         }
 
         /// <summary>Kurze Aussetzer (Errling läuft weiter, Hand zittert) unterbrechen die Zählung nicht.</summary>

@@ -102,3 +102,9 @@ Lieferfaden); Bauaufgaben zählen gemeinsam.
 Ein wippendes rotes X steht über eigenen Baustellen ohne Bauleute und Werkstätten ohne Arbeiter.
 Die Zahl der Boten zeigen Rathaus-/Lagertafel und „Unser Volk“. Tutorial-Teil 4 erklärt Launen, Ablenkungen und
 den Tageslauf (`Scenario.Homestead`, `Tutorial.Launen.cs`).
+
+## Tag und Nacht
+
+Ein Tag dauert 12 Spielstunden (5 Minuten): Dämmerung ab Stunde 7,5, Nacht von 8,5 bis 11, dann Morgen
+(`Sim/Core/DayCycle.cs`). Nachts geht schlafen, wer mindestens 4 Stunden gearbeitet hat. Die Uhr über der linken
+hinteren Brettecke zeigt Sonne bzw. Mond. Die Färbung setzt der globale Shaderwert `_Night`.

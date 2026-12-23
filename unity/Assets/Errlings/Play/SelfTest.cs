@@ -291,9 +291,12 @@ namespace Errlings.Play
             P.Record(Deed.Poked);
             yield return Passed(19);
             sim.Execute(new ThreatenErrling(0, sim.Errlings.First(e => e.Faction == 0).Id)); P.Record(Deed.Threatened); yield return Passed(20);
+            yield return Press(Buttons.Overview);
+            yield return Passed(21);
+            yield return Press(Buttons.Cancel);
             Check(sim.Errlings.All(e => !e.IsAsleep), "im Tutorial schläft niemand");
             yield return Frames(5);
-            yield return Shot("t21-ende");
+            yield return Shot("t22-ende");
             yield return Click(P.ShownLesson.EntryPosition(0));
             Check(App.Tutorial != null && App.Tutorial.Chapter == 1, "weiter mit Teil 2");
         }
@@ -432,6 +435,9 @@ namespace Errlings.Play
             yield return Passed(6);
             yield return Passed(7);
             yield return Shot("w08-schlaf");
+            sim.SkipTo(9.8f);
+            yield return Frames(10);
+            yield return Shot("w08-nacht");
             var sleeper = sim.Errlings.First(e => e.Faction == 0 && e.IsAsleep);
             sim.Execute(new PokeErrling(0, sleeper.Id));
             P.Record(Deed.Woke);

@@ -57,12 +57,13 @@ namespace Errlings.Play
                 Show(_sad.Position, 11);
             };
 
-            Add("Der Tageslauf", "Nach etwa acht Arbeitsstunden (eine\nStunde dauert 25 Sekunden) gehen sie\nheim, essen und schlafen ein paar\nStunden. Wohnhäuser geben Betten.");
+            Add("Der Tageslauf", "Oben links zieht die Sonne: Ein Tag\ndauert fünf Minuten. Nachts und nach\nlanger Arbeit gehen sie heim, essen und\nschlafen. Wohnhäuser geben Betten.");
             var evening = Add("Feierabend", "Die Ersten sind müde. Seht zu, wie sie\nheimgehen, bis einer schläft (Zzz).",
                 () => _sim.Errlings.Exists(e => e.Faction == 0 && e.IsAsleep));
             evening.Enter = () =>
             {
                 _sim.Settings.Calm = false;
+                _sim.SkipTo(DayCycle.Dusk);
                 Tire(3);
                 Show(_sim.TownHall(0).Center, 18);
             };

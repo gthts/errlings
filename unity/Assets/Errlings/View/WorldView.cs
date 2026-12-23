@@ -78,6 +78,7 @@ namespace Errlings.View
 
         public void Update(float dt)
         {
+            Shader.SetGlobalFloat("_Night", DayCycle.Darkness(_sim.Hour));
             UpdateNodes();
             UpdateBuildings();
             UpdateErrlings(dt);

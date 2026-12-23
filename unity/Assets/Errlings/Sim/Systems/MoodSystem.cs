@@ -31,7 +31,9 @@ namespace Errlings.Sim
                 if (e.Mood < 65) e.ChangeMood(3 * hours);
             }
 
-            if (e.Tiredness >= Balance.WorkHoursUntilTired && e.Job.Kind != JobKind.Fight)
+            bool bedtime = e.Tiredness >= Balance.WorkHoursUntilTired ||
+                           DayCycle.IsNight(sim.Hour) && e.Tiredness >= Balance.TiredEnoughForNight;
+            if (bedtime && e.Job.Kind != JobKind.Fight)
             {
                 sim.Interrupt(e, new SleepActivity());
                 return;

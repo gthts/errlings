@@ -18,6 +18,7 @@ internal static class Program
         Run("Bauen mit Bote und Bauarbeitern", Building);
         Run("Klemmt 60/180 s", Stuck);
         Run("Stupsen, Drohen, Wecken", Hands);
+        Run("Nachts wird geschlafen", Night);
         Run("Partie KI gegen KI läuft", Match);
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -146,6 +147,20 @@ internal static class Program
         float mood = e.Mood;
         sim.Execute(new PokeErrling(0, e.Id));
         Check(!e.IsAsleep && e.Mood < mood, "Wecken");
+    }
+
+    private static void Night()
+    {
+        var sim = NewSim();
+        Calm(sim);
+        var e = sim.Errlings[0];
+        e.Tiredness = Balance.TiredEnoughForNight + 0.5f;
+        Run(sim, 5);
+        Check(!(e.Activity is SleepActivity), "schläft schon am Tag");
+        sim.SkipTo(DayCycle.Nightfall + 0.1f);
+        Run(sim, 2);
+        Check(e.Activity is SleepActivity, "geht nachts nicht schlafen");
+        Check(DayCycle.Darkness(3) == 0 && DayCycle.Darkness(10) == 1, "Dämmerung");
     }
 
     private static void Match()

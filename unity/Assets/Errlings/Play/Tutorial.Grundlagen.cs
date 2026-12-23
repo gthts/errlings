@@ -57,6 +57,8 @@ namespace Errlings.Play
             };
             Personal("Streng sein", "Mit der Faust droht ihr einem Errling.\nEr passt dann besser auf,\nist aber beleidigt.",
                 p => (p.Deeds & Deed.Threatened) != 0);
+            Personal("Überblick", "Taste B zeigt „Unser Volk“: wer was tut,\nLaune und Vorräte. Oben links zeigen\nSonne und Mond die Tageszeit.",
+                p => (p.Deeds & Deed.SawOverview) != 0);
             Add("Grundlagen geschafft!", "Ihr kennt jetzt die Grundlagen.\nTeil 2 zeigt Engpässe und Handel,\nTeil 3 Streit und Türme.");
         }
     }
