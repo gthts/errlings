@@ -32,7 +32,7 @@ namespace Errlings.Sim
         /// <summary>Teil 3: ein gut versorgtes Dorf mit aufgewertetem Rathaus, noch ohne Verteidigung.</summary>
         public static void Stronghold(Simulation sim)
         {
-            var hall = Stock(sim, planks: 40, stone: 40, logs: 30, bread: 60);
+            var hall = Stock(sim, planks: 30, stone: 30, logs: 20, bread: 50);
             hall.Level = 2;
             var mill = Build(sim, 0, BuildingKind.Sawmill, -5, 0);
             var bakery = Build(sim, 0, BuildingKind.Bakery, 5, -1);

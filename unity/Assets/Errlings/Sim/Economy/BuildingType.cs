@@ -60,7 +60,7 @@ namespace Errlings.Sim
         static BuildingCatalog()
         {
             Add(new BuildingType { Kind = BuildingKind.TownHall, Name = "Rathaus", Description = "Zentrales Lager, schaltet Gebäude frei",
-                Size = 3, Buildable = false, Health = 600, Beds = 6, StorageCapacity = 250 });
+                Size = 3, Buildable = false, Health = 600, Beds = 6, StorageCapacity = 150 });
             Add(new BuildingType { Kind = BuildingKind.House, Name = "Wohnhaus", Description = "4 Betten, hier wächst Nachwuchs",
                 Cost = new GoodsBag((Good.Log, 4), (Good.Stone, 2)), Beds = 4, MaxBuilders = 2 });
             Add(new BuildingType { Kind = BuildingKind.Field, Name = "Feld", Description = "Ein Bauer erntet hier Korn",

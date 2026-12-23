@@ -1,5 +1,9 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 10
+
+Rathaus fasst 150; Menüs und Infotafeln bleiben beim Drehen der Karte dem Betrachter zugewandt.
+
 ## Prototyp 9
 
 Rückmeldung: Lagergrenzen anzeigen; Stick-Symbol höher und weiter rechts. Umgesetzt wie beschrieben.

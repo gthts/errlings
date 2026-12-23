@@ -429,6 +429,18 @@ namespace Errlings.Play
             yield return Shot("04-werkzeugwahl");
             yield return Click(P.View.Center);
             Check(P.Tool == Tool.Build, "Werkzeug Bauplan gewählt (" + P.Tool + ")");
+            yield return Frames(3);
+            if (P.ShownMenu != null)
+            {
+                P.View.Yaw += 70;
+                yield return Frames(4);
+                float off = Quaternion.Angle(P.ShownMenu.Root.transform.rotation,
+                    Quaternion.LookRotation(P.View.Center - P.Eye, Vector3.up));
+                Check(off < 5f, $"Menü bleibt beim Drehen dem Betrachter zugewandt ({off:0}°)");
+                P.View.Yaw -= 70;
+                yield return Frames(3);
+            }
+            else Check(false, "Baumenü ist offen");
             yield return Shot("05-baumenue");
             _wand.State.Held = Buttons.Cancel;
             yield return Frames(3);

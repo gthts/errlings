@@ -92,6 +92,6 @@ In allen Teilen gilt „ruhig“ (niemand wird müde oder läuft davon), der Geg
 
 ## Lagerplatz
 
-Rathaus 250, Lagerhaus 120 (keine Stämme), Holzstapel 40 (nur Stämme), jeweils über alle Waren zusammen.
+Rathaus 150, Lagerhaus 120 (keine Stämme), Holzstapel 40 (nur Stämme), jeweils über alle Waren zusammen.
 Ist alles voll, warten Sammler und Boten. Angezeigt wird `Kiste belegt/Platz` an jedem eigenen Lager und in
 der Bestandsanzeige; Werkstätten zeigen ihre Stapel als `Anzahl/Grenze`.

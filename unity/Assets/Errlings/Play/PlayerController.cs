@@ -54,6 +54,7 @@ namespace Errlings.Play
         public float LookGoal;
         /// <summary>Offene Tafeln (für Tests).</summary>
         public FloatingPanel ShownGamePanel => _gamePanel;
+        public FloatingPanel ShownMenu => _menu;
         public FloatingPanel ShownLesson => _lesson;
         /// <summary>Stehende Tafel des Tutorials oder null.</summary>
         private FloatingPanel _lesson;
@@ -79,6 +80,8 @@ namespace Errlings.Play
         private ToolCarousel _carousel;
         private float _carouselTime;
         private FloatingPanel _menu, _card, _gamePanel;
+        /// <summary>Woran die offenen Tafeln hängen; danach werden sie in jedem Bild neu ausgerichtet.</summary>
+        private Vector3? _menuAt, _cardAt;
         private int _gameRevision = -1;
         private BuildingKind? _placing;
         private GameObject _preview;
@@ -500,6 +503,7 @@ namespace Errlings.Play
             }
             CloseMenu();
             _menu = new FloatingPanel(_root, Layer, "Was bauen wir?", "", entries);
+            _menuAt = null;
             Hover(_menu, View.Center, 0.95f);
         }
 
@@ -558,7 +562,8 @@ namespace Errlings.Play
             entries.Add(new MenuEntry("Schließen", null));
             CloseMenu();
             _menu = new FloatingPanel(_root, Layer, b.Type.Name, body, entries);
-            Hover(_menu, _host.World.Terrain.World(b.Center) + Vector3.up * 1.2f, 0.95f);
+            _menuAt = _host.World.Terrain.World(b.Center) + Vector3.up * 1.2f;
+            Hover(_menu, _menuAt.Value, 0.95f);
         }
 
         private string UseRope(Vector3 ground, Building building, bool down)
@@ -657,6 +662,7 @@ namespace Errlings.Play
                 _card = new FloatingPanel(_root, Layer, title, body, null, 0.65f);
                 _cardText = title + body;
             }
+            _cardAt = above;
             Hover(_card, above, 0.7f);
             _cardTime = 0.25f;
         }
@@ -684,6 +690,7 @@ namespace Errlings.Play
                           "{Smoked} Räucherfisch  {Gold} Gold\n{Food} Essen  {Person} Errlinge  {Idle} ohne Arbeit\n{Store} Lagerplatz";
             CloseMenu();
             _menu = new FloatingPanel(_root, Layer, "Unser Volk", body, new List<MenuEntry> { new MenuEntry("Schließen", null) });
+            _menuAt = null;
             Hover(_menu, View.Center, 0.95f);
         }
 
@@ -722,6 +729,9 @@ namespace Errlings.Play
                 t.rotation = Gaze;
             }
 
+            // Dreht oder verschiebt sich die Karte, müssen offene Tafeln mitkommen und zum Betrachter zeigen.
+            if (_menu != null) Hover(_menu, _menuAt ?? View.Center, 0.95f);
+            if (_card != null && _cardAt.HasValue) Hover(_card, _cardAt.Value, 0.7f);
             PlaceMode();
             CountLooking(_lookedBefore, _houseBefore, dt);
 
