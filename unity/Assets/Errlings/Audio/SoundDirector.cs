@@ -22,7 +22,9 @@ namespace Errlings.Audio
         private readonly bool _mute;
         private readonly GlassesMixer _glasses;
         private readonly AudioSource _source, _music;
-        private readonly Dictionary<Sound, AudioClip> _clips = new Dictionary<Sound, AudioClip>();
+        private readonly Dictionary<(Sound, int), AudioClip> _clips = new Dictionary<(Sound, int), AudioClip>();
+        /// <summary>Wann aus einem verstopften Haus wieder gemeckert wird (je Gebäude-Id).</summary>
+        private readonly Dictionary<int, float> _moanIn = new Dictionary<int, float>();
         public readonly Listener[] Listeners = new Listener[2];
         private float _scan, _work;
 
@@ -54,13 +56,13 @@ namespace Errlings.Audio
             PlayerPrefs.SetInt(SwapKey, _swap);
         }
 
-        private AudioClip Clip(Sound s)
+        private AudioClip Clip(Sound s, int voice = 0)
         {
-            if (_clips.TryGetValue(s, out var c)) return c;
-            var data = SoundBank.Get(s);
+            if (_clips.TryGetValue((s, voice), out var c)) return c;
+            var data = SoundBank.Get(s, voice);
             c = AudioClip.Create(s.ToString(), data.Length, 1, SoundBank.Rate, false);
             c.SetData(data, 0);
-            return _clips[s] = c;
+            return _clips[(s, voice)] = c;
         }
 
         private bool UsesGlasses => _glasses != null && _glasses.Count > 0;
@@ -75,7 +77,7 @@ namespace Errlings.Audio
         }
 
         /// <summary>Geräusch an einem Ort der Welt.</summary>
-        public void At(Sound s, Vec2 at, float volume = 1f)
+        public void At(Sound s, Vec2 at, float volume = 1f, int voice = 0)
         {
             if (_mute) return;
             if (UsesGlasses)
@@ -83,21 +85,21 @@ namespace Errlings.Audio
                 for (int p = 0; p < 2; p++)
                 {
                     float v = Loudness(p, at) * volume * Master;
-                    if (v > 0.02f) _glasses.Play(Speaker(p), SoundBank.Get(s), v);
+                    if (v > 0.02f) _glasses.Play(Speaker(p), SoundBank.Get(s, voice), v);
                 }
                 return;
             }
             float loud = Mathf.Max(Loudness(0, at), Loudness(1, at)) * volume * Master;
-            if (loud > 0.02f) _source.PlayOneShot(Clip(s), loud);
+            if (loud > 0.02f) _source.PlayOneShot(Clip(s, voice), loud);
         }
 
         /// <summary>Bedienton oder Meldung für einen Spieler (-1 = beide).</summary>
-        public void For(int player, Sound s, float volume = 1f)
+        public void For(int player, Sound s, float volume = 1f, int voice = 0)
         {
             if (_mute) return;
-            if (!UsesGlasses) { _source.PlayOneShot(Clip(s), volume * Master); return; }
+            if (!UsesGlasses) { _source.PlayOneShot(Clip(s, voice), volume * Master); return; }
             for (int p = 0; p < 2; p++)
-                if (player < 0 || player == p) _glasses.Play(Speaker(p), SoundBank.Get(s), volume * Master);
+                if (player < 0 || player == p) _glasses.Play(Speaker(p), SoundBank.Get(s, voice), volume * Master);
         }
 
         public void Update(Simulation sim, bool playing, float dt)
@@ -110,6 +112,7 @@ namespace Errlings.Audio
                 for (int p = 0; p < 2; p++) _glasses.Music(p, SoundBank.Get(Sound.Music), MusicVolume * Master);
                 _music.volume = UsesGlasses ? 0 : MusicVolume;
             }
+            if (playing) Complain(sim, dt);
             _work -= dt;
             if (!playing || _work > 0) return;
             _work = 0.16f;
@@ -128,6 +131,24 @@ namespace Errlings.Audio
                     case JobKind.Workshop: At(Sound.Knock, e.Position, 0.6f); break;
                     case JobKind.Fish: if (Random.value < 0.15f) At(Sound.Splash, e.Position, 0.5f); break;
                 }
+            }
+        }
+
+        /// <summary>Wer wegen Warenstau nicht weiterarbeiten kann, meckert alle paar Sekunden.</summary>
+        private void Complain(Simulation sim, float dt)
+        {
+            foreach (var b in sim.Buildings)
+            {
+                if (b.Faction != 0 || !b.Jammed) continue;
+                _moanIn.TryGetValue(b.Id, out float wait);
+                if ((wait -= dt) <= 0)
+                {
+                    var worker = sim.Errlings.Find(e => !e.Gone && e.HeldBy < 0 && e.Activity == null &&
+                                                        e.Job.Kind == JobKind.Workshop && e.Job.Building == b);
+                    if (worker != null) At(Sound.Moan, worker.Position, 0.9f, worker.Id);
+                    wait = Random.Range(5f, 8f);
+                }
+                _moanIn[b.Id] = wait;
             }
         }
 

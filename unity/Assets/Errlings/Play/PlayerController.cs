@@ -151,7 +151,12 @@ namespace Errlings.Play
         {
             if (_held == 0) return;
             var e = _host.Sim.FindErrling(_held);
-            if (e != null) { e.HeldBy = -1; e.Position = _heldFrom; }
+            if (e != null)
+            {
+                e.HeldBy = -1;
+                e.Position = _heldFrom;
+                _host.Sound.For(Player, Sound.Fall, 0.8f, e.Id);
+            }
             _held = 0;
         }
 
@@ -444,7 +449,7 @@ namespace Errlings.Play
                 {
                     if (sim.Execute(new DropErrling(Faction, e.Id, spot)))
                     {
-                        _host.Sound.At(Sound.Pop, spot);
+                        _host.Sound.For(Player, Sound.Fall, 0.8f, e.Id);
                         _host.World.Dust(spot, 4, 0.2f);
                         _held = 0;
                     }
@@ -469,7 +474,7 @@ namespace Errlings.Play
                 {
                     _held = errling.Id;
                     _heldFrom = errling.Position;
-                    _host.Sound.At(Sound.Pop, errling.Position);
+                    _host.Sound.For(Player, Sound.Lift, 0.8f, errling.Id);
                     CloseMenu();
                 }
                 return errling.Name;

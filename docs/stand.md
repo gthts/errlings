@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 11
+
+Wunsch: Stimmen und mehr Leben. Umgesetzt: „oooo“ beim Hochheben, „aaaa“ beim Loslassen, Meckern bei Warenstau,
+wiegende Bäume, springende Fische.
+
 ## Prototyp 10
 
 Rathaus fasst 150; Menüs und Infotafeln bleiben beim Drehen der Karte dem Betrachter zugewandt.

@@ -16,7 +16,21 @@ namespace Errlings.View
         /// <summary>Halstuchfarbe je Volk: 0 = Spieler (Himmelblau), 1 = Computer (Koralle).</summary>
         public static readonly Color[] Faction = { Hex(0x7FA8E0), Hex(0xE8897C) };
 
-        private static Material _sketch, _ghost, _terrain;
+        private static Material _sketch, _ghost, _terrain, _foliage;
+
+        /// <summary>Wie <see cref="Sketch"/>, wiegt sich aber im Wind.</summary>
+        public static Material Foliage
+        {
+            get
+            {
+                if (_foliage == null)
+                {
+                    _foliage = new Material(Sketch);
+                    _foliage.SetFloat("_Sway", 0.045f);
+                }
+                return _foliage;
+            }
+        }
 
         public static Color Hex(int rgb) =>
             new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 1f);

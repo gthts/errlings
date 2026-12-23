@@ -121,6 +121,7 @@ namespace Errlings.Play
             });
             _settings.Calm = false;
             World = new WorldView(Sim);
+            World.Splashed = at => Sound.At(Audio.Sound.Splash, at, 0.3f);
             foreach (var p in Players)
             {
                 p.Reset(new Vec2(Sim.Map.Width / 2f, Sim.Map.Height / 2f));

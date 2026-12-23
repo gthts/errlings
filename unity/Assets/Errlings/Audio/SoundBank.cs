@@ -6,18 +6,22 @@ namespace Errlings.Audio
     public enum Sound
     {
         Chop, Pick, Knock, Splash, Giggle, Grumble, Eek, Pop, Bell, Stork, Throw, Hit, Coin, Horn, Fanfare, Snore, Babble,
-        Chime, Click, Tick, Baby, Crumble, Music
+        Chime, Click, Tick, Baby, Crumble, Music,
+        /// <summary>Errling-Stimmen (siehe <see cref="Voice"/>): hochgehoben, losgelassen, Meckern.</summary>
+        Lift, Fall, Moan
     }
 
     /// <summary>Alle Klänge werden beim Start berechnet (mono, 44,1 kHz).</summary>
     public static class SoundBank
     {
         public const int Rate = 44100;
-        private static readonly Dictionary<Sound, float[]> Cache = new Dictionary<Sound, float[]>();
+        private static readonly Dictionary<(Sound, int), float[]> Cache = new Dictionary<(Sound, int), float[]>();
 
-        public static float[] Get(Sound s)
+        /// <param name="voice">Stimmlage, nur bei Errling-Stimmen von Belang.</param>
+        public static float[] Get(Sound s, int voice = 0)
         {
-            if (!Cache.TryGetValue(s, out var data)) Cache[s] = data = Make(s);
+            voice = s >= Sound.Lift ? voice % Voice.Count : 0;
+            if (!Cache.TryGetValue((s, voice), out var data)) Cache[(s, voice)] = data = Make(s, voice);
             return data;
         }
 
@@ -83,7 +87,7 @@ namespace Errlings.Audio
             return d;
         }
 
-        private static float[] Make(Sound s)
+        private static float[] Make(Sound s, int voice)
         {
             switch (s)
             {
@@ -118,6 +122,9 @@ namespace Errlings.Audio
                 case Sound.Tick: return Gen(0.03f, (t, u) => Sin(900, t) * (1 - u) * 0.16f);
                 case Sound.Baby: return Notes(new[] { 1047f, 1319f, 1568f, 1319f }, 0.1f, 0.3f, 0.15f);
                 case Sound.Crumble: return Mix(Noise(1.1f, 0.08f, 3.5f, 1.8f, 5), Noise(0.6f, 0.4f, 8, 0.5f, 6));
+                case Sound.Lift: return Voice.Lift(voice);
+                case Sound.Fall: return Voice.Fall(voice);
+                case Sound.Moan: return Voice.Moan(voice);
                 default: return Music();
             }
         }

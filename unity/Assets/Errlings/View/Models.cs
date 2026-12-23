@@ -130,6 +130,13 @@ namespace Errlings.View
             }
         });
 
+        /// <summary>Springender Fisch, Nase in Richtung +z.</summary>
+        public static Mesh Fish => Get("sprungfisch", b =>
+        {
+            b.Blob(V(0, 0, 0.02f), V(0.07f, 0.09f, 0.17f), Style.Fish, 8, 5);
+            b.Blob(V(0, 0, -0.19f), V(0.02f, 0.11f, 0.06f), Style.RoofBlue, 6, 4);
+        });
+
         public static Mesh Cargo(Good g) => Get("cargo" + g, b =>
         {
             var c = Style.Of(g);

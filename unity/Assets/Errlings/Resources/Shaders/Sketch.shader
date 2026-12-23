@@ -7,6 +7,7 @@ Shader "Errlings/Sketch"
         _Outline ("Konturbreite", Float) = 0.025
         _Hatch ("Schraffurstärke", Range(0,1)) = 0.55
         _ClipHeight ("Schnitthöhe", Float) = 10000
+        _Sway ("Wiegen im Wind", Float) = 0
     }
     SubShader
     {
@@ -14,7 +15,7 @@ Shader "Errlings/Sketch"
 
         CGINCLUDE
         #include "UnityCG.cginc"
-        float _Outline, _Hatch, _ClipHeight;
+        float _Outline, _Hatch, _ClipHeight, _Sway;
         fixed4 _Tint;
         float hash21(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
         float vnoise(float2 p)
@@ -22,6 +23,16 @@ Shader "Errlings/Sketch"
             float2 i = floor(p), f = frac(p);
             f = f * f * (3 - 2 * f);
             return lerp(lerp(hash21(i), hash21(i + float2(1,0)), f.x), lerp(hash21(i + float2(0,1)), hash21(i + 1), f.x), f.y);
+        }
+        // Bäume: je höher über dem Fuß, desto weiter der Ausschlag; jeder Baum hat seinen eigenen Takt.
+        float3 sway(float3 w)
+        {
+            float3 root = mul(unity_ObjectToWorld, float4(0, 0, 0, 1)).xyz;
+            float h = max(0, w.y - root.y);
+            float phase = dot(root.xz, float2(0.71, 1.13));
+            float gust = 0.7 + 0.3 * sin(_Time.y * 0.37 + root.x * 0.2);
+            w.xz += float2(sin(_Time.y * 1.6 + phase), 0.6 * sin(_Time.y * 1.15 + phase * 1.7)) * (h * h * _Sway * gust);
+            return w;
         }
         // Leicht zittrige Striche entlang einer Richtung; blendet aus, wenn sie feiner als ein Pixel würden.
         float strokes(float3 w, float3 dir, float freq)
@@ -53,6 +64,7 @@ Shader "Errlings/Sketch"
                 float3 p = v.vertex.xyz;
                 float wob = 0.3 + 1.5 * vnoise(p.xz * 8.0 + p.y * 6.0);
                 w += n * _Outline * wob * step(0.001, dot(v.smooth, v.smooth));
+                w = sway(w);
                 o.world = w;
                 o.pos = mul(UNITY_MATRIX_VP, float4(w, 1));
                 return o;
@@ -79,8 +91,8 @@ Shader "Errlings/Sketch"
             {
                 v2f o;
                 UNITY_SETUP_INSTANCE_ID(v);
-                o.pos = UnityObjectToClipPos(v.vertex);
-                o.world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.world = sway(mul(unity_ObjectToWorld, v.vertex).xyz);
+                o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1));
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 o.color = v.color;
                 o.local = v.vertex.xyz;

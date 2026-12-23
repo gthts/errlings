@@ -83,3 +83,10 @@ Die Kamera-Objekte, die man dem SDK übergibt, bewegen sich **nicht** mit dem Ko
 `Play/Tutorial.cs` ist die Ablaufsteuerung (Schritte mit `Done`, `Enter`, `Keep`, `Skip`); die Lektionen stehen
 in `Tutorial.Grundlagen.cs`, `Tutorial.Handel.cs`, `Tutorial.Streit.cs`. Die vorbereiteten Dörfer, der
 Übungsangriff und der Vorposten sind reine Simulation: `Sim/World/Scenario.cs`.
+
+## Stimmen und Bewegung
+
+`Audio/Voice.cs` errechnet die Errling-Stimmen (Formanten, drei Stimmlagen, `Errling.Id % 3`). Gemeckert wird,
+solange `Building.Jammed` gilt und jemand dort arbeiten will. Bäume wiegen sich im Shader (`_Sway`,
+`Style.Foliage`), Fische sind reine Darstellung (`WorldView.UpdateFish`). Der Selbsttest legt Hörproben als
+`releases/selftest/stimme-*.wav` ab.

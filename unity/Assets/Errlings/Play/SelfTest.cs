@@ -372,8 +372,32 @@ namespace Errlings.Play
             Check(App.Phase == Phase.Title && App.Tutorial == null, "Tutorial endet im Startmenü");
         }
 
+        /// <summary>Die Stimmen als WAV ablegen: zum Anhören, ohne dass der Testlauf selbst Ton macht.</summary>
+        private void WriteVoices()
+        {
+            foreach (var (sound, name) in new[] { (Audio.Sound.Lift, "oooo"), (Audio.Sound.Fall, "aaaa"), (Audio.Sound.Moan, "meckern") })
+            {
+                var all = new System.Collections.Generic.List<float>();
+                for (int voice = 0; voice < 3; voice++)
+                {
+                    all.AddRange(Audio.SoundBank.Get(sound, voice));
+                    all.AddRange(new float[Audio.SoundBank.Rate / 2]);
+                }
+                using (var w = new BinaryWriter(File.Create(Path.Combine(_folder, "stimme-" + name + ".wav"))))
+                {
+                    int bytes = all.Count * 2, rate = Audio.SoundBank.Rate;
+                    w.Write("RIFF".ToCharArray()); w.Write(36 + bytes); w.Write("WAVEfmt ".ToCharArray());
+                    w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(rate); w.Write(rate * 2);
+                    w.Write((short)2); w.Write((short)16); w.Write("data".ToCharArray()); w.Write(bytes);
+                    foreach (var v in all) w.Write((short)(Mathf.Clamp(v, -1, 1) * 32767));
+                }
+                Check(all.Any(v => Mathf.Abs(v) > 0.3f) && all.All(v => !float.IsNaN(v)), "Stimme " + name + " klingt");
+            }
+        }
+
         private IEnumerator Run()
         {
+            WriteVoices();
             yield return Menus();
             yield return TutorialRun();
             yield return TradingRun();
@@ -385,6 +409,15 @@ namespace Errlings.Play
             App.StartMatch(Difficulty.Leicht);
             yield return Frames(10);
             yield return Shot("02-beginn");
+            // Ein Fisch mitten im Sprung, zum Anschauen.
+            var lake = App.Sim.Map.FindNear(App.Sim.TownHall(0).Center.ToCell(), 30, c => App.Sim.Map[c].Terrain == TerrainKind.Water).Value;
+            var back = (P.View.Center, P.View.Span);
+            P.View.Center = Ground(lake.Center); P.View.Span = 9;
+            yield return Frames(3);
+            App.World.Leap(lake.Center);
+            yield return new WaitForSeconds(0.25f);
+            yield return Shot("01-fisch");
+            (P.View.Center, P.View.Span) = back;
 
             // Errling greifen und auf einen Baum setzen
             var sim = App.Sim;

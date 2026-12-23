@@ -39,7 +39,7 @@ namespace Errlings.Sim
             }
             var recipe = b.Type.Recipe;
             if (recipe == null) return null;
-            if (b.Outputs[recipe.Output] + recipe.Amount > b.Type.OutputCapacity) return "Ausgang voll";
+            if (b.Jammed) return "Ausgang voll";
             if (b.Production >= 0 || b.Inputs.Contains(recipe.Inputs)) return null;
             if (sim.CountJobs(b, JobKind.Workshop) == 0) return null;
             foreach (var (good, _) in recipe.Inputs.Items()) return "Es fehlt: " + Goods.Name(good);

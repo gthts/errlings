@@ -42,6 +42,11 @@ namespace Errlings.View
         private readonly Dictionary<Animal, AnimalView> _animals = new Dictionary<Animal, AnimalView>();
         private readonly List<Projectile> _projectiles = new List<Projectile>();
         private readonly List<Puff> _puffs = new List<Puff>();
+        /// <summary>Wasserfelder mit Wasser ringsum; nur dort springen Fische.</summary>
+        private readonly List<Vec2> _openWater = new List<Vec2>();
+        private float _fishTimer = 1f;
+        /// <summary>Ein Fisch ist ins Wasser geklatscht (für den Ton).</summary>
+        public System.Action<Vec2> Splashed;
         private readonly List<(Building from, Building to, GameObject go)> _ropes = new List<(Building, Building, GameObject)>();
         private readonly Mesh _disc;
         private float _ropeTimer;
@@ -56,6 +61,15 @@ namespace Errlings.View
             Terrain = new TerrainView(sim.Map, Root.transform);
             var disc = new MeshBuilder().Cylinder(Vector3.zero, 0.17f, 0.17f, 0.004f, new Color(0.3f, 0.25f, 0.35f, 0.7f), 10);
             _disc = disc.Build("disc");
+            for (int x = 1; x < sim.Map.Width - 1; x++)
+            for (int y = 1; y < sim.Map.Height - 1; y++)
+            {
+                bool open = true;
+                for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    open &= sim.Map[new Cell(x + dx, y + dy)].Terrain == TerrainKind.Water;
+                if (open) _openWater.Add(new Cell(x, y).Center);
+            }
         }
 
         public void Destroy() => Object.Destroy(Root);
@@ -69,6 +83,7 @@ namespace Errlings.View
             UpdateErrlings(dt);
             UpdateAnimals();
             UpdateEffects(dt);
+            UpdateFish(dt);
             _ropeTimer -= dt;
             if (_ropeTimer <= 0) { _ropeTimer = 0.5f; UpdateRopes(); }
         }
@@ -81,7 +96,8 @@ namespace Errlings.View
                 {
                     int variant = (int)(n.Variant * 2.999f);
                     var mesh = n.Kind == NodeKind.Tree ? Models.Tree(variant) : Models.Rock(variant);
-                    var go = MeshBuilder.Spawn(n.Kind.ToString(), mesh, Root.transform);
+                    var go = MeshBuilder.Spawn(n.Kind.ToString(), mesh, Root.transform,
+                        n.Kind == NodeKind.Tree ? Style.Foliage : null);
                     go.transform.localPosition = Terrain.World(n.Cell.Center);
                     go.transform.localRotation = Quaternion.Euler(0, n.Variant * 360f, 0);
                     go.transform.localScale = Vector3.one * (0.85f + Mathf.Repeat(n.Variant * 7f, 0.4f));
@@ -214,6 +230,65 @@ namespace Errlings.View
                 if (p.Age >= p.Life) { Object.Destroy(p.Go); _puffs.RemoveAt(i); continue; }
                 p.Go.transform.localPosition += Vector3.up * p.Rise * dt;
                 p.Go.transform.localScale = Vector3.one * p.Size * (1f - Mathf.Pow(p.Age / p.Life, 3f));
+            }
+        }
+
+        private sealed class Jump
+        {
+            public GameObject Go;
+            public Vec2 From, To;
+            public float T;
+        }
+
+        private readonly List<Jump> _jumps = new List<Jump>();
+
+        /// <summary>Ab und zu springt irgendwo ein Fisch; je mehr Wasser, desto öfter.</summary>
+        private void UpdateFish(float dt)
+        {
+            if (dt > 0 && _openWater.Count > 0 && (_fishTimer -= dt) <= 0)
+            {
+                _fishTimer = Mathf.Clamp(150f / _openWater.Count, 0.35f, 4f) * Random.Range(0.6f, 1.6f);
+                Leap(_openWater[Random.Range(0, _openWater.Count)]);
+            }
+            for (int i = _jumps.Count - 1; i >= 0; i--)
+            {
+                var j = _jumps[i];
+                j.T += dt / 0.8f;
+                if (j.T >= 1f)
+                {
+                    Spray(j.To);
+                    Splashed?.Invoke(j.To);
+                    Object.Destroy(j.Go);
+                    _jumps.RemoveAt(i);
+                    continue;
+                }
+                var a = new Vector3(j.From.X, 0, j.From.Y);
+                var b = new Vector3(j.To.X, 0, j.To.Y);
+                j.Go.transform.localPosition = Vector3.Lerp(a, b, j.T) + Vector3.up * (Mathf.Sin(j.T * Mathf.PI) * 0.8f);
+                // Die Nase folgt der Flugbahn: erst steil hinauf, dann kopfüber hinein.
+                var heading = (b - a) + Vector3.up * (Mathf.Cos(j.T * Mathf.PI) * Mathf.PI * 0.8f);
+                j.Go.transform.localRotation = Quaternion.LookRotation(heading);
+            }
+        }
+
+        public void Leap(Vec2 from)
+        {
+            float angle = Random.Range(0f, Mathf.PI * 2);
+            var to = from + new Vec2(Mathf.Cos(angle), Mathf.Sin(angle)) * 0.8f;
+            var go = MeshBuilder.Spawn("fisch", Models.Fish, Root.transform);
+            go.transform.localPosition = new Vector3(from.X, 0, from.Y);
+            go.transform.localScale = Vector3.one * 1.4f;
+            _jumps.Add(new Jump { Go = go, From = from, To = to });
+            Spray(from);
+        }
+
+        private void Spray(Vec2 at)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                var go = MeshBuilder.Spawn("gischt", Models.Smoke, Root.transform, Style.Ghost);
+                go.transform.localPosition = new Vector3(at.X + Random.Range(-0.25f, 0.25f), 0.05f, at.Y + Random.Range(-0.25f, 0.25f));
+                _puffs.Add(new Puff { Go = go, Life = Random.Range(0.3f, 0.6f), Rise = 0.4f, Size = Random.Range(0.5f, 1.1f) });
             }
         }
 

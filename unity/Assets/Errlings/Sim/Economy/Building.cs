@@ -56,6 +56,10 @@ namespace Errlings.Sim
             return (float)Math.Sqrt(dx * dx + dy * dy);
         }
 
+        /// <summary>Stau: Für die nächste Ladung ist im Ausgang kein Platz mehr.</summary>
+        public bool Jammed => IsComplete && Type.Recipe != null &&
+                              Outputs[Type.Recipe.Output] + Type.Recipe.Amount > Type.OutputCapacity;
+
         public bool HasAllMaterials => Materials.Contains(Type.Cost);
 
         /// <summary>Wie viele Stück dieser Ware das Gebäude noch haben möchte (ohne schon zugesagte).</summary>
