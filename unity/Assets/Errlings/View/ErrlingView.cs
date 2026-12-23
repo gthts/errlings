@@ -15,6 +15,8 @@ namespace Errlings.View
         private readonly MeshFilter _bodyMesh, _hairMesh, _toolMesh, _cargoMesh;
         private readonly MeshRenderer _bubbleRenderer;
         private float _phase;
+        /// <summary>Ausgeworfene Angel, erst beim ersten Angeln angelegt.</summary>
+        private Transform _angle, _line, _bobber;
         private Vector3 _position;
         private float _yaw;
         private IconKind? _emote;
@@ -114,6 +116,13 @@ namespace Errlings.View
                 footR = new Vector3(0.065f, Mathf.Max(0, -s) * 0.07f, -s * 0.09f);
                 swingL = s * 45f; swingR = -s * 45f;
             }
+            else if (e.Working && e.Job is FishJob)
+            {
+                // Ruhig dastehen, beide Hände an der Rute, ab und zu ein Zupfen.
+                swingL = swingR = -55f - 6f * Mathf.Pow(Mathf.Max(0, Mathf.Sin(_phase * 0.19f)), 8f);
+                armL = 22f; armR = -22f;
+                bodyRot = Quaternion.Euler(-4f + Mathf.Sin(_phase * 0.12f) * 2f, 0, 0);
+            }
             else if (e.Working)
             {
                 float hit = Mathf.Pow(Mathf.Abs(Mathf.Sin(_phase * 0.6f)), 3f);
@@ -153,7 +162,10 @@ namespace Errlings.View
             _hair.localRotation = Quaternion.Euler(-droop * 55f, 0, Mathf.Sin(_phase * 0.7f) * (e.Mood > 70 ? 9f : 2f));
             _hair.localScale = new Vector3(1f + droop * 0.15f, 1f - droop * 0.55f, 1f);
 
-            bool tool = !asleep && !held.HasValue && e.CarriedCount == 0 &&
+            bool casting = !held.HasValue && e.Activity == null && e.Working && e.Job is FishJob;
+            Cast(casting ? (FishJob)e.Job : null, size * 1.15f);
+
+            bool tool = !casting && !asleep && !held.HasValue && e.CarriedCount == 0 &&
                         (e.Job.Kind == JobKind.Lumber || e.Job.Kind == JobKind.Mine || e.Job.Kind == JobKind.Fish ||
                          e.Job.Kind == JobKind.Build || e.Job.Kind == JobKind.Fight ||
                          e.Job.Kind == JobKind.Workshop && e.Job.Building.Type.Kind == BuildingKind.Field);
@@ -179,6 +191,32 @@ namespace Errlings.View
             }
             if (emote.HasValue)
                 _bubble.localPosition = new Vector3(0, (asleep ? 0.55f : 0.98f) + Mathf.Sin(_phase * 0.8f) * 0.03f, 0);
+        }
+
+        private void Cast(FishJob job, float scale)
+        {
+            if (job == null)
+            {
+                if (_angle != null) _angle.gameObject.SetActive(false);
+                return;
+            }
+            if (_angle == null)
+            {
+                _angle = new GameObject("angel").transform;
+                _angle.SetParent(Root.transform, false);
+                MeshBuilder.Spawn("rute", Models.Rod, _angle);
+                _line = MeshBuilder.Spawn("schnur", Models.FishingLine, _angle).transform;
+                _bobber = MeshBuilder.Spawn("schwimmer", Models.Bobber, _angle).transform;
+            }
+            _angle.gameObject.SetActive(true);
+            // Der Schwimmer liegt draußen auf dem Wasser und dümpelt.
+            float out_ = Mathf.Clamp((job.Water - Errling.Position).Length / scale, 0.75f, 1.6f);
+            var bob = new Vector3(0.03f, 0.01f + Mathf.Sin(_phase * 0.35f) * 0.012f, out_);
+            _bobber.localPosition = bob;
+            var way = bob + Vector3.up * 0.06f - Models.RodTip;
+            _line.localPosition = Models.RodTip;
+            _line.localRotation = Quaternion.FromToRotation(Vector3.up, way);
+            _line.localScale = new Vector3(1, way.magnitude, 1);
         }
 
         private static IconKind? Emote(Errling e)

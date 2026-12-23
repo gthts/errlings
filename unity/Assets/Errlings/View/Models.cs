@@ -117,9 +117,9 @@ namespace Errlings.View
                 case JobKind.Build:
                     b.Box(V(0, 0.04f, 0), V(0.025f, 0.18f, 0.025f), Style.Wood).Box(V(0, 0.13f, 0), V(0.05f, 0.05f, 0.11f), Style.WoodDark);
                     break;
-                case JobKind.Fish:
-                    b.Cylinder(V(0, -0.04f, 0), 0.012f, 0.006f, 0.55f, Style.Wood, 5, Quaternion.Euler(52, 0, 0))
-                        .Box(V(0, 0.15f, 0.43f), V(0.006f, 0.34f, 0.006f), Style.White);
+                case JobKind.Fish: // geschulterte Rute mit Rolle
+                    b.Cylinder(V(0, -0.02f, 0), 0.016f, 0.006f, 0.68f, Style.WoodDark, 5, Quaternion.Euler(24, 0, 0))
+                        .Blob(V(0.03f, 0.07f, 0.04f), V(0.035f, 0.035f, 0.035f), Style.RoofBlue, 6, 4);
                     break;
                 case JobKind.Workshop:
                     b.Box(V(0, 0.08f, 0), V(0.022f, 0.3f, 0.022f), Style.Wood).Box(V(0, 0.22f, 0.04f), V(0.11f, 0.025f, 0.07f), Style.Stone);
@@ -128,6 +128,26 @@ namespace Errlings.View
                     b.Box(V(0, 0.05f, 0), V(0.025f, 0.14f, 0.025f), Style.WoodDark).Blob(V(0, 0.14f, 0), V(0.05f, 0.05f, 0.05f), Style.Trunk, 6, 4);
                     break;
             }
+        });
+
+        /// <summary>Ausgeworfene Rute in Rumpf-Koordinaten; die Spitze liegt bei <see cref="RodTip"/>.</summary>
+        public static Mesh Rod => Get("angelrute", b =>
+        {
+            var from = V(0.03f, 0.2f, 0.08f);
+            var way = RodTip - from;
+            b.Cylinder(from, 0.022f, 0.008f, way.magnitude, Style.WoodDark, 6, Quaternion.FromToRotation(Vector3.up, way))
+                .Blob(V(0.07f, 0.27f, 0.17f), V(0.04f, 0.04f, 0.04f), Style.RoofBlue, 6, 4);
+        });
+        public static readonly Vector3 RodTip = V(0.03f, 0.74f, 0.58f);
+
+        /// <summary>Angelschnur von 0 bis 1 entlang +y, zum Strecken zwischen Rutenspitze und Schwimmer.</summary>
+        public static Mesh FishingLine => Get("schnur", b => b.Box(V(0, 0.5f, 0), V(0.008f, 1f, 0.008f), Style.White));
+
+        /// <summary>Rot-weißer Schwimmer.</summary>
+        public static Mesh Bobber => Get("schwimmer", b =>
+        {
+            b.Blob(V(0, 0.015f, 0), V(0.05f, 0.04f, 0.05f), Style.White, 8, 5);
+            b.Blob(V(0, 0.055f, 0), V(0.042f, 0.035f, 0.042f), Style.Bad, 8, 5);
         });
 
         /// <summary>Springender Fisch, Nase in Richtung +z.</summary>

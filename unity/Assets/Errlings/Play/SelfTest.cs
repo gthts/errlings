@@ -462,6 +462,29 @@ namespace Errlings.Play
             }
         }
 
+        /// <summary>Ein Angler am nächsten Ufer: Er schaut zum Wasser und hält eine Rute.</summary>
+        private IEnumerator AnglerShot((Vector3 center, float span) back)
+        {
+            var sim = App.Sim;
+            var angler = sim.Errlings.Last(e => e.Faction == 0 && e.HeldBy < 0 && !e.IsChild);
+            var home = sim.TownHall(0).Center.ToCell();
+            var water = Enumerable.Range(-20, 41).SelectMany(x => Enumerable.Range(-20, 41)
+                    .Select(y => new Cell(home.X + x, home.Y + y)))
+                .Where(c => sim.Map.InBounds(c) && sim.Map[c].Terrain == TerrainKind.Water)
+                .OrderBy(c => Vec2.Distance(c.Center, home.Center))
+                .First(c => { var shore = sim.Map.FindNear(c, 1, sim.Map.IsWalkable); return shore != null; });
+            sim.Execute(new PickUpErrling(0, 0, angler.Id));
+            sim.Execute(new DropErrling(0, angler.Id, water.Center));
+            for (float t = 0; t < 8f && !(angler.Working && angler.Job is FishJob); t += Time.deltaTime) yield return null;
+            var toWater = ((FishJob)angler.Job).Water - angler.Position;
+            Check(angler.Working && Vec2.Distance(angler.Facing, toWater) < 0.01f, "Angler schaut zum Wasser");
+            P.View.Center = Ground(angler.Position);
+            P.View.Span = 6;
+            yield return Frames(30);
+            yield return Shot("03-angler");
+            (P.View.Center, P.View.Span) = back;
+        }
+
         private IEnumerator Run()
         {
             CheckVoices();
@@ -507,6 +530,7 @@ namespace Errlings.Play
             _wand.State.Trigger = 0;
             yield return Frames(3);
             Check(errling.Job.Kind == JobKind.Lumber, "Absetzen am Baum ergibt Holzfäller (" + errling.Job.Kind + ")");
+            yield return AnglerShot(back: (P.View.Center, P.View.Span));
 
             yield return TwoPlayers(sim, errling);
 

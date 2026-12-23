@@ -16,6 +16,8 @@ namespace Errlings.Sim
         protected abstract bool FindSpot(Simulation sim, Errling e, out Vec2 stand);
         protected virtual bool SpotStillValid(Simulation sim) => true;
         protected virtual void Harvest(Simulation sim) { }
+        /// <summary>Während der Arbeit, z. B. um sich zur Fundstelle zu drehen.</summary>
+        protected virtual void Working(Errling e) { }
 
         public override bool Tick(Simulation sim, Errling e, float dt)
         {
@@ -33,6 +35,7 @@ namespace Errlings.Sim
                 case Step.Work:
                     if (!SpotStillValid(sim)) { _step = Step.Find; return true; }
                     e.Working = true;
+                    Working(e);
                     _work += dt * e.Efficiency;
                     if (_work >= Seconds)
                     {
@@ -140,6 +143,7 @@ namespace Errlings.Sim
             return true;
         }
 
+        protected override void Working(Errling e) => e.Facing = Water - e.Position;
         protected override void Harvest(Simulation sim) => sim.Emit(SimEventKind.Splash, Water, -1, 0);
 
         // Zuerst zur Fischerhütte, sonst ins Lager.

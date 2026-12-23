@@ -121,7 +121,7 @@ namespace Errlings.Play
             _mode = Sprites.Icon(IconKind.StickPan, _root, 1f, true, 105);
             FloatingPanel.SetLayer(_mode, Layer);
             _dial = Sprites.Icon(IconKind.DialDay, _root, 1f, true, 104);
-            _star = Sprites.Icon(IconKind.Sun, _dial.transform, 0.36f, true, 106);
+            _star = Sprites.Icon(IconKind.Sun, _dial.transform, 0.52f, true, 106);
             FloatingPanel.SetLayer(_dial, Layer);
             FloatingPanel.SetLayer(_root.gameObject, layer);
         }

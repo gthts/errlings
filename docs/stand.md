@@ -1,5 +1,9 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 15
+
+Angler mit Rute, Schnur und Schwimmer, Blick zum Wasser; größere Sonne in der Tagesuhr.
+
 ## Prototyp 14
 
 Tag und Nacht mit Tagesuhr; nachts wird gemeinsam geschlafen. Tutorial erklärt „Unser Volk“ (Taste B).
