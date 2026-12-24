@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Errlings.View
 {
     public enum IconKind { Hand, Fist, Finger, Grab, Build, Rope, Lens, Cloud, Sleep, Alarm, Heart, Talk, Dream, Animal, Angry, Food, Dot, Ring, Card,
-        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing, DialDay, DialNight, Sun, Moon, Flag, Mud, MudFast, FoeFlag, NoStop, PlayerOne, PlayerTwo, Pointer }
+        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing, DialDay, DialNight, Sun, Moon, Flag, Mud, MudFast, FoeFlag, NoStop, PlayerOne, PlayerTwo, Pointer, Check }
 
     /// <summary>
     /// Zeichnet Symbole zur Laufzeit: Formen werden als Abstandsfelder vereinigt, mit Tuscherand und
@@ -103,6 +103,10 @@ namespace Errlings.View
                     Cap(66, 22, 53, 27, 4.5f, Style.Ink); Cap(66, 22, 68, 36, 4.5f, Style.Ink);
                     Disc(47, 53, 16, Style.RoofBlue); Cap(57, 43, 65, 35, 5, Style.Ink);
                     Cap(40, 53, 54, 53, 3, Style.White); Cap(47, 46, 47, 60, 3, Style.White);
+                    break;
+                case IconKind.Check: // erledigt
+                    var done = new Color(0.33f, 0.68f, 0.36f);
+                    Cap(18, 52, 40, 28, 13, done); Cap(40, 28, 84, 76, 13, done);
                     break;
                 case IconKind.Pointer: // Pfeil nach oben: dort passiert etwas
                     Cap(50, 12, 50, 52, 12, Style.Bad); Cap(50, 84, 22, 52, 11, Style.Bad);

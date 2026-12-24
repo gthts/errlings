@@ -47,7 +47,8 @@ namespace Errlings.Play
         private readonly List<Step> _steps = new List<Step>();
         private readonly Vector3[] _centers = new Vector3[2];
         private readonly float[] _spans = new float[2], _yaws = new float[2];
-        private float _praise;
+        /// <summary>Die Aufgabe ist erfüllt; die Tafel bleibt mit Haken stehen, bis jemand „Weiter“ drückt.</summary>
+        public bool Solved { get; private set; }
         /// <summary>Wer den laufenden Bedienschritt schon geschafft hat.</summary>
         private readonly bool[] _passed = new bool[2];
         private int _revision;
@@ -146,7 +147,7 @@ namespace Errlings.Play
         private void Enter()
         {
             _revision++;
-            _praise = 0;
+            Solved = false;
             _reading = ReadSeconds;
             var step = _steps[Index];
             step.Enter?.Invoke();
@@ -161,7 +162,7 @@ namespace Errlings.Play
             }
         }
 
-        private void Next()
+        public void Next()
         {
             if (Index + 1 >= _steps.Count) { _finish(); return; }
             Index++;
@@ -178,11 +179,7 @@ namespace Errlings.Play
         public bool Update(float dt)
         {
             var step = _steps[Index];
-            if (_praise > 0)
-            {
-                if ((_praise -= dt) <= 0) Next();
-                return false;
-            }
+            if (Solved) return false;
             step.Keep?.Invoke();
             if (_reading > 0)
             {
@@ -190,26 +187,23 @@ namespace Errlings.Play
                 return false;
             }
             if (step.Done == null || !step.Done()) return false;
-            _praise = 1.5f;
+            Solved = true;
+            foreach (var p in _players) p.LookGoal = 0;
             _revision++;
             return true;
         }
 
-        public (string title, string body, List<MenuEntry> entries, int revision) Panel()
+        public (string title, string body, List<MenuEntry> entries, int revision, bool solved) Panel()
         {
             var step = _steps[Index];
             var entries = new List<MenuEntry>();
             bool last = Index + 1 == _steps.Count;
-            if (_praise <= 0)
-            {
-                if (last && Chapter + 1 < Chapters.Length)
-                    entries.Add(new MenuEntry("Weiter mit Teil " + (Chapter + 2), () => _continue(Chapter + 1)));
-                if (last) entries.Add(new MenuEntry("Zum Start", _finish));
-                else if (step.Done == null) entries.Add(new MenuEntry("Weiter", Next));
-                else entries.Add(new MenuEntry("Überspringen", SkipStep));
-            }
-            string title = _praise > 0 ? "Prima!" : $"{Index + 1}/{_steps.Count}  {step.Title}";
-            return (title, step.Text, entries, _revision);
+            if (last && Chapter + 1 < Chapters.Length)
+                entries.Add(new MenuEntry("Weiter mit Teil " + (Chapter + 2), () => _continue(Chapter + 1)));
+            if (last) entries.Add(new MenuEntry("Zum Start", _finish));
+            else if (step.Done == null || Solved) entries.Add(new MenuEntry("Weiter", Next));
+            else entries.Add(new MenuEntry("Überspringen", SkipStep));
+            return ($"{Index + 1}/{_steps.Count}  {step.Title}", step.Text, entries, _revision, Solved);
         }
     }
 }

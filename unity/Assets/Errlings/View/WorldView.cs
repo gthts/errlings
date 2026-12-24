@@ -47,7 +47,11 @@ namespace Errlings.View
         private float _fishTimer = 1f;
         /// <summary>Ein Fisch ist ins Wasser geklatscht (für den Ton).</summary>
         public System.Action<Vec2> Splashed;
-        private readonly List<(Building from, Building to, GameObject go)> _ropes = new List<(Building, Building, GameObject)>();
+        private readonly List<(Building from, Building to, GameObject go, bool flows)> _ropes =
+            new List<(Building, Building, GameObject, bool)>();
+        private static readonly Color IdleRope = new Color(0.56f, 0.56f, 0.58f);
+        /// <summary>Lieferfäden, die nichts bewirken und darum grau liegen (für Tests).</summary>
+        public int GreyRopes => _ropes.FindAll(r => !r.flows).Count;
         private readonly Mesh _disc;
         private float _ropeTimer;
         private readonly List<object> _gone = new List<object>();
@@ -382,8 +386,8 @@ namespace Errlings.View
         {
             for (int i = _ropes.Count - 1; i >= 0; i--)
             {
-                var (from, to, go) = _ropes[i];
-                if (!from.Destroyed && !to.Destroyed && from.DeliveryTarget == to) continue;
+                var (from, to, go, flows) = _ropes[i];
+                if (!from.Destroyed && !to.Destroyed && from.DeliveryTarget == to && from.Feeds(to) == flows) continue;
                 Object.Destroy(go);
                 _ropes.RemoveAt(i);
             }
@@ -391,13 +395,14 @@ namespace Errlings.View
             {
                 var to = from.DeliveryTarget;
                 if (to == null || to.Destroyed || !Owned(from.Faction) || _ropes.Exists(r => r.from == from && r.to == to)) continue;
-                var rope = Rope(Terrain.World(from.Door), Terrain.World(to.Door));
+                bool flows = from.Feeds(to);
+                var rope = Rope(Terrain.World(from.Door), Terrain.World(to.Door), flows ? (Color?)null : IdleRope);
                 if (Secret != null) SetLayer(rope, SecretLayer(from.Faction));
-                _ropes.Add((from, to, rope));
+                _ropes.Add((from, to, rope, flows));
             }
         }
 
-        public GameObject Rope(Vector3 a, Vector3 b)
+        public GameObject Rope(Vector3 a, Vector3 b, Color? color = null)
         {
             var mesh = new MeshBuilder();
             float length = Vector3.Distance(a, b);
@@ -406,7 +411,7 @@ namespace Errlings.View
             {
                 var p = Vector3.Lerp(a, b, d / length);
                 p.y = Terrain.HeightAt(p.x, p.z) + 0.09f;
-                mesh.Box(p, new Vector3(0.08f, 0.05f, 0.28f), Style.RoofViolet, yaw);
+                mesh.Box(p, new Vector3(0.08f, 0.05f, 0.28f), color ?? Style.RoofViolet, yaw);
             }
             return MeshBuilder.Spawn("faden", mesh.Build(), Root.transform);
         }

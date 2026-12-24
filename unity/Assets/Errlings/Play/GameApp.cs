@@ -230,10 +230,10 @@ namespace Errlings.Play
         private MenuEntry QuitEntry(string text) =>
             new MenuEntry(text, () => Ask("Wirklich beenden?", Application.Quit)) { Apart = true };
 
-        public (string title, string body, List<MenuEntry> entries, int revision)? LessonPanel(int player)
+        public (string title, string body, List<MenuEntry> entries, int revision, bool solved)? LessonPanel(int player)
         {
             var lessons = SessionOf(player)?.Tutorial;
-            return lessons == null || Phase != Phase.Playing ? ((string, string, List<MenuEntry>, int)?)null : lessons.Panel();
+            return lessons == null || Phase != Phase.Playing ? ((string, string, List<MenuEntry>, int, bool)?)null : lessons.Panel();
         }
 
         /// <summary>Lesepause in der ersten Welt (für Tests).</summary>

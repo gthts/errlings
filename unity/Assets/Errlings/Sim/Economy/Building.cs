@@ -105,6 +105,28 @@ namespace Errlings.Sim
             return Math.Max(0, free);
         }
 
+        /// <summary>
+        /// Kann ein Lieferfaden von hier dorthin je etwas bewegen? Gefragt ist, was dieses Haus hergeben kann
+        /// und ob das Ziel so etwas braucht oder noch Platz dafür hat. Unterwegs befindliche Waren und gerade
+        /// gefüllte Eingänge zählen nicht, sonst flackerte die Antwort.
+        /// </summary>
+        public bool Feeds(Building to)
+        {
+            foreach (var g in Goods.All)
+                if (Offers(g) && to.Takes(g)) return true;
+            return false;
+        }
+
+        private bool Offers(Good g) => Type.Recipe != null ? Type.Recipe.Output == g : Type.Stores(g);
+
+        private bool Takes(Good g)
+        {
+            if (!IsComplete) return Type.Cost[g] > Materials[g];
+            if (InputTarget(g) > 0 || IsDamaged && RepairNeed(g) > Materials[g]) return true;
+            return Type.Stores(g) && Stored.Total < Type.StorageCapacity &&
+                   (Type.PerGoodCapacity == 0 || Stored[g] < Type.PerGoodCapacity);
+        }
+
         public void Receive(Good g, int n)
         {
             if (!IsComplete || IsDamaged && Materials[g] < RepairNeed(g)) Materials.Add(g, n);

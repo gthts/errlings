@@ -89,6 +89,14 @@ Wie ein Spieler holt er gewöhnliche Errlinge zur Fahne (zwei bleiben daheim), w
 hat oder die Partie doppelt so lange wie seine Schonzeit dauert. Ohne gegnerische Häuser verfolgt er die
 übrigen Errlinge, ohne Pause und Mindeststärke.
 
+## Lieferfäden und Tutorial-Haken (ab Prototyp 25)
+
+Ein Faden ist **grau**, wenn er nichts bewirken kann: Das Ziel braucht keine der Waren, die die Quelle hergeben
+kann, oder sein Lager ist voll. Entfernen über „Lieferfaden lösen“ im Menü des Quellgebäudes. Teil 2 übt: falsch
+spannen (Sägewerk → Bäckerei), lösen, richtig spannen (→ Lagerhaus).
+
+Eine erledigte Tutorial-Aufgabe bleibt mit grünem Haken stehen, bis jemand „Weiter“ drückt.
+
 ## Gemeinsam oder gegeneinander (ab Prototyp 24)
 
 Im Einmal-Spiel wählbar. **Zusammen gegen den Computer:** beide führen das blaue Volk. **Gegeneinander** (braucht

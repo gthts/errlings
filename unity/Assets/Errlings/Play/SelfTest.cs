@@ -220,12 +220,14 @@ namespace Errlings.Play
         /// <summary>Wartet, bis das Tutorial weiterschaltet; die Partie läuft dabei im Zeitraffer.</summary>
         private IEnumerator Passed(int step)
         {
-            for (int i = 0; i < 2000 && App.Tutorial != null && App.Tutorial.Index == step; i++)
+            for (int i = 0; i < 2000 && App.Tutorial != null && App.Tutorial.Index == step && !App.Tutorial.Solved; i++)
             {
                 App.Advance(0.2f);
                 yield return null;
             }
-            Check(App.Tutorial == null || App.Tutorial.Index > step, $"Tutorial Schritt {step + 1} erfüllbar");
+            Check(App.Tutorial == null || App.Tutorial.Index > step || App.Tutorial.Solved, $"Tutorial Schritt {step + 1} erfüllbar");
+            // Erledigte Aufgaben bleiben stehen, bis jemand „Weiter“ drückt.
+            if (App.Tutorial != null && App.Tutorial.Index == step && App.Tutorial.Solved) App.Tutorial.Next();
             yield return Read();
         }
 
@@ -329,7 +331,7 @@ namespace Errlings.Play
             // Dem Errling folgen, bis die fünf Sekunden um sind. Er bleibt dafür stehen: Schlendert er
             // davon oder an einem anderen vorbei, beginnt das Hinsehen von vorn.
             var stay = seen.Position;
-            for (float t = 0; t < 6f && App.Tutorial.Index == 10; t += Mathf.Min(Time.deltaTime, 0.1f)) // wie im Spiel gekappt
+            for (float t = 0; t < 6f && App.Tutorial.Index == 10 && !App.Tutorial.Solved; t += Mathf.Min(Time.deltaTime, 0.1f)) // wie im Spiel gekappt
             {
                 seen.Position = stay;
                 Aim(Ground(seen.Position) + Vector3.up * 0.35f);
@@ -394,7 +396,7 @@ namespace Errlings.Play
             // Lupe aufs Sägewerk
             yield return Press(Buttons.ToolPrevious);
             yield return new WaitForSeconds(2.3f);
-            for (float t = 0; t < 5f && App.Tutorial.Index == 1; t += Time.deltaTime)
+            for (float t = 0; t < 5f && App.Tutorial.Index == 1 && !App.Tutorial.Solved; t += Time.deltaTime)
             {
                 Aim(App.World.Terrain.World(mill.Center) + Vector3.up * 0.6f);
                 yield return null;
@@ -406,23 +408,34 @@ namespace Errlings.Play
             yield return Frames(5);
             yield return Click(P.ShownLesson.EntryPosition(0));
             yield return Passed(4);
-            sim.Execute(new SetDeliveryRoute(0, mill.Id, depot.Id)); P.Record(Deed.Roped); yield return Passed(5);
+            sim.Execute(new SetDeliveryRoute(0, mill.Id, bakery.Id)); P.Record(Deed.Roped);
+            yield return Frames(60);
+            Check(App.Tutorial.Solved && App.Tutorial.Index == 5, "Haken, aber die Tafel bleibt stehen");
+            Check(App.World.GreyRopes == 1, "falscher Lieferfaden ist grau");
+            P.View.Center = Ground(mill.Center); P.View.Span = 16;
+            yield return Frames(10);
+            yield return Shot("u06-grau");
+            yield return Click(P.ShownLesson.EntryPosition(0));
+            Check(App.Tutorial.Index == 6, "Weiter führt zur nächsten Aufgabe");
+            sim.Execute(new SetDeliveryRoute(0, mill.Id, 0)); yield return Passed(6);
+            sim.Execute(new SetDeliveryRoute(0, mill.Id, depot.Id)); yield return Passed(7);
+            Check(App.World.GreyRopes == 0, "richtiger Lieferfaden ist farbig");
             var hut = Plan(sim, BuildingKind.FisherHut);
-            Put(sim, hut.Center); yield return Passed(6);
+            Put(sim, hut.Center); yield return Passed(8);
             var water = sim.Map.FindNear(hall.Center.ToCell(), 30, c => sim.Map[c].Terrain == TerrainKind.Water &&
                 sim.Map.FindNear(c, 2, sim.Map.IsWalkable) != null);
-            Put(sim, water.Value.Center); yield return Passed(7);
-            Put(sim, hut.Center); yield return Passed(8);
-            Put(sim, Plan(sim, BuildingKind.LogPile).Center); yield return Passed(9);
-            Put(sim, Plan(sim, BuildingKind.House).Center); yield return Passed(10);
+            Put(sim, water.Value.Center); yield return Passed(9);
+            Put(sim, hut.Center); yield return Passed(10);
+            Put(sim, Plan(sim, BuildingKind.LogPile).Center); yield return Passed(11);
+            Put(sim, Plan(sim, BuildingKind.House).Center); yield return Passed(12);
             yield return Frames(5);
             yield return Shot("u12-hafen");
-            Put(sim, sim.Harbors[0].Center); yield return Passed(11);
-            yield return Passed(12);
+            Put(sim, sim.Harbors[0].Center); yield return Passed(13);
+            yield return Passed(14);
             yield return Frames(5);
             yield return Shot("u14-rathaus");
             Check(sim.Execute(new UpgradeTownHall(0)), "Rathaus lässt sich aufwerten");
-            yield return Passed(13);
+            yield return Passed(15);
             yield return Frames(5);
             yield return Click(P.ShownLesson.EntryPosition(0));
             Check(App.Tutorial != null && App.Tutorial.Chapter == 2, "weiter mit Teil 3");
@@ -459,11 +472,11 @@ namespace Errlings.Play
             // Vorführung: Der Turm vertreibt den Späher allein.
             yield return Frames(20);
             yield return Shot("v05-turm");
-            for (int i = 0; i < 200 && App.Tutorial.Index == 6; i++) { App.Advance(0.2f); yield return null; }
+            for (int i = 0; i < 200 && App.Tutorial.Index == 6 && !App.Tutorial.Solved; i++) { App.Advance(0.2f); yield return null; }
             yield return Passed(6);
             var foe = sim.Errlings.First(e => e.Faction == 1);
             sim.Execute(new PlaceRaidMark(0, foe.Position));
-            for (int round = 0; round < 300 && App.Tutorial.Index == 7; round++)
+            for (int round = 0; round < 300 && App.Tutorial.Index == 7 && !App.Tutorial.Solved; round++)
             {
                 if (round == 25) yield return Shot("v06-angriff");
                 var alive = sim.Errlings.FirstOrDefault(e => e.Faction == 1 && !e.Gone);
@@ -491,7 +504,7 @@ namespace Errlings.Play
             Check(sim.Execute(new JoinRaid(0, helper.Id)), "Verstärkung läuft mit");
             P.Record(Deed.Reinforced);
             yield return Passed(10);
-            for (int i = 0; i < 400 && App.Tutorial.Index == 11; i++)
+            for (int i = 0; i < 400 && App.Tutorial.Index == 11 && !App.Tutorial.Solved; i++)
             {
                 if (i == 40) yield return Shot("v08-abriss");
                 App.Advance(0.2f);
@@ -515,7 +528,7 @@ namespace Errlings.Play
             yield return Press(Buttons.ToolPrevious);
             yield return new WaitForSeconds(2.3f);
             var seen = sim.Errlings.First(e => e.Faction == 0);
-            for (float t = 0; t < 7f && App.Tutorial.Index == 1; t += Time.deltaTime)
+            for (float t = 0; t < 7f && App.Tutorial.Index == 1 && !App.Tutorial.Solved; t += Time.deltaTime)
             {
                 P.View.Center = Ground(seen.Position);
                 Aim(Ground(seen.Position) + Vector3.up * 0.35f);
@@ -761,10 +774,10 @@ namespace Errlings.Play
             yield return Frames(20);
             Check(P.Peeking && App.Screen.cullingMask != own, "X zeigt die Welt des anderen");
             yield return Shot("z02-zuschauen");
-            for (float t = 0; t < 4f && first.Index == 0; t += Mathf.Min(Time.deltaTime, 0.1f)) yield return null;
+            for (float t = 0; t < 4f && !first.Solved; t += Mathf.Min(Time.deltaTime, 0.1f)) yield return null;
             _wand.State.Held = Buttons.None;
             yield return new WaitForSeconds(2f);
-            Check(first.Index == 1 && second.Index == 0, $"jeder hat seinen eigenen Fortschritt ({first.Index}, {second.Index})");
+            Check(first.Solved && !second.Solved && second.Index == 0, "jeder hat seinen eigenen Fortschritt");
             var hall = App.SimOf(0).TownHall(0);
             var tree = App.SimOf(0).Map.NearestNode(NodeKind.Tree, hall.Center, 30).Cell.Center;
             int before = App.SimOf(1).Errlings.Count(e => e.Job.Kind == JobKind.Lumber);

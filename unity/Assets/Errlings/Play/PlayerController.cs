@@ -38,7 +38,7 @@ namespace Errlings.Play
         /// <summary>Tafel des Spielablaufs (Start, Pause, Ende) oder null.</summary>
         (string title, string body, List<MenuEntry> entries)? GamePanel(int player);
         /// <summary>Stehende Tutorial-Tafel, die das Spielen nicht sperrt, oder null.</summary>
-        (string title, string body, List<MenuEntry> entries, int revision)? LessonPanel(int player);
+        (string title, string body, List<MenuEntry> entries, int revision, bool solved)? LessonPanel(int player);
         /// <summary>Eine neue Tafel will gelesen werden: Die Spieler können solange nichts bewirken.</summary>
         /// <summary>Übriger Anteil dieser Lesepause, 0 bis 1.</summary>
         float ReadingLeft(int player);
@@ -479,7 +479,8 @@ namespace Errlings.Play
                 _lesson = null;
                 _lessonRevision = content?.revision ?? -1;
                 if (content != null)
-                    _lesson = new FloatingPanel(_root, Layer, content.Value.title, content.Value.body, content.Value.entries);
+                    _lesson = new FloatingPanel(_root, Layer, content.Value.title, content.Value.body, content.Value.entries,
+                        ticked: content.Value.solved);
             }
             return _lesson;
         }

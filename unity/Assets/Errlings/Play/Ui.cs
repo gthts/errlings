@@ -40,7 +40,7 @@ namespace Errlings.Play
 
         /// <param name="second">Zweite Textspalte rechts neben dem Text.</param>
         public FloatingPanel(Transform parent, int layer, string title, string body, List<MenuEntry> entries = null,
-            float alpha = 1f, string second = null)
+            float alpha = 1f, string second = null, bool ticked = false)
         {
             _entries = entries ?? new List<MenuEntry>();
             Root = new GameObject("tafel " + title);
@@ -100,6 +100,12 @@ namespace Errlings.Play
             }
 
             Width = Mathf.Max(MinWidth, widest + 1.2f);
+            if (ticked)
+            {
+                // Großer Haken über der rechten oberen Ecke: erledigt, der Text bleibt lesbar.
+                var tick = Sprites.Icon(IconKind.Check, Root.transform, 3.4f, true, 130);
+                tick.transform.localPosition = new Vector3(Width / 2 - 0.5f, Height / 2 - 0.4f, -0.05f);
+            }
             foreach (var mark in marks)
             {
                 Sprites.Resize(mark, Width * 0.92f, Row * 0.98f, 0.4f);

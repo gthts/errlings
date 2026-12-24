@@ -1,5 +1,9 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 25
+
+Wirkungslose Lieferfäden grau, Faden-Übung in Teil 2, grüner Haken mit „Weiter“ statt „Prima!“-Tafel.
+
 ## Prototyp 24
 
 Modus Spieler gegen Spieler; Tutorial zu zweit in getrennten Dörfern, X-Blick als erste Tafel (die Tafel zum

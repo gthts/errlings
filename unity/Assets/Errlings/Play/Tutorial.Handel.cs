@@ -11,6 +11,8 @@ namespace Errlings.Play
         {
             var mill = Own(BuildingKind.Sawmill);
             var bakery = Own(BuildingKind.Bakery);
+            var depot = Own(BuildingKind.Warehouse);
+            void Route(Building to) => _sim.Execute(new SetDeliveryRoute(0, mill.Id, to?.Id ?? 0));
 
             Add("Ein fertiges Dorf", "Hier wird schon gearbeitet, aber es hakt:\nÜber zwei Häusern hängt eine\nGewitterwolke.").Enter = () => Show(mill.Center, 18);
             Personal("Nachsehen", "Haltet die Lupe drei Sekunden auf das\nSägewerk (Dach mit Sägeblatt). Die\nTafel sagt, was klemmt.",
@@ -21,8 +23,17 @@ namespace Errlings.Play
                 () => WorksAt(BuildingKind.Field) && (bakery.Inputs.Total > 0 || bakery.Production >= 0 || bakery.Outputs.Total > 0))
                 .Enter = () => Show(bakery.Center, 16);
             Add("Stapel lesen", "Links neben einem Haus liegt, was es\nverarbeitet, rechts, was fertig ist.\nLeer links oder voll rechts heißt:\nHier fehlt ein Bote oder Nachschub.");
-            Personal("Lieferfaden", "Neues Werkzeug! Wählt den Lieferfaden,\ntippt auf das Sägewerk und dann auf das\nLagerhaus: Bretter gehen nun dorthin.",
-                p => (p.Deeds & Deed.Roped) != 0);
+            // Erst absichtlich falsch: So lernt man, einen wirkungslosen Faden zu erkennen.
+            var wrong = Add("Lieferfaden", "Neues Werkzeug! Wählt den Lieferfaden,\ntippt auf das Sägewerk und dann zur Probe\nauf die Bäckerei.",
+                () => mill.DeliveryTarget != null && !mill.Feeds(mill.DeliveryTarget));
+            wrong.Enter = () => { Route(null); Show(mill.Center, 18); };
+            wrong.Skip = () => Route(bakery);
+            var cut = Add("Grau: wirkungslos", "Der Faden ist grau, denn die Bäckerei\nbraucht keine Bretter. Tippt mit der Hand\nauf das Sägewerk und wählt\n„Lieferfaden lösen“.",
+                () => mill.DeliveryTarget == null);
+            cut.Skip = () => Route(null);
+            var right = Add("Richtig spannen", "Zieht den Faden jetzt vom Sägewerk zum\nLagerhaus. Er ist farbig: Die Bretter\ngehen nun dorthin.",
+                () => mill.DeliveryTarget != null && mill.Feeds(mill.DeliveryTarget));
+            right.Skip = () => Route(depot);
             Add("Fischerhütte", "Plant eine Fischerhütte und baut sie.\nSie räuchert den Fang.",
                 () => Has(BuildingKind.FisherHut, true));
             Add("Angeln", "Setzt einen Errling auf das Wasser nah\nam Ufer: Er angelt.", () => Working(JobKind.Fish));
