@@ -792,6 +792,7 @@ namespace Errlings.Play
             var first = App.SessionOf(0).Tutorial;
             var second = App.SessionOf(1).Tutorial;
             Check(first.Panel().body.Contains("eigenen Karte"), "zuerst wird der Blick des anderen vorgestellt");
+            Check(Shows(P.ShownLesson, "Zwei Welten"), "nach dem Neustart steht die neue Tafel da, nicht die alte");
             yield return Shot("z01-augen");
             int own = App.Screen.cullingMask;
             _wand.State.Held = Buttons.Peek;
@@ -842,6 +843,9 @@ namespace Errlings.Play
             other.Input = null;
             yield return Frames(3);
         }
+
+        private static bool Shows(FloatingPanel panel, string text) =>
+            panel != null && panel.Root.GetComponentsInChildren<TextMesh>().Any(t => t.text.Contains(text));
 
         /// <summary>Die „Du siehst …“-Zeilen, die ein Spieler vor sich hat.</summary>
         private static string Hints(PlayerController player) => string.Join(" ", UnityEngine.Object.FindObjectsOfType<TextMesh>()

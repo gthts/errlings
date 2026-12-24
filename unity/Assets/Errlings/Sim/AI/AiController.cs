@@ -166,6 +166,31 @@ namespace Errlings.Sim
             }
         }
 
+        /// <summary>Fehlt den eigenen Baustellen mehr von dieser Ware, als im Lager liegt?</summary>
+        private bool Lacking(Simulation sim, Good g)
+        {
+            int wanted = 0;
+            foreach (var b in sim.Buildings)
+                if (b.Faction == _faction && !b.IsComplete) wanted += b.Demand(g);
+            return wanted > sim.StockOf(_faction, g);
+        }
+
+        /// <summary>Lohnt sich hier ein Bauarbeiter: Ist alles Material da, unterwegs oder im Lager?</summary>
+        private bool Buildable(Simulation sim, Building site)
+        {
+            foreach (var g in Goods.All)
+                if (site.Demand(g) > sim.StockOf(_faction, g)) return false;
+            return true;
+        }
+
+        /// <summary>Hat die Werkstatt Rohstoff, oder liegt welcher bereit? Sonst stünde man dort nur herum.</summary>
+        private bool Supplied(Simulation sim, Building workshop)
+        {
+            foreach (var (good, n) in workshop.Type.Recipe.Inputs.Items())
+                if (workshop.Inputs[good] < n && workshop.Incoming[good] == 0 && sim.StockOf(_faction, good) == 0) return false;
+            return true;
+        }
+
         /// <summary>Wen kann man am ehesten abziehen? Wartende zuerst, dann überzählige Sammler.</summary>
         private Errling Spare(Simulation sim)
         {
@@ -173,10 +198,13 @@ namespace Errlings.Sim
             var waiting = busy.Find(e => e.Job.Building != null && e.Job.Building.StuckSeconds > 20 &&
                                          (e.Job.Kind == JobKind.Build || e.Job.Kind == JobKind.Workshop));
             if (waiting != null) return waiting;
-            bool noStone = sim.StockOf(_faction, Good.Stone) < 4 && !busy.Exists(e => e.Job.Kind == JobKind.Mine);
-            bool noWood = sim.StockOf(_faction, Good.Log) < 2 && !busy.Exists(e => e.Job.Kind == JobKind.Lumber);
+            var idling = busy.Find(e => e.Job.Kind == JobKind.Build && !e.Job.Building.IsComplete && !Buildable(sim, e.Job.Building));
+            if (idling != null) return idling;
+            bool noStone = (sim.StockOf(_faction, Good.Stone) < 4 || Lacking(sim, Good.Stone)) && !busy.Exists(e => e.Job.Kind == JobKind.Mine);
+            bool noWood = (sim.StockOf(_faction, Good.Log) < 2 || Lacking(sim, Good.Log)) && !busy.Exists(e => e.Job.Kind == JobKind.Lumber);
             if (noStone || noWood)
-                return busy.Find(e => e.Job.Kind == (noStone ? JobKind.Lumber : JobKind.Mine) || e.Job.Kind == JobKind.Fish);
+                return busy.Find(e => e.Job.Kind == (noStone ? JobKind.Lumber : JobKind.Mine) ||
+                                      e.Job.Kind == JobKind.Fish && sim.FoodStock(_faction) >= Mine(sim).Count);
             return busy.Find(e => (e.Job.Kind == JobKind.Lumber || e.Job.Kind == JobKind.Mine) && e.Monotony > Balance.BoredAfterHours);
         }
 
@@ -188,6 +216,22 @@ namespace Errlings.Sim
             var sites = sim.Buildings.FindAll(b => b.Faction == _faction && !b.IsComplete);
 
             if (carriers < 1) yield return hall.Center;
+
+            // Knappheit: zuerst beschaffen, was den Baustellen fehlt, und etwas zu essen.
+            var wood = sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30);
+            var stone = sim.Map.NearestNode(NodeKind.Rock, hall.Center, 30);
+            if (wood != null && Lacking(sim, Good.Log) && Jobs(JobKind.Lumber) < 2) yield return wood.Cell.Center;
+            if (stone != null && Lacking(sim, Good.Stone) && Jobs(JobKind.Mine) < 2) yield return stone.Cell.Center;
+            // Bretter entstehen nur, wenn jemand im Sägewerk steht.
+            if (Lacking(sim, Good.Plank))
+                foreach (var b in sim.Buildings)
+                    if (b.Faction == _faction && b.IsComplete && b.Type.Kind == BuildingKind.Sawmill &&
+                        sim.CountJobs(b, JobKind.Workshop) < 1 && !b.Jammed && Supplied(sim, b)) yield return b.Center;
+            if (sim.FoodStock(_faction) < mine.Count / 2 && Jobs(JobKind.Fish) < 2)
+            {
+                var shore = sim.Map.FindNear(hall.Center.ToCell(), 18, c => sim.Map[c].Terrain == TerrainKind.Water);
+                if (shore != null) yield return shore.Value.Center;
+            }
             foreach (var tower in sim.Buildings)
                 if (tower.Faction == _faction && tower.IsComplete && tower.Type.Kind == BuildingKind.Watchtower &&
                     sim.CountJobs(tower, JobKind.Guard) < 1) yield return tower.Center;
@@ -195,7 +239,7 @@ namespace Errlings.Sim
                 if (hurt.Faction == _faction && hurt.IsDamaged && hurt.SinceHit > 8f &&
                     sim.CountJobs(hurt, JobKind.Build) < 1) yield return hurt.Center;
             foreach (var site in sites)
-                if (sim.CountJobs(site, JobKind.Build) < site.Type.MaxBuilders) yield return site.Center;
+                if (sim.CountJobs(site, JobKind.Build) < site.Type.MaxBuilders && Buildable(sim, site)) yield return site.Center;
 
             var quarry = sim.Map.NearestNode(NodeKind.Rock, hall.Center, 30);
             if (quarry != null && sim.StockOf(_faction, Good.Stone) < 4 && Jobs(JobKind.Mine) < 1) yield return quarry.Cell.Center;
@@ -206,7 +250,7 @@ namespace Errlings.Sim
             workshops.Sort((x, y) => (Goods.IsFood(y.Type.Recipe.Output) ? 1 : 0) - (Goods.IsFood(x.Type.Recipe.Output) ? 1 : 0));
             foreach (var b in workshops)
             {
-                if (sim.CountJobs(b, JobKind.Workshop) >= 1 || b.Jammed) continue;
+                if (sim.CountJobs(b, JobKind.Workshop) >= 1 || b.Jammed || !Supplied(sim, b)) continue;
                 if (b.Type.Kind == BuildingKind.Sawmill && sim.StockOf(_faction, Good.Plank) > 20) continue;
                 yield return b.Center;
             }

@@ -51,6 +51,8 @@ namespace Errlings.Play
         /// <summary>Wer den laufenden Bedienschritt schon geschafft hat.</summary>
         private readonly bool[] _passed = new bool[2];
         private int _revision;
+        /// <summary>Über alle Tutorials eindeutig: sonst bliebe nach einem Neustart die alte Tafel stehen.</summary>
+        private static int _serial;
         /// <summary>Spielt noch jemand mit (in seiner eigenen Welt)?</summary>
         private readonly bool _pairs;
 
@@ -110,7 +112,7 @@ namespace Errlings.Play
                 {
                     if (!p.Active) continue;
                     someone = true;
-                    if (!_passed[p.Player] && each(p)) { _passed[p.Player] = true; p.LookGoal = 0; _revision++; }
+                    if (!_passed[p.Player] && each(p)) { _passed[p.Player] = true; p.LookGoal = 0; _revision = ++_serial; }
                     all &= _passed[p.Player];
                 }
                 return someone && all;
@@ -163,7 +165,7 @@ namespace Errlings.Play
 
         private void Enter()
         {
-            _revision++;
+            _revision = ++_serial;
             Solved = false;
             _reading = ReadSeconds;
             var step = _steps[Index];
@@ -209,7 +211,7 @@ namespace Errlings.Play
             if (step.Done == null || !step.Done()) return false;
             Solved = true;
             foreach (var p in _players) p.LookGoal = 0;
-            _revision++;
+            _revision = ++_serial;
             return true;
         }
 

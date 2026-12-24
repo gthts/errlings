@@ -44,7 +44,7 @@ internal static class LogikTests
 
     public static void Texts()
     {
-        var sim = new Simulation(new MatchSettings { Seed = 3 });
+        var sim = new Simulation(new MatchSettings { Seed = 3, Stocked = true });
         Check(Descriptions.Bar(0.5f) == "■■■■□□□□" && Descriptions.Bar(2f) == "■■■■■■■■" && Descriptions.Bar(-1f) == "□□□□□□□□", "Balken");
         var e = sim.Errlings[0];
         Check(Descriptions.Describe(sim, e).StartsWith("Wesen: " + Traits.Name(e.Trait) + "\nist "), "Errling");

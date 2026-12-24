@@ -1,5 +1,15 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 32
+
+Partien beginnen knapp: 4 Stämme, 2 Steine, 8 Brote, keine Bretter (vorher 16 / 12 / 24 / 4); das Tutorial bleibt
+gefüllt (`MatchSettings.Stocked`). Behoben: Nach einem Neustart des Tutorials konnte die alte Tafel stehen bleiben;
+beim Zuschauen zeigen Sonnenuhr und Vorratsleiste die gesehene Welt.
+
+Damit der Computergegner mit dem knappen Start zurechtkommt, beschafft er erst fehlendes Material und schickt
+Bauarbeiter nur noch an belieferbare Baustellen (vorher stand die Wirtschaft ab Minute 5 still). Partien Computer
+gegen Computer dauern jetzt 30–51 min.
+
 ## Prototyp 31
 
 Tutorial zu zweit: Spieler 2 übt am anderen Rathaus, in Rot (`MatchSettings.OtherSide`) und bei Abendlicht; die erste

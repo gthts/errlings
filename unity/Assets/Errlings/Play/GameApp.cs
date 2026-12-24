@@ -24,7 +24,7 @@ namespace Errlings.Play
         private readonly List<Session> _sessions = new List<Session>();
         private static readonly int[] WorldLayers = { 10, 11 };
         /// <summary>Tageszeit im Übungsdorf des zweiten Spielers: deutlich Abend, aber noch gut zu sehen.</summary>
-        private const float OtherEvening = 8.2f;
+        private const float OtherEvening = 8.4f;
         /// <summary>Die erste (meist einzige) Welt.</summary>
         public Simulation Sim => _sessions.Count > 0 ? _sessions[0].Sim : null;
         public WorldView World => _sessions.Count > 0 ? _sessions[0].World : null;
@@ -135,7 +135,7 @@ namespace Errlings.Play
         {
             var sim = new Simulation(new MatchSettings
             {
-                Size = size, Seed = seed, Difficulty = _settings.Difficulty, Calm = calm, OtherSide = otherSide
+                Size = size, Seed = seed, Difficulty = _settings.Difficulty, Calm = calm, Stocked = calm, OtherSide = otherSide
             });
             // Abendlicht: So sieht man beim Zuschauen sofort, dass es nicht die eigene Welt ist.
             if (otherSide) sim.SkipTo(OtherEvening);

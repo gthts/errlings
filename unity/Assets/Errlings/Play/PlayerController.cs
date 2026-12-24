@@ -569,7 +569,8 @@ namespace Errlings.Play
 
             // Allgemeine Meldungen liegen am Brettrand auf der Seite des Spielers.
             float text = Shown.Span * 0.029f;
-            _hud.Write(_host.GamePanel(Player) == null ? Descriptions.Status(Game, Faction) : "");
+            var seen = Peeking ? Mate.Game : Game;
+            _hud.Write(_host.GamePanel(Player) == null ? Descriptions.Status(seen, Peeking ? Mate.Faction : Faction) : "");
             _hud.Place(Shown.Center + near * Shown.Span * 0.43f + Vector3.up * Shown.Span * 0.03f, text, Gaze);
 
             if (_lesson != null)
@@ -590,7 +591,7 @@ namespace Errlings.Play
             _card.Follow();
             // Offene Menüs sind groß: Die Ecksymbole machen ihnen Platz.
             _corners.Update(_host.GamePanel(Player) == null && (Peeking ? Mate._menu : _menu) == null,
-                Peeking ? Mate.Turning : Turning, Game, Shown, Eye, Near(), Gaze);
+                Peeking ? Mate.Turning : Turning, Peeking ? Mate.Game : Game, Shown, Eye, Near(), Gaze);
             _look.Count(dt);
 
             if ((_toastTime -= dt) <= 0) _toast.Write("");

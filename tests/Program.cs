@@ -30,6 +30,8 @@ internal static class Program
         Run("Hinsehen wird gezählt", LogikTests.Looking);
         Run("Beschreibungstexte", LogikTests.Texts);
         Run("Übungsdorf am anderen Rathaus", OtherSide);
+        Run("Partien beginnen knapp, das Tutorial gefüllt", StartStock);
+        Run("Computer kommt mit knappem Start zurecht", Scarcity);
         Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -46,7 +48,7 @@ internal static class Program
         if (!condition) throw new Exception(message);
     }
 
-    private static Simulation NewSim(int seed = 3) => new Simulation(new MatchSettings { Seed = seed });
+    private static Simulation NewSim(int seed = 3) => new Simulation(new MatchSettings { Seed = seed, Stocked = true });
 
     private static void Run(Simulation sim, float seconds, Action<Simulation> keep = null)
     {
@@ -92,6 +94,35 @@ internal static class Program
             sim.FinishBuilding(site);
             Check(site.IsComplete && !site.IsDamaged, "nach dem Fertigstellen beschädigt: " + kind);
             Check(DropRules.Evaluate(sim, sim.Errlings[0], site.Center).Job.Kind == JobKind.Workshop, "keine Arbeit: " + kind);
+        }
+    }
+
+    private static void StartStock()
+    {
+        var match = new Simulation(new MatchSettings { Seed = 3 });
+        Check(match.StockOf(0, Good.Log) == Balance.StartLogs && match.StockOf(0, Good.Plank) == 0 &&
+              match.StockOf(1, Good.Stone) == Balance.StartStone && match.FoodStock(1) == Balance.StartBread, "Partie");
+        Check(match.StockOf(0, Good.Log) >= BuildingCatalog.Get(BuildingKind.Field).Cost[Good.Log], "kein Feld möglich");
+        var lesson = new Simulation(new MatchSettings { Seed = 3, Stocked = true });
+        Check(lesson.StockOf(0, Good.Log) == 16 && lesson.FoodStock(0) == 24, "Tutorial");
+    }
+
+    /// <summary>Mit vollen Lagern fiel nie auf, dass er Bauarbeiter ohne Material warten ließ.</summary>
+    private static void Scarcity()
+    {
+        for (int seed = 1; seed <= 4; seed++)
+        {
+            var sim = new Simulation(new MatchSettings { Seed = seed });
+            var ai = new[] { new AiController(0, Difficulty.Schwer), new AiController(1, Difficulty.Leicht) };
+            for (int step = 0; step < 15 * 600; step++)
+            {
+                ai[0].Tick(sim, 0.1f); ai[1].Tick(sim, 0.1f); sim.Advance(0.1f);
+                sim.Events.Clear();
+            }
+            for (int f = 0; f < 2; f++)
+                foreach (var kind in new[] { BuildingKind.Sawmill, BuildingKind.Bakery })
+                    Check(sim.Buildings.Exists(b => b.Faction == f && b.Type.Kind == kind && b.IsComplete),
+                        $"Karte {seed}: nach 15 min kein {kind} bei Volk {f}");
         }
     }
 

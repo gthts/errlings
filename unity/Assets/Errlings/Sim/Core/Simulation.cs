@@ -14,6 +14,8 @@ namespace Errlings.Sim
         public int StartErrlings = 7;
         /// <summary>Tutorial: niemand wird müde, niemand lässt sich ablenken, niemand läuft davon.</summary>
         public bool Calm;
+        /// <summary>Volle Lager zu Beginn (Tutorial): Dort soll niemand erst sparen müssen.</summary>
+        public bool Stocked;
         /// <summary>
         /// Volk 0 beginnt am anderen Rathaus und trägt die andere Farbe: das Übungsdorf des zweiten Spielers.
         /// </summary>
@@ -91,10 +93,10 @@ namespace Errlings.Sim
             for (int f = 0; f < 2; f++)
             {
                 var hall = AddBuilding(BuildingKind.TownHall, f, Starts[f], complete: true);
-                hall.Stored.Add(Good.Log, 16);
-                hall.Stored.Add(Good.Plank, 4);
-                hall.Stored.Add(Good.Stone, 12);
-                hall.Stored.Add(Good.Bread, 24);
+                hall.Stored.Add(Good.Log, settings.Stocked ? 16 : Balance.StartLogs);
+                hall.Stored.Add(Good.Plank, settings.Stocked ? 4 : 0);
+                hall.Stored.Add(Good.Stone, settings.Stocked ? 12 : Balance.StartStone);
+                hall.Stored.Add(Good.Bread, settings.Stocked ? 24 : Balance.StartBread);
                 Harbors[f] = AddBuilding(BuildingKind.Harbor, f, harbors[f], complete: true);
                 for (int i = 0; i < settings.StartErrlings; i++)
                 {
