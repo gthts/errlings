@@ -29,6 +29,8 @@ namespace Errlings.Sim
         /// <summary>Klartext, was klemmt (null = alles gut).</summary>
         public string Problem;
         public float ShootCooldown;
+        /// <summary>Würfe, die der Wachturm aus dem angebrochenen Stein noch hat.</summary>
+        public int Shots;
         /// <summary>Sekunden seit dem letzten Treffer (für Alarm und Anzeige).</summary>
         public float SinceHit = 999f;
         public bool Destroyed;
@@ -62,21 +64,51 @@ namespace Errlings.Sim
 
         public bool HasAllMaterials => Materials.Contains(Type.Cost);
 
+        /// <summary>Fertig, aber so angeschlagen, dass sich eine Reparatur lohnt.</summary>
+        public bool IsDamaged => IsComplete && Health < Type.Health * Balance.DamagedBelow;
+
+        /// <summary>Material, das die Reparatur des jetzigen Schadens braucht.</summary>
+        public int RepairNeed(Good g)
+        {
+            int full = (Type.RepairBase ?? Type.Cost)[g];
+            float missing = 1f - Health / Type.Health;
+            return full == 0 || missing <= 0 ? 0 : (int)Math.Ceiling(full * Balance.RepairShare * missing - 0.001f);
+        }
+
+        public bool HasRepairMaterials
+        {
+            get
+            {
+                foreach (var g in Goods.All) if (Materials[g] < RepairNeed(g)) return false;
+                return true;
+            }
+        }
+
+        /// <summary>Verbrauchsmaterial oder Rohstoff, den das fertige Gebäude in <see cref="Inputs"/> sammelt.</summary>
+        private int InputTarget(Good g) =>
+            Type.Recipe != null && Type.Recipe.Inputs[g] > 0 ? Type.InputCapacity : Type.Supplies[g];
+
         /// <summary>Wie viele Stück dieser Ware das Gebäude noch haben möchte (ohne schon zugesagte).</summary>
         public int Demand(Good g)
         {
             if (!IsComplete) return Math.Max(0, Type.Cost[g] - Materials[g] - Incoming[g]);
-            if (Type.Recipe == null || Type.Recipe.Inputs[g] == 0) return 0;
-            return Math.Max(0, Type.InputCapacity - Inputs[g] - Incoming[g]);
+            int wanted = Math.Max(0, InputTarget(g) - Inputs[g]);
+            if (IsDamaged) wanted += Math.Max(0, RepairNeed(g) - Materials[g]);
+            return Math.Max(0, wanted - Incoming[g]);
         }
 
-        public int FreeStorage(Good g) =>
-            Type.Stores(g) && IsComplete ? Math.Max(0, Type.StorageCapacity - Stored.Total - Incoming.Total) : 0;
+        public int FreeStorage(Good g)
+        {
+            if (!IsComplete || !Type.Stores(g)) return 0;
+            int free = Type.StorageCapacity - Stored.Total - Incoming.Total;
+            if (Type.PerGoodCapacity > 0) free = Math.Min(free, Type.PerGoodCapacity - Stored[g] - Incoming[g]);
+            return Math.Max(0, free);
+        }
 
         public void Receive(Good g, int n)
         {
-            if (!IsComplete) Materials.Add(g, n);
-            else if (Type.Recipe != null && Type.Recipe.Inputs[g] > 0) Inputs.Add(g, n);
+            if (!IsComplete || IsDamaged && Materials[g] < RepairNeed(g)) Materials.Add(g, n);
+            else if (InputTarget(g) > 0) Inputs.Add(g, n);
             else Stored.Add(g, n);
         }
 

@@ -12,6 +12,7 @@ namespace Errlings.Sim
             e.PokeCooldown = System.Math.Max(0, e.PokeCooldown - dt);
             e.ChildSeconds = System.Math.Max(0, e.ChildSeconds - dt);
             e.SinceHit += dt;
+            e.RationSeconds = System.Math.Max(0, e.RationSeconds - dt);
             if (e.SinceHit > 15 && e.Health < Errling.MaxHealth) e.Health = System.Math.Min(Errling.MaxHealth, e.Health + dt * 0.5f);
             if (e.Activity != null) return;
 

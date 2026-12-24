@@ -139,6 +139,7 @@ namespace Errlings.Sim
                 RaidSystem.Tick(this);
                 _stuck.Tick(this);
                 _population.Tick(this);
+                if (!Settings.Calm) PaySystem.Tick(this);
                 _defeat.Tick(this);
                 Regrow();
             }
@@ -413,23 +414,38 @@ namespace Errlings.Sim
             var from = e.Position;
             for (int i = 0; i < portions; i++)
             {
-                Building larder = null;
-                Good food = default;
-                foreach (var g in new[] { Good.Bread, Good.SmokedFish, Good.Fish })
-                {
-                    larder = NearestBuilding(e.Faction, from, b => b.Stored[g] > 0 || (b.Type.Recipe?.Output == g && b.Outputs[g] > 0));
-                    if (larder != null) { food = g; break; }
-                }
-                if (larder == null)
+                if (!TakeFood(e.Faction, from, out var food))
                 {
                     e.ChangeMood(-Balance.HungryMoodPenalty);
                     Emit(SimEventKind.Hungry, e.Position, e.Faction, e.Id);
                     return;
                 }
-                if (!larder.Stored.TryRemove(food)) larder.Outputs.TryRemove(food);
                 e.ChangeMood(food == Good.Fish ? 3 : 9);
             }
             Emit(SimEventKind.Eat, e.Position, e.Faction, e.Id);
+        }
+
+        /// <summary>Nimmt eine Portion aus dem nächsten Vorrat; Brot zuerst, roher Fisch zuletzt.</summary>
+        public bool TakeFood(int faction, Vec2 from, out Good food)
+        {
+            foreach (var g in new[] { Good.Bread, Good.SmokedFish, Good.Fish })
+            {
+                var larder = NearestBuilding(faction, from, b => b.Stored[g] > 0 || (b.Type.Recipe?.Output == g && b.Outputs[g] > 0));
+                if (larder == null) continue;
+                if (!larder.Stored.TryRemove(g)) larder.Outputs.TryRemove(g);
+                food = g;
+                return true;
+            }
+            food = default;
+            return false;
+        }
+
+        /// <summary>Nimmt ein Stück aus irgendeinem Lager oder Ausgang des Volks.</summary>
+        public bool TakeGood(int faction, Good good)
+        {
+            foreach (var b in Buildings)
+                if (b.Faction == faction && !b.Destroyed && (b.Stored.TryRemove(good) || b.Outputs.TryRemove(good))) return true;
+            return false;
         }
 
         // ---- Sonstiges ----------------------------------------------------------

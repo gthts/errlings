@@ -32,7 +32,7 @@ namespace Errlings.Sim
         /// <summary>Teil 3: ein gut versorgtes Dorf mit aufgewertetem Rathaus, noch ohne Verteidigung.</summary>
         public static void Stronghold(Simulation sim)
         {
-            var hall = Stock(sim, planks: 30, stone: 30, logs: 20, bread: 50);
+            var hall = Stock(sim, planks: 30, stone: 30, logs: 20, bread: 40);
             hall.Level = 2;
             var mill = Build(sim, 0, BuildingKind.Sawmill, -5, 0);
             var bakery = Build(sim, 0, BuildingKind.Bakery, 5, -1);
@@ -53,7 +53,7 @@ namespace Errlings.Sim
         /// <summary>Teil 4: ein kleines Dorf, in dem jeder eine Arbeit hat.</summary>
         public static void Homestead(Simulation sim)
         {
-            var hall = Stock(sim, planks: 12, stone: 20, logs: 16, bread: 50);
+            var hall = Stock(sim, planks: 12, stone: 20, logs: 16, bread: 40);
             var mill = Build(sim, 0, BuildingKind.Sawmill, -5, 0);
             var bakery = Build(sim, 0, BuildingKind.Bakery, 5, -1);
             var field = Build(sim, 0, BuildingKind.Field, 4, 4);

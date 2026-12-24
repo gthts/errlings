@@ -33,11 +33,11 @@ namespace Errlings.Sim
     {
         public BuildJob(Building target) : base(target) { }
         public override JobKind Kind => JobKind.Build;
-        public override string Label => "baut: " + Target.Type.Name;
+        public override string Label => (Target.IsComplete ? "repariert: " : "baut: ") + Target.Type.Name;
 
         protected override bool AtWork(Simulation sim, Errling e, float dt)
         {
-            if (Target.IsComplete) return false;
+            if (Target.IsComplete) return Repair(sim, e, dt);
             if (!Target.HasAllMaterials) return true;
             e.Working = true;
             float step = dt * e.Efficiency / Target.Type.BuildSeconds;
@@ -46,6 +46,20 @@ namespace Errlings.Sim
                 Target.Health + step * Target.Type.Health * (1f - Balance.BuildHealthStart));
             if (Target.IsComplete) sim.FinishBuilding(Target);
             return true;
+        }
+
+        /// <summary>Flickt ein beschädigtes Haus, sobald das Material da ist und nicht mehr darauf eingeschlagen wird.</summary>
+        private bool Repair(Simulation sim, Errling e, float dt)
+        {
+            if (Target.Health >= Target.Type.Health) return false;
+            if (!Target.HasRepairMaterials || Target.SinceHit < 8f) return true;
+            e.Working = true;
+            Target.Health += dt * e.Efficiency / Target.Type.BuildSeconds * Target.Type.Health;
+            if (Target.Health < Target.Type.Health) return true;
+            Target.Health = Target.Type.Health;
+            foreach (var g in Goods.All) Target.Materials.TryRemove(g, Target.Materials[g]);
+            sim.Emit(SimEventKind.Repaired, Target.Center, Target.Faction, Target.Id);
+            return false;
         }
     }
 
@@ -97,7 +111,10 @@ namespace Errlings.Sim
     /// <summary>Ausbildung zum Raufbold: ein Weilchen üben, dann dauerhaft kampfstark.</summary>
     public sealed class TrainJob : BuildingJob
     {
+        /// <summary>Was eine Ausbildung kostet.</summary>
+        public static readonly GoodsBag Cost = new GoodsBag((Good.Plank, 3), (Good.Bread, 2));
         private float _trained;
+        private bool _paid;
         public TrainJob(Building target) : base(target) { }
         public override JobKind Kind => JobKind.Train;
         public override string Label => "übt das Raufen";
@@ -105,12 +122,28 @@ namespace Errlings.Sim
         protected override bool AtWork(Simulation sim, Errling e, float dt)
         {
             if (e.IsFighter) return false;
+            if (!_paid)
+            {
+                if (!Target.Inputs.Contains(Cost)) return true;
+                foreach (var (good, n) in Cost.Items()) Target.Inputs.TryRemove(good, n);
+                _paid = true;
+            }
             e.Working = true;
             _trained += dt * e.Efficiency;
             if (_trained < 30f) return true;
             e.IsFighter = true;
+            e.PaidSeconds = Balance.PaySeconds;
+            _paid = false;
             sim.Emit(SimEventKind.Trained, e.Position, e.Faction, e.Id);
             return false;
+        }
+
+        public override void Abort(Simulation sim, Errling e)
+        {
+            // Abgebrochene Ausbildung: Das Material bleibt in der Schule.
+            if (!_paid) return;
+            foreach (var (good, n) in Cost.Items()) Target.Inputs.Add(good, n);
+            _paid = false;
         }
     }
 }

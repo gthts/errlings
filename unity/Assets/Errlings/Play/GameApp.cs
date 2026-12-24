@@ -335,6 +335,12 @@ namespace Errlings.Play
                 case SimEventKind.Trained:
                     if (ev.Faction == 0) { World.ShowIcon(IconKind.Fist, ev.Position, 1.2f, 0.6f, 2.5f); Tell("Ein neuer Raufbold!"); }
                     break;
+                case SimEventKind.Unpaid:
+                    if (ev.Faction == 0) { World.ShowIcon(IconKind.Fist, ev.Position, 1.3f, 0.5f, 3f); Tell("Kein Gold für den Sold: Ein Raufbold hört auf!"); }
+                    break;
+                case SimEventKind.Repaired:
+                    World.Dust(ev.Position, 8, 1f);
+                    break;
                 case SimEventKind.Hungry:
                     if (ev.Faction == 0) { World.ShowIcon(IconKind.Food, ev.Position, 1.3f, 0.5f, 3f); Tell("Jemand hat nichts zu essen!"); }
                     break;

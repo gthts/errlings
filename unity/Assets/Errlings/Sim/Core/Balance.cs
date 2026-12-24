@@ -29,5 +29,19 @@ namespace Errlings.Sim
         public const int CaravanGoods = 8;
         public const float CaravanSeconds = 45f;
         public const float AttackRange = 6f;
+
+        // ---- Kriegswirtschaft ----
+        /// <summary>So lange reicht ein Proviantbrot im Einsatz.</summary>
+        public const float RationSeconds = 180f;
+        /// <summary>Ohne Proviant rauft man nur mit dieser Kraft.</summary>
+        public const float HungryFighting = 0.5f;
+        /// <summary>Ein Gold Sold reicht so lange (ein Spieltag).</summary>
+        public const float PaySeconds = DayCycle.Hours * SecondsPerGameHour;
+        public const int ThrowsPerStone = 2;
+        /// <summary>Anteil der Baukosten, den eine Reparatur von Grund auf kostet.</summary>
+        public const float RepairShare = 0.5f;
+        /// <summary>Unter diesem Anteil der Lebenspunkte gilt ein Haus als beschädigt.</summary>
+        public const float DamagedBelow = 0.9f;
+        public const int FoodPerChild = 3;
     }
 }

@@ -16,6 +16,13 @@ namespace Errlings.Sim
                 if (guard == null) continue;
                 var foe = sim.NearestErrling(1 - b.Faction, b.Center, Range, e => e.HeldBy < 0 && !e.IsChild && !e.InTower);
                 if (foe == null) continue;
+                // Ohne Steine keine Matschkugeln: Aus einem Stein werden zwei.
+                if (b.Shots == 0)
+                {
+                    if (!b.Inputs.TryRemove(Good.Stone)) continue;
+                    b.Shots = Balance.ThrowsPerStone;
+                }
+                b.Shots--;
                 // Ein Raufbold wirft doppelt so schnell.
                 b.ShootCooldown = guard.IsFighter ? 1f : 2f;
                 sim.Emit(SimEventKind.Throw, b.Center, b.Faction, b.Id, foe.Position);

@@ -19,11 +19,12 @@ Baum: 4 Stämme, wächst danach in 240 s aus dem Stumpf nach. Fels: 30 Steine, d
 
 `Kind, Name, Description, Size, Cost, BuildSeconds (bei einem Bauarbeiter), MaxBuilders, MaxWorkers, Health,
 Beds, Recipe{Inputs, Output, Amount, Seconds}, InputCapacity, OutputCapacity, StorageCapacity, Accepts, Walkable,
-Buildable, RequiredTownHallLevel, RequiredBuilding`
+Buildable, RequiredTownHallLevel, RequiredBuilding, PerGoodCapacity (Grenze je Ware), Supplies (Verbrauchsvorrat),
+RepairBase (sonst Cost)`
 
 ## Gebäudezustand (`Building`)
 
-`Progress 0..1`, `Materials` (Baustelle), `Inputs`, `Outputs`, `Stored` (Lager), `Incoming` (von Boten zugesagt),
+`Progress 0..1`, `Materials` (Baustelle und Reparatur), `Inputs` (Rohstoffe und Verbrauchsvorrat), `Shots` (Turm), `Outputs`, `Stored` (Lager), `Incoming` (von Boten zugesagt),
 `Production` (-1 = keiner), `DeliveryTarget`, `StuckSeconds`, `Problem`.
 
 ## Meldungen (`SimEvent`)
@@ -32,7 +33,7 @@ Buildable, RequiredTownHallLevel, RequiredBuilding`
 
 ## Volk
 
-0 = Spieler (blaue Halstücher), 1 = Computer (rot).
+0 = Spieler (blaue Halstücher), 1 = Computer (rot). Je Errling: `PaidSeconds` (Sold), `RationSeconds` (Proviant).
 
 Einen Spielstand auf Platte gibt es noch nicht.
 

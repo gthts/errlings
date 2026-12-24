@@ -10,6 +10,7 @@ namespace Errlings.Sim
         private readonly Job _before;
         private float _attack;
         private float _calm;
+        private float _askRation;
 
         /// <summary>Marke, der dieser Einsatz gilt, oder null.</summary>
         public RaidMark Mark { get; }
@@ -26,6 +27,14 @@ namespace Errlings.Sim
         {
             Scuffling = false;
             if (Mark != null && Mark.Removed) { Resume(sim, e); return true; }
+
+            // Wer zur Marke zieht, nimmt ein Brot mit.
+            if (Mark != null && e.RationSeconds <= 0 && (_askRation -= dt) <= 0)
+            {
+                _askRation = 10f;
+                if (sim.TakeFood(e.Faction, e.Position, out _)) e.RationSeconds = Balance.RationSeconds;
+                else sim.Complain(e, "Ohne Proviant: halbe Kraft");
+            }
 
             float range = Balance.AttackRange;
             var foe = sim.NearestErrling(1 - e.Faction, e.Position, range, x => x.HeldBy < 0 && !x.IsChild && !x.InTower);
@@ -52,6 +61,7 @@ namespace Errlings.Sim
             // Raufbolde werfen doppelt so oft wie gewöhnliche Errlinge.
             float pause = e.IsFighter ? 0.7f : 1.4f;
             float damage = (e.IsFighter ? 3f : 1.5f) * e.Efficiency;
+            if (Mark != null && e.RationSeconds <= 0) damage *= Balance.HungryFighting;
             float reach = e.IsFighter ? 2.2f : 0.9f;
             bool near = house != null ? house.DistanceTo(e.Position) <= reach : Vec2.Distance(e.Position, foe.Position) <= reach;
             if (!near)

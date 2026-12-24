@@ -69,8 +69,8 @@ namespace Errlings.Sim
             if (_budget > 0) Plan(sim, hall);
             Attack(sim);
             NightRaid(sim);
-            Care(sim);
             Assign(sim, hall);
+            Care(sim);
         }
 
         private void Do(Simulation sim, ICommand command)
@@ -101,7 +101,7 @@ namespace Errlings.Sim
                 bool distracted = e.Activity != null && e.Activity.IsDistraction;
                 if (distracted && e.Job.Kind != JobKind.Idle)
                     Do(sim, Profile.UsesThreats && e.Mood > 88 ? (ICommand)new ThreatenErrling(_faction, e.Id) : new PokeErrling(_faction, e.Id));
-                else if (e.Mood < 40 && e.Activity == null && e.PokeCooldown <= 0)
+                else if (e.Mood < 30 && e.Activity == null && e.Job.Kind != JobKind.Idle && e.PokeCooldown <= 0)
                     Do(sim, new PokeErrling(_faction, e.Id));
             }
         }
@@ -155,14 +155,13 @@ namespace Errlings.Sim
             {
                 var free = Mine(sim, e => e.Job.Kind == JobKind.Idle && e.Activity == null);
                 Errling worker = free.Count > 0 ? free[0] : null;
-                var want = NextNeed(sim, hall);
-                if (want == null) return;
-                if (worker == null)
-                {
-                    worker = Spare(sim);
-                    if (worker == null) return;
-                }
-                if (!Move(sim, worker, want.Value)) return;
+                if (worker == null) worker = Spare(sim);
+                if (worker == null) return;
+                // Geht der dringendste Wunsch nicht (voll, unerreichbar), kommt der nächste dran.
+                bool placed = false;
+                foreach (var want in Needs(sim, hall))
+                    if (Move(sim, worker, want)) { placed = true; break; }
+                if (!placed) return;
             }
         }
 
@@ -180,54 +179,65 @@ namespace Errlings.Sim
             return busy.Find(e => (e.Job.Kind == JobKind.Lumber || e.Job.Kind == JobKind.Mine) && e.Monotony > Balance.BoredAfterHours);
         }
 
-        private Vec2? NextNeed(Simulation sim, Building hall)
+        private IEnumerable<Vec2> Needs(Simulation sim, Building hall)
         {
             var mine = Mine(sim);
             int Jobs(JobKind k) => mine.FindAll(e => e.Job.Kind == k).Count;
             int carriers = Jobs(JobKind.Carrier);
             var sites = sim.Buildings.FindAll(b => b.Faction == _faction && !b.IsComplete);
 
-            if (carriers < 1) return hall.Center;
+            if (carriers < 1) yield return hall.Center;
             foreach (var tower in sim.Buildings)
                 if (tower.Faction == _faction && tower.IsComplete && tower.Type.Kind == BuildingKind.Watchtower &&
-                    sim.CountJobs(tower, JobKind.Guard) < 1) return tower.Center;
+                    sim.CountJobs(tower, JobKind.Guard) < 1) yield return tower.Center;
+            foreach (var hurt in sim.Buildings)
+                if (hurt.Faction == _faction && hurt.IsDamaged && hurt.SinceHit > 8f &&
+                    sim.CountJobs(hurt, JobKind.Build) < 1) yield return hurt.Center;
             foreach (var site in sites)
-                if (sim.CountJobs(site, JobKind.Build) < site.Type.MaxBuilders) return site.Center;
+                if (sim.CountJobs(site, JobKind.Build) < site.Type.MaxBuilders) yield return site.Center;
 
             var quarry = sim.Map.NearestNode(NodeKind.Rock, hall.Center, 30);
-            if (quarry != null && sim.StockOf(_faction, Good.Stone) < 4 && Jobs(JobKind.Mine) < 1) return quarry.Cell.Center;
+            if (quarry != null && sim.StockOf(_faction, Good.Stone) < 4 && Jobs(JobKind.Mine) < 1) yield return quarry.Cell.Center;
 
             int food = sim.FoodStock(_faction);
-            foreach (var b in sim.Buildings)
+            // Backstube und Räucherei zuerst: Ohne Essen läuft nichts.
+            var workshops = sim.Buildings.FindAll(b => b.Faction == _faction && b.IsComplete && b.Type.Recipe != null);
+            workshops.Sort((x, y) => (Goods.IsFood(y.Type.Recipe.Output) ? 1 : 0) - (Goods.IsFood(x.Type.Recipe.Output) ? 1 : 0));
+            foreach (var b in workshops)
             {
-                if (b.Faction != _faction || !b.IsComplete || b.Type.Recipe == null) continue;
-                if (sim.CountJobs(b, JobKind.Workshop) >= 1) continue;
+                if (sim.CountJobs(b, JobKind.Workshop) >= 1 || b.Jammed) continue;
                 if (b.Type.Kind == BuildingKind.Sawmill && sim.StockOf(_faction, Good.Plank) > 20) continue;
-                return b.Center;
+                yield return b.Center;
             }
-            if (carriers < 1 + mine.Count / 6) return hall.Center;
+            if (carriers < 1 + mine.Count / 6) yield return hall.Center;
+
+            // Raufbolde wollen Sold: Dafür muss dauerhaft eine Karawane laufen.
+            int fighters = mine.FindAll(e => e.IsFighter).Count;
+            var school = sim.Buildings.Find(b => b.Faction == _faction && b.IsComplete && b.Type.Kind == BuildingKind.BrawlSchool);
+            int gold = sim.StockOf(_faction, Good.Gold);
+            if (school != null && gold < fighters * 2 + 4 && Jobs(JobKind.Caravan) < 1)
+                yield return sim.Harbors[_faction].Center;
 
             bool logs = sim.StockOf(_faction, Good.Log) < 12, stones = sim.StockOf(_faction, Good.Stone) < 14;
             var tree = sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30);
             var rock = sim.Map.NearestNode(NodeKind.Rock, hall.Center, 30);
-            if (tree != null && (Jobs(JobKind.Lumber) < 1 || logs && Jobs(JobKind.Lumber) < 3)) return tree.Cell.Center;
-            if (rock != null && (Jobs(JobKind.Mine) < 1 || stones && Jobs(JobKind.Mine) < 3)) return rock.Cell.Center;
+            if (tree != null && (Jobs(JobKind.Lumber) < 1 || logs && Jobs(JobKind.Lumber) < 3)) yield return tree.Cell.Center;
+            if (rock != null && (Jobs(JobKind.Mine) < 1 || stones && Jobs(JobKind.Mine) < 3)) yield return rock.Cell.Center;
 
             if (food < mine.Count * 2 && Jobs(JobKind.Fish) < 2)
             {
                 var water = sim.Map.FindNear(hall.Center.ToCell(), 18, c => sim.Map[c].Terrain == TerrainKind.Water);
-                if (water != null) return water.Value.Center;
+                if (water != null) yield return water.Value.Center;
             }
             int surplus = sim.StockOf(_faction, Good.Stone) + sim.StockOf(_faction, Good.Plank) + Math.Max(0, food - mine.Count * 2);
-            if (hall.Level < 2 && mine.Count >= 9 && Jobs(JobKind.Caravan) < 1 && surplus > 18) return sim.Harbors[_faction].Center;
+            if (hall.Level < 2 && mine.Count >= 9 && Jobs(JobKind.Caravan) < 1 && surplus > 18) yield return sim.Harbors[_faction].Center;
 
-            var school = sim.Buildings.Find(b => b.Faction == _faction && b.IsComplete && b.Type.Kind == BuildingKind.BrawlSchool);
-            if (school != null && mine.FindAll(e => e.IsFighter).Count < Profile.Army &&
-                sim.CountJobs(school, JobKind.Train) < school.Type.MaxWorkers) return school.Center;
+            if (school != null && fighters < Profile.Army && (gold > fighters || fighters < 3) &&
+                sim.CountJobs(school, JobKind.Train) < school.Type.MaxWorkers) yield return school.Center;
 
-            if (tree != null && Jobs(JobKind.Lumber) < 3) return tree.Cell.Center;
-            if (rock != null) return rock.Cell.Center;
-            return tree?.Cell.Center;
+            if (tree != null && Jobs(JobKind.Lumber) < 3) yield return tree.Cell.Center;
+            if (rock != null) yield return rock.Cell.Center;
+            if (tree != null) yield return tree.Cell.Center;
         }
 
         // ---- Kampf --------------------------------------------------------------

@@ -14,13 +14,14 @@ namespace Errlings.Play
             Add("Die Roten", "Irgendwann kommen die Nachbarn mit den\nroten Halstüchern. Euer Dorf ist reich,\naber noch wehrlos.").Enter = () => Show(_sim.TownHall(0).Center, 18);
             Add("Raufschule", "Plant eine Raufschule und baut sie.\nMehr Errlinge auf der Baustelle: es\ngeht schneller.",
                 () => Has(BuildingKind.BrawlSchool, true)).Skip = () => Finish(BuildingKind.BrawlSchool);
-            Add("Raufbolde", "Setzt zwei Errlinge in die Raufschule.\nNach der Ausbildung teilen sie viel\nkräftiger aus.",
+            Add("Raufbolde", "Setzt zwei Errlinge in die Raufschule.\nBoten bringen Bretter und Brot: ohne\ndie keine Ausbildung.",
                 () => Fighters() >= 2).Skip = () =>
                 {
                     foreach (var e in _sim.Errlings)
                         if (e.Faction == 0 && !e.IsChild && Fighters() < 2) e.IsFighter = true;
                 };
-            Add("Wachturm", "Baut einen Wachturm. Er hält die\nRoten von eurem Dorf fern.",
+            Add("Krieg kostet", "Raufbolde wollen jeden Tag 1 Gold Sold,\nsonst hören sie auf. Wer zur Fahne\nzieht, nimmt ein Brot mit. Schäden\nflickt man: Errling auf das Haus setzen.");
+            Add("Wachturm", "Baut einen Wachturm. Er wirft mit\nMatsch und Steinen, die ein Bote\nbringen muss.",
                 () => Has(BuildingKind.Watchtower, true)).Skip = () => Finish(BuildingKind.Watchtower);
             var watch = Add("Turmwache", "Ohne Wache wirft der Turm nicht. Setzt\neinen Errling hinein, am besten einen\nRaufbold: Er wirft doppelt so schnell\n(zwei Matschkugeln über dem Turm).",
                 () => _sim.Errlings.Exists(e => e.Faction == 0 && e.InTower));
@@ -98,7 +99,10 @@ namespace Errlings.Play
         private void ManTower()
         {
             var tower = Own(BuildingKind.Watchtower);
-            if (tower == null || _sim.CountJobs(tower, JobKind.Guard) > 0) return;
+            if (tower == null) return;
+            // Für die Vorführung liegt genug Munition bereit.
+            if (tower.Inputs[Good.Stone] < 6) tower.Inputs.Add(Good.Stone, 6 - tower.Inputs[Good.Stone]);
+            if (_sim.CountJobs(tower, JobKind.Guard) > 0) return;
             var e = _sim.Errlings.Find(x => x.Faction == 0 && x.IsFighter && x.HeldBy < 0) ??
                     _sim.Errlings.Find(x => x.Faction == 0 && !x.IsChild && x.HeldBy < 0);
             if (e == null) return;

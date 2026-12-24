@@ -42,6 +42,13 @@ namespace Errlings.Sim
         public int RequiredTownHallLevel = 1;
         public BuildingKind? RequiredBuilding;
 
+        /// <summary>Höchstmenge je Ware im Lager (0 = nur die Gesamtgrenze).</summary>
+        public int PerGoodCapacity;
+        /// <summary>Verbrauchsmaterial, das ein fertiges Gebäude vorrätig halten will (Ausbildung, Munition).</summary>
+        public GoodsBag Supplies = new GoodsBag();
+        /// <summary>Grundlage der Reparaturkosten; null = die Baukosten.</summary>
+        public GoodsBag RepairBase;
+
         public bool IsStorage => StorageCapacity > 0;
         public bool Stores(Good g) => IsStorage && (Accepts == null || Accepts.Contains(g));
     }
@@ -60,7 +67,8 @@ namespace Errlings.Sim
         static BuildingCatalog()
         {
             Add(new BuildingType { Kind = BuildingKind.TownHall, Name = "Rathaus", Description = "Zentrales Lager, schaltet Gebäude frei",
-                Size = 3, Buildable = false, Health = 600, Beds = 6, StorageCapacity = 150 });
+                Size = 3, Buildable = false, Health = 600, Beds = 6, StorageCapacity = 150, PerGoodCapacity = 40,
+                RepairBase = new GoodsBag((Good.Plank, 10), (Good.Stone, 10)) });
             Add(new BuildingType { Kind = BuildingKind.House, Name = "Wohnhaus", Description = "4 Betten, hier wächst Nachwuchs",
                 Cost = new GoodsBag((Good.Log, 4), (Good.Stone, 2)), Beds = 4, MaxBuilders = 2 });
             Add(new BuildingType { Kind = BuildingKind.Field, Name = "Feld", Description = "Ein Bauer erntet hier Korn",
@@ -83,9 +91,11 @@ namespace Errlings.Sim
                 Recipe = new Recipe(new GoodsBag((Good.Grain, 2)), Good.Bread, 3, 16) });
             Add(new BuildingType { Kind = BuildingKind.BrawlSchool, Name = "Raufschule", Description = "Macht aus Errlingen Raufbolde",
                 Size = 3, Cost = new GoodsBag((Good.Plank, 8), (Good.Stone, 6)), BuildSeconds = 60, MaxBuilders = 3, MaxWorkers = 2,
-                RequiredTownHallLevel = 2, Health = 260 });
+                RequiredTownHallLevel = 2, Health = 260,
+                Supplies = new GoodsBag((Good.Plank, 6), (Good.Bread, 4)) });
             Add(new BuildingType { Kind = BuildingKind.Watchtower, Name = "Wachturm", Description = "Wirft Matschkugeln auf Eindringlinge",
-                Cost = new GoodsBag((Good.Plank, 4), (Good.Stone, 8)), BuildSeconds = 45, RequiredTownHallLevel = 2, Health = 300, MaxWorkers = 1 });
+                Cost = new GoodsBag((Good.Plank, 4), (Good.Stone, 8)), BuildSeconds = 45, RequiredTownHallLevel = 2, Health = 300, MaxWorkers = 1,
+                Supplies = new GoodsBag((Good.Stone, 6)) });
             Add(new BuildingType { Kind = BuildingKind.Harbor, Name = "Hafen", Description = "Karawanen tauschen Waren gegen Gold",
                 Size = 2, Buildable = false, Health = 9999 });
         }

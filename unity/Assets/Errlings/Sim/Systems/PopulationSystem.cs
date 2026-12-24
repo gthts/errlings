@@ -23,10 +23,12 @@ namespace Errlings.Sim
                     if (e.Faction == f && !e.Gone) { people++; mood += e.Mood; }
                 if (house == null || people < 2 || people >= beds || people >= Balance.MaxErrlingsPerFaction) continue;
                 mood /= people;
-                if (mood < 50 || sim.FoodStock(f) < people) continue;
+                if (mood < 50 || sim.FoodStock(f) < people + Balance.FoodPerChild) continue;
                 _progress[f] += mood > 70 ? 1.3f : 1f;
                 if (_progress[f] < SecondsPerChild) continue;
                 _progress[f] = 0;
+                // Das Kind will versorgt sein.
+                for (int i = 0; i < Balance.FoodPerChild; i++) sim.TakeFood(f, house.Center, out _);
                 var child = sim.AddErrling(f, house.Door);
                 child.ChildSeconds = Balance.ChildSeconds;
                 child.Tiredness = 0;

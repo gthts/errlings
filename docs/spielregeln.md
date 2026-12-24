@@ -15,7 +15,8 @@ Das gegnerische Volk vertreiben: keine Errlinge mehr. Verlassene Häuser verfall
 | Feld, Sägewerk, Bäckerei, Fischerhütte | dort arbeiten |
 | rechte Seite eines Hauses mit fertiger Ware | Bote für dieses Haus |
 | Rathaus, Lagerhaus, Holzstapel | Bote: holt und bringt, was fehlt |
-| Raufschule | wird zum Raufbold (30 s) |
+| Raufschule | wird zum Raufbold (30 s, kostet 3 Bretter + 2 Brot) |
+| beschädigtes eigenes Haus | reparieren |
 | Hafen | führt Karawanen (8 Waren gegen Gold) |
 | nahe beim Gegner | raufen |
 
@@ -26,6 +27,21 @@ Fels → Stein. Hafen: Waren → Gold. Essen wird beim Heimgehen aus den Vorrät
 
 **Boten** schließen den Kreislauf: Sie versorgen zuerst Baustellen, dann Werkstätten, und räumen volle Ausgänge ins
 Lager. Ein **Lieferfaden** legt für ein Gebäude fest, wohin seine Waren gehen.
+
+## Kriegswirtschaft (ab Prototyp 21)
+
+Alle Zahlen stehen in `Balance`, `TrainJob.Cost` und `BuildingCatalog`.
+
+| Verbraucher | Kosten |
+|---|---|
+| Ausbildung zum Raufbold | 3 Bretter, 2 Brot; Boten beliefern die Raufschule (Vorrat 6 Bretter, 4 Brot) |
+| Sold | 1 Gold je Raufbold und Spieltag (300 s); ohne Gold wird er wieder ein gewöhnlicher Errling |
+| Proviant | 1 Essen beim Einsatz an einer Raufmarke, reicht 180 s; ohne halbe Kraft |
+| Turmmunition | 1 Stein = 2 Würfe; der Turm hält 6 Steine vorrätig |
+| Reparatur | ab unter 90 % Lebenspunkten: halbe Baukosten, anteilig zum Schaden (Rathaus: 10 Bretter, 10 Steine als Basis) |
+| Nachwuchs | 3 Essen je Kind |
+
+Repariert wird, wenn das Material da ist und das Haus seit 8 s nicht getroffen wurde.
 
 ## Gebäude
 
@@ -47,7 +63,7 @@ Wachturm brauchen Rathaus Stufe 2 (8 Bretter, 6 Steine, 6 Gold, also Hafen).
 - **Wecken** kostet Laune und lässt sie müde.
 - **Schlafplätze**: Jeder geht zum nächsten Haus mit freiem Bett und legt sich an ein eigenes Plätzchen davor.
   Zu Spielbeginn sind alle unterschiedlich ausgeschlafen, damit nicht das ganze Volk auf einmal ausfällt.
-- **Nachwuchs**: freies Bett in einem Wohnhaus, Essensvorrat, Laune über 50.
+- **Nachwuchs**: freies Bett in einem Wohnhaus, Essensvorrat (Volk + 3), Laune über 50; das Kind verbraucht 3 Essen.
 
 ## Klemmer
 
@@ -69,9 +85,9 @@ Der Computer nutzt dieselben Befehle wie die Spieler und unterscheidet sich nur 
 | Mittel | 3,5 s | 18 min | 6 | 8 |
 | Schwer | 1,8 s (2 Handlungen) | 17 min | 8 | 12 |
 
-## Messwerte (Computer gegen Computer, Stand Prototyp 1)
+## Messwerte (Computer gegen Computer, Stand Prototyp 21)
 
-Partien dauern 27–60 Minuten. Ein Volk braucht etwa 5–10 Eingriffe je Minute.
+Partien dauern 27–46 Minuten; der stärkere Grad gewann 12 von 12. Ein Volk braucht etwa 5–10 Eingriffe je Minute.
 
 ## Tutorial
 
@@ -92,7 +108,8 @@ In allen Teilen gilt „ruhig“ (niemand wird müde oder läuft davon), der Geg
 
 ## Lagerplatz
 
-Rathaus 150, Lagerhaus 120 (keine Stämme), Holzstapel 40 (nur Stämme), jeweils über alle Waren zusammen.
+Rathaus 150 (je Ware höchstens 40), Lagerhaus 120 (keine Stämme), Holzstapel 40 (nur Stämme), jeweils über alle
+Waren zusammen.
 Ist alles voll, warten Sammler und Boten. Angezeigt wird `Kiste belegt/Platz` an jedem eigenen Lager und in
 der Bestandsanzeige; Werkstätten zeigen ihre Stapel als `Anzahl/Grenze`.
 

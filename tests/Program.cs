@@ -20,6 +20,9 @@ internal static class Program
         Run("Stupsen, Drohen, Wecken", Hands);
         Run("Nachts wird geschlafen", Night);
         Run("Raufmarken und Turmwache", Raids);
+        Run("Ausbildung, Sold und Proviant kosten", WarCosts);
+        Run("Turmmunition und Reparatur", Upkeep);
+        Run("Lagergrenze je Ware, Kinder essen mit", Stores);
         Run("Wecken hält vor, Nachtangriff nur auf Schwer", NightRaid);
         Run("Partie KI gegen KI läuft", Match);
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
@@ -190,6 +193,7 @@ internal static class Program
         Run(sim, 3);
         Check(foe.Health >= Errling.MaxHealth, "leerer Turm wirft");
         foe.Position = sim.Starts[1].Center;
+        tower.Inputs.Add(Good.Stone, 6);
         Check(sim.Execute(new PickUpErrling(0, 0, e.Id)) && sim.Execute(new DropErrling(0, e.Id, tower.Center)), "Turm besetzen");
         Run(sim, 20);
         Check(e.InTower, "Wache nicht oben");
@@ -197,6 +201,80 @@ internal static class Program
         float health = foe.Health;
         Run(sim, 3);
         Check(foe.Gone || foe.Health < health, "bemannter Turm wirft nicht");
+    }
+
+    private static void WarCosts()
+    {
+        var sim = NewSim();
+        Calm(sim);
+        var school = Scenario.Build(sim, 0, BuildingKind.BrawlSchool, 4, 0);
+        var e = sim.Errlings[0];
+        Assign(sim, e, school.Center);
+        Run(sim, 45, Calm);
+        Check(!e.IsFighter, "Ausbildung ohne Material");
+        school.Inputs.Add(Good.Plank, 3);
+        school.Inputs.Add(Good.Bread, 2);
+        Run(sim, 45, Calm);
+        Check(e.IsFighter && school.Inputs.Total == 0, "Ausbildung verbraucht nichts");
+
+        var hall = sim.TownHall(0);
+        hall.Stored.Add(Good.Gold, 1);
+        e.PaidSeconds = 1;
+        Run(sim, 3, Calm);
+        Check(e.IsFighter && hall.Stored[Good.Gold] == 0, "Sold nicht bezahlt");
+        e.PaidSeconds = 1;
+        Run(sim, 3, Calm);
+        Check(!e.IsFighter, "bleibt ohne Sold Raufbold");
+
+        int food = sim.FoodStock(0);
+        sim.Execute(new PlaceRaidMark(0, sim.TownHall(1).Door));
+        sim.Execute(new JoinRaid(0, e.Id));
+        sim.Advance(1f);
+        Check(e.RationSeconds > 0 && sim.FoodStock(0) < food, "kein Proviant genommen");
+    }
+
+    private static void Upkeep()
+    {
+        var sim = NewSim();
+        Calm(sim);
+        var tower = Scenario.Build(sim, 0, BuildingKind.Watchtower, 4, 0);
+        var guard = sim.Errlings[0];
+        Assign(sim, guard, tower.Center);
+        Run(sim, 15, Calm);
+        var foe = sim.Errlings.Find(x => x.Faction == 1);
+        foe.Position = tower.Door;
+        Run(sim, 3);
+        Check(foe.Health >= Errling.MaxHealth, "Turm wirft ohne Steine");
+        tower.Inputs.Add(Good.Stone, 1);
+        foe.Position = tower.Door;
+        Run(sim, 8, s => foe.Position = tower.Door);
+        Check(foe.Health == Errling.MaxHealth - 4f * Balance.ThrowsPerStone, "Würfe je Stein: " + foe.Health);
+        foe.Position = sim.Starts[1].Center;
+
+        var mill = Scenario.Build(sim, 0, BuildingKind.Sawmill, -5, 0);
+        sim.DamageBuilding(mill, mill.Type.Health * 0.6f);
+        Check(mill.IsDamaged && mill.Demand(Good.Log) > 0, "kein Reparaturbedarf");
+        var builder = sim.Errlings[1];
+        Run(sim, 10, Calm);
+        Assign(sim, builder, mill.Center);
+        Check(builder.Job.Kind == JobKind.Build, "repariert nicht");
+        Assign(sim, sim.Errlings[2], sim.TownHall(0).Center);
+        Run(sim, 180, Calm);
+        Check(mill.Health >= mill.Type.Health && mill.Materials.Total == 0, $"nicht geflickt ({mill.Health}, {mill.Problem})");
+    }
+
+    private static void Stores()
+    {
+        var sim = NewSim();
+        var hall = sim.TownHall(0);
+        hall.Stored.Add(Good.Log, 40 - hall.Stored[Good.Log]);
+        Check(hall.FreeStorage(Good.Log) == 0 && hall.FreeStorage(Good.Stone) > 0, "Grenze je Ware");
+
+        Scenario.Build(sim, 0, BuildingKind.House, -5, -4);
+        int people = sim.Errlings.Count(x => x.Faction == 0), food = sim.FoodStock(0);
+        for (int t = 0; t < 200 && sim.Errlings.Count(x => x.Faction == 0) == people; t++) Run(sim, 1, Calm);
+        Check(sim.Errlings.Count(x => x.Faction == 0) > people, "kein Kind");
+        Check(sim.FoodStock(0) <= food - Balance.FoodPerChild, "Kind isst nichts");
     }
 
     private static void NightRaid()

@@ -788,7 +788,8 @@ namespace Errlings.Play
             var doing = e.Activity != null ? e.Activity.Label : e.Job.Label;
             var text = $"Wesen: {Traits.Name(e.Trait)}\nist {Traits.Name(e.Feeling)}\nLaune  {Bar(e.Mood / 100f)}\n" +
                        $"Kraft   {Bar(1f - e.Tiredness / Balance.WorkHoursUntilTired)}\n{doing}";
-            if (e.IsFighter) text += "\nRaufbold";
+            if (e.IsFighter) text += $"\nRaufbold, Sold für {Mathf.Max(0.1f, e.PaidSeconds / 60f):0.0} min";
+            if (e.Job is FightJob fight && fight.Mark != null && e.RationSeconds <= 0) text += "\nohne Proviant: halbe Kraft";
             if (e.IsChild) text += "\nnoch ein Kind";
             if (e.Activity == null && e.Monotony > Balance.BoredAfterHours) text += "\nwill mal was anderes tun";
             if (e.RumorSeconds > 0) text += "\ngrübelt über ein Gerücht";
@@ -814,7 +815,26 @@ namespace Errlings.Play
             {
                 text += $"\nBoten im Dorf: {Jobs(JobKind.Carrier)}";
                 text += $"\nLager {b.Stored.Total}/{b.Type.StorageCapacity}";
+                if (b.Type.PerGoodCapacity > 0) text += $"\nje Ware höchstens {b.Type.PerGoodCapacity}";
                 foreach (var (good, n) in b.Stored.Items()) text += $"\n{IconText.Of(good)} {Goods.Name(good)}: {n}";
+            }
+            if (b.Type.Kind == BuildingKind.BrawlSchool)
+            {
+                text += "\nAusbildung je:";
+                foreach (var (good, n) in TrainJob.Cost.Items()) text += $" {n} {IconText.Of(good)}";
+                text += "\nSold: 1 {Gold} je Tag";
+            }
+            if (b.Type.Kind == BuildingKind.Watchtower) text += $"\n1 {{Stone}} = {Balance.ThrowsPerStone} Würfe";
+            if (b.IsComplete && b.Type.Supplies.Total > 0)
+            {
+                text += "\nVorrat:";
+                foreach (var (good, _) in b.Type.Supplies.Items()) text += $" {b.Inputs[good]} {IconText.Of(good)}";
+            }
+            if (b.IsDamaged)
+            {
+                text += $"\nbeschädigt: {100 * b.Health / b.Type.Health:0} %\nReparatur:";
+                foreach (var g in Goods.All)
+                    if (b.RepairNeed(g) > 0) text += $" {b.RepairNeed(g)} {IconText.Of(g)}";
             }
             if (b.Problem != null) text += "\n" + IconText.Replace(b.Problem);
             return text;

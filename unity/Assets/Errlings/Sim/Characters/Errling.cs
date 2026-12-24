@@ -65,6 +65,10 @@ namespace Errlings.Sim
         public float Monotony;
         public float Health = MaxHealth;
         public bool IsFighter;
+        /// <summary>Sekunden, die der letzte Sold noch reicht (nur Raufbolde).</summary>
+        public float PaidSeconds = Balance.PaySeconds;
+        /// <summary>Sekunden, die der Proviant noch reicht.</summary>
+        public float RationSeconds;
         /// <summary>Sekunden bis erwachsen (0 = erwachsen).</summary>
         public float ChildSeconds;
         /// <summary>Sekunden, in denen eine Drohung nachwirkt.</summary>

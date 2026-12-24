@@ -37,6 +37,14 @@ namespace Errlings.Sim
                     if (b.Materials[good] < n) return "Es fehlt: " + Goods.Name(good);
                 return null;
             }
+            if (b.Health < b.Type.Health && !b.HasRepairMaterials && sim.CountJobs(b, JobKind.Build) > 0)
+                foreach (var g in Goods.All)
+                    if (b.Materials[g] < b.RepairNeed(g)) return "Es fehlt: " + Goods.Name(g);
+            if (b.Type.Kind == BuildingKind.Watchtower && b.Shots == 0 && b.Inputs[Good.Stone] == 0 &&
+                sim.CountJobs(b, JobKind.Guard) > 0) return "Es fehlt: " + Goods.Name(Good.Stone);
+            if (b.Type.Kind == BuildingKind.BrawlSchool && sim.CountJobs(b, JobKind.Train) > 0)
+                foreach (var (good, n) in TrainJob.Cost.Items())
+                    if (b.Inputs[good] < n) return "Es fehlt: " + Goods.Name(good);
             var recipe = b.Type.Recipe;
             if (recipe == null) return null;
             if (b.Jammed) return "Ausgang voll";

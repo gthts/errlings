@@ -29,6 +29,11 @@ namespace Errlings.Sim
             if (sim.NearestBuilding(1 - e.Faction, p, b => b.Type.Kind != BuildingKind.Harbor && b.DistanceTo(p) < EnemyGround) != null)
                 return No(p, "zu nah am Gegner: Raufmarke setzen");
 
+            // Ein angeschlagenes Haus will erst geflickt werden.
+            if (building != null && building.Faction == e.Faction && building.IsDamaged && building.SinceHit > 8f)
+                return Limited(sim, e, building, JobKind.Build, building.Type.MaxBuilders, new BuildJob(building),
+                    building.Door, "reparieren: " + building.Type.Name);
+
             // Ein fertiger Turm will eine Wache.
             if (building != null && building.Faction == e.Faction && building.IsComplete && building.Type.Kind == BuildingKind.Watchtower)
                 return Limited(sim, e, building, JobKind.Guard, building.Type.MaxWorkers, new GuardJob(building), building.Door, "Wache halten");

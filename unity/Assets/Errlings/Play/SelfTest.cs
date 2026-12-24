@@ -456,23 +456,27 @@ namespace Errlings.Play
             Put(sim, school.Center);
             Put(sim, school.Center);
             yield return Passed(2);
+            // Erklärtafel: was der Krieg kostet.
+            yield return Shot("v02-kosten");
+            yield return Click(P.ShownLesson.EntryPosition(0));
+            yield return Passed(3);
             var tower = Plan(sim, BuildingKind.Watchtower);
             Put(sim, tower.Center);
             Put(sim, tower.Center);
-            yield return Passed(3);
+            yield return Passed(4);
             // Wache: ein Raufbold auf den Turm.
             var keeper = sim.Errlings.First(e => e.Faction == 0 && e.IsFighter);
             sim.Execute(new PickUpErrling(0, 0, keeper.Id));
             sim.Execute(new DropErrling(0, keeper.Id, tower.Center));
-            yield return Passed(4);
+            yield return Passed(5);
             // Vorführung: Der Turm vertreibt den Späher allein.
             yield return Frames(20);
             yield return Shot("v05-turm");
-            for (int i = 0; i < 200 && App.Tutorial.Index == 5; i++) { App.Advance(0.2f); yield return null; }
-            yield return Passed(5);
+            for (int i = 0; i < 200 && App.Tutorial.Index == 6; i++) { App.Advance(0.2f); yield return null; }
+            yield return Passed(6);
             var foe = sim.Errlings.First(e => e.Faction == 1);
             sim.Execute(new PlaceRaidMark(0, foe.Position));
-            for (int round = 0; round < 300 && App.Tutorial.Index == 6; round++)
+            for (int round = 0; round < 300 && App.Tutorial.Index == 7; round++)
             {
                 if (round == 25) yield return Shot("v06-angriff");
                 var alive = sim.Errlings.FirstOrDefault(e => e.Faction == 1 && !e.Gone);
@@ -485,28 +489,28 @@ namespace Errlings.Play
                 App.Advance(0.2f);
                 yield return null;
             }
-            yield return Passed(6);
+            yield return Passed(7);
             foreach (var m in sim.Marks.ToList()) sim.Execute(new RemoveRaidMark(0, m.Id));
             sim.Execute(new PlaceRaidMark(0, sim.TownHall(0).Door));
             sim.Execute(new RemoveRaidMark(0, sim.Marks[0].Id));
             P.Record(Deed.Unmarked);
-            yield return Passed(7);
+            yield return Passed(8);
             yield return Frames(20);
             yield return Shot("v07-gegenbesuch");
             var target = sim.Buildings.First(b => b.Faction == 1 && b.Type.Kind == BuildingKind.House);
             sim.Execute(new PlaceRaidMark(0, sim.ApproachPoint(target, sim.TownHall(0).Center)));
-            yield return Passed(8);
+            yield return Passed(9);
             var helper = sim.Errlings.First(e => e.Faction == 0 && !e.IsChild && e.HeldBy < 0 && e.Job.Kind != JobKind.Fight && !e.InTower);
             Check(sim.Execute(new JoinRaid(0, helper.Id)), "Verstärkung läuft mit");
             P.Record(Deed.Reinforced);
-            yield return Passed(9);
-            for (int i = 0; i < 400 && App.Tutorial.Index == 10; i++)
+            yield return Passed(10);
+            for (int i = 0; i < 400 && App.Tutorial.Index == 11; i++)
             {
                 if (i == 40) yield return Shot("v08-abriss");
                 App.Advance(0.2f);
                 yield return null;
             }
-            yield return Passed(10);
+            yield return Passed(11);
             yield return Frames(5);
             yield return Click(P.ShownLesson.EntryPosition(0));
             Check(App.Tutorial != null && App.Tutorial.Chapter == 3, "weiter mit Teil 4");

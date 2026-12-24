@@ -1,5 +1,13 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 21
+
+Kriegswirtschaft (siehe spielregeln.md): Ausbildung, Sold, Proviant, Turmmunition und Reparatur kosten Waren,
+Kinder verbrauchen Essen, im Rathaus höchstens 40 je Ware. Computergegner: Er teilte ab etwa Minute 20 keine
+Arbeit mehr zu (jeder Eingriff ging ins Stupsen Hungriger, ein unerfüllbarer Wunsch blockierte alle weiteren);
+behoben. Tutorial Teil 3 mit Tafel „Krieg kostet“. **Noch nicht von Menschen gespielt:** Zahlen sind Startwerte.
+Volle Lager führen öfter zu Gewitterwolken, und nach 180 s laufen die Arbeiter davon.
+
 ## Prototyp 20
 
 Tutorial Teil 1: Zu zweit wird X jetzt vor der ersten gemeinsamen Aufgabe geübt, danach erklärt eine Tafel die
