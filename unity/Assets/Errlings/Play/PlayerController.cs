@@ -81,7 +81,10 @@ namespace Errlings.Play
         /// <summary>Was dieser Spieler seit Beginn des Tutorial-Schritts selbst getan hat.</summary>
         public Deed Deeds { get; private set; }
         public void Record(Deed deed) => Deeds |= deed;
-        public void ForgetDeeds() => Deeds = Deed.None;
+        public void ForgetDeeds() { Deeds = Deed.None; StickPanned = Dragged = 0; }
+        /// <summary>Wie weit die Karte seit Beginn des Schritts mit dem Stick bzw. durch Ziehen bewegt wurde.</summary>
+        public float StickPanned { get; private set; }
+        public float Dragged { get; private set; }
         /// <summary>Offene Tafeln (für Tests).</summary>
         public FloatingPanel ShownGamePanel => _gamePanel;
         public FloatingPanel ShownMenu => _menu;
@@ -537,7 +540,9 @@ namespace Errlings.Play
                 ahead.y = 0;
                 ahead = ahead.sqrMagnitude > 0.01f ? ahead.normalized : Vector3.forward;
                 var right = Vector3.Cross(Vector3.up, ahead);
-                View.Center += (right * stick.x + ahead * stick.y) * (View.Span * 0.6f * dt);
+                var step = (right * stick.x + ahead * stick.y) * (View.Span * 0.6f * dt);
+                View.Center += step;
+                StickPanned += step.magnitude;
             }
             View.Span *= Mathf.Exp(-state.Wheel * 0.12f);
             View.Clamp(Game.Map.Width, Game.Map.Height);
@@ -682,6 +687,7 @@ namespace Errlings.Play
                 var delta = _grab.Value - ground;
                 delta.y = 0;
                 View.Center += delta;
+                Dragged += delta.magnitude;
                 View.Clamp(sim.Map.Width, sim.Map.Height);
                 return "";
             }

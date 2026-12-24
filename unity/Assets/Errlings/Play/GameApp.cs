@@ -275,6 +275,9 @@ namespace Errlings.Play
                     lessons.Add(new MenuEntry("Zurück", () => { Phase = Phase.Title; PanelRevision++; }) { Apart = true });
                     return ("Tutorial", "Am besten der Reihe nach.", lessons);
                 case Phase.Setup:
+                    const string together = "Zusammen gegen den Computer", against = "Gegeneinander";
+                    const string goal = "Vertreibt das Volk mit den roten Halstüchern,\nbevor es euch vertreibt!";
+                    const string duel = "Jeder führt ein eigenes Volk.\nWer vertreibt wen?";
                     var setup = new List<MenuEntry>
                     {
                         new MenuEntry("Karte: " + Name(_settings.Size), () =>
@@ -282,18 +285,18 @@ namespace Errlings.Play
                             _settings.Size = (MapSize)(((int)_settings.Size + 1) % 3);
                             NewLandscape(_settings.Seed);
                         }),
-                        new MenuEntry(_wantVersus ? "Gegeneinander" : "Zusammen gegen den Computer", () =>
+                        new MenuEntry(_wantVersus ? against : together, () =>
                         {
                             _wantVersus = !_wantVersus;
                             PanelRevision++;
-                        })
-                    };
-                    if (!_wantVersus)
-                        setup.Add(new MenuEntry("Gegner: " + _settings.Difficulty, () =>
+                        }) { Reserve = new[] { together, against, goal, duel } },
+                        // Bleibt auch gegeneinander stehen, damit die Tafel nicht ihre Größe ändert.
+                        new MenuEntry(_wantVersus ? "Kein Computergegner" : "Gegner: " + _settings.Difficulty, () =>
                         {
                             _settings.Difficulty = (Difficulty)(((int)_settings.Difficulty + 1) % 3);
                             PanelRevision++;
-                        }));
+                        }, !_wantVersus)
+                    };
                     setup.Add(new MenuEntry("Neue Landschaft", () => NewLandscape(UnityEngine.Random.Range(1, 100000))));
                     setup.Add(new MenuEntry("Los geht's!", () =>
                     {
@@ -302,9 +305,7 @@ namespace Errlings.Play
                         else StartMatch(_settings.Difficulty, _wantVersus);
                     }, true, IconKind.Hand) { Apart = true });
                     setup.Add(new MenuEntry("Zurück", () => { Phase = Phase.Title; PanelRevision++; }) { Apart = true });
-                    return ("Einmal-Spiel", _wantVersus
-                        ? "Jeder führt ein eigenes Volk.\nWer vertreibt wen?"
-                        : "Vertreibt das Volk mit den roten Halstüchern,\nbevor es euch vertreibt!", setup);
+                    return ("Einmal-Spiel", _wantVersus ? duel : goal, setup);
                 case Phase.Paused:
                     var pause = new List<MenuEntry> { new MenuEntry("Weiterspielen", TogglePause) };
                     if (Sound.CanSwap)

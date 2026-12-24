@@ -13,6 +13,8 @@ namespace Errlings.Play
         public Action Choose;
         /// <summary>Zusätzlicher Abstand darüber, damit man nicht versehentlich danebengreift.</summary>
         public bool Apart;
+        /// <summary>Texte, für die die Tafel Platz freihält, damit sie beim Umschalten nicht pumpt.</summary>
+        public string[] Reserve;
         /// <summary>Folgenreich: erst nach zwei Sekunden gehaltenem Trigger ausgeführt.</summary>
         public bool Hold;
         public MenuEntry(string text, Action choose, bool enabled = true, IconKind? icon = null)
@@ -99,6 +101,13 @@ namespace Errlings.Play
                 y -= Row / 2;
             }
 
+            foreach (var entry in _entries)
+                foreach (var text in entry.Reserve ?? new string[0])
+                {
+                    var unseen = Write(text, 0.85f, Style.Ink, extra: 0.6f).gameObject;
+                    unseen.SetActive(false);
+                    UnityEngine.Object.Destroy(unseen);
+                }
             Width = Mathf.Max(MinWidth, widest + 1.2f);
             if (ticked)
             {

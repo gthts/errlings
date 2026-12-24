@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 26
+
+Stick-Verschieben und Ziehen zählen im Tutorial getrennt; Tafel zum orangenen Rahmen; Einmal-Spiel-Menü mit
+fester Größe.
+
 ## Prototyp 25
 
 Wirkungslose Lieferfäden grau, Faden-Übung in Teil 2, grüner Haken mit „Weiter“ statt „Prima!“-Tafel.

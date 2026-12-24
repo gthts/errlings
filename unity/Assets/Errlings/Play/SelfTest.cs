@@ -189,6 +189,12 @@ namespace Errlings.Play
             yield return Click(P.ShownGamePanel.EntryPosition(1));
             Check(App.Phase == Phase.Setup, "Einmal-Spiel öffnet das Untermenü");
             yield return Shot("00-einmal");
+            var setup = P.ShownGamePanel;
+            var size = new Vector2(setup.Width, setup.Height);
+            yield return Click(setup.EntryPosition(1));
+            Check(new Vector2(P.ShownGamePanel.Width, P.ShownGamePanel.Height) == size, "Menü behält beim Umschalten seine Größe");
+            yield return Shot("m-gegeneinander");
+            yield return Click(P.ShownGamePanel.EntryPosition(1));
             yield return Click(P.ShownGamePanel.EntryPosition(5));
             Check(App.Phase == Phase.Title, "Zurück führt zum Start");
             yield return Click(P.ShownGamePanel.EntryPosition(0));
@@ -270,6 +276,9 @@ namespace Errlings.Play
             yield return Shot("t01-willkommen");
             yield return Click(P.ShownLesson.EntryPosition(0));
             yield return Passed(0);
+            yield return Shot("t01b-rahmen");
+            yield return Click(P.ShownLesson.EntryPosition(0));
+            yield return Passed(1);
             // Bedienschritte gelten je Spieler: erst wenn beide verschoben haben, geht es weiter.
             var mate = new ScriptedInput { Eye = App.Screen.transform.position };
             App.Players[1].Input = mate;
@@ -279,10 +288,10 @@ namespace Errlings.Play
             yield return Frames(90);
             _wand.State.Stick = Vector2.zero;
             yield return Frames(120);
-            Check(App.Tutorial.Index == 1, "Ein Spieler allein genügt nicht");
+            Check(App.Tutorial.Index == 2, "Ein Spieler allein genügt nicht");
             yield return Shot("t02-zweiter");
             mate.State.Stick = new Vector2(0, 1);
-            yield return Passed(1);
+            yield return Passed(2);
             mate.State.Stick = Vector2.zero;
             App.Players[1].Input = null;
             yield return Frames(5);
@@ -291,39 +300,53 @@ namespace Errlings.Play
             yield return Frames(30);
             _wand.State.Stick = Vector2.zero;
             Check(P.View.Center.z - from.z > 1f, $"Stick verschiebt die Karte ({from.z:0.0} -> {P.View.Center.z:0.0})");
-            P.View.Center += new Vector3(5, 0, 0); yield return Passed(2);
+            // Ziehen mit der Wand: Das zählt nur hier, nicht schon beim Verschieben mit dem Stick.
+            var open = sim.Map.FindNear(hall.Center.ToCell(), 12, c => sim.CanPlace(BuildingKind.House, c)).Value;
+            P.View.Center = Ground(open.Center);
+            yield return Frames(3);
+            float panned = P.StickPanned;
+            Aim(Ground(open.Center));
+            yield return Frames(3);
+            _wand.State.Trigger = 1;
+            yield return Frames(3);
+            _wand.Target += new Vector3(4f, 0, 0);
+            yield return Frames(3);
+            _wand.State.Trigger = 0;
+            yield return Frames(3);
+            Check(P.Dragged > 3f && P.StickPanned == panned, $"Ziehen zählt nicht als Stick ({P.Dragged:0.0}, {P.StickPanned - panned:0.0})");
+            yield return Passed(3);
             yield return Press(Buttons.StickPress);
             Check(P.Turning, "Stick-Druck schaltet auf Drehen und Zoomen");
-            yield return Passed(3);
+            yield return Passed(4);
             float span = P.View.Span;
             _wand.State.Stick = new Vector2(0, 1);
-            yield return Passed(4);
+            yield return Passed(5);
             _wand.State.Stick = Vector2.zero;
             Check(P.View.Span < span, "Stick hoch zoomt heran");
             _wand.State.Stick = new Vector2(1, 0);
-            yield return Passed(5);
+            yield return Passed(6);
             _wand.State.Stick = Vector2.zero;
             yield return Shot("t06-drehen");
             yield return Press(Buttons.StickPress);
-            yield return Passed(6);
+            yield return Passed(7);
             P.View.Yaw = 0;
             Put(sim, sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30).Cell.Center);
-            yield return Passed(7);
-            Put(sim, sim.Map.NearestNode(NodeKind.Rock, hall.Center, 40).Cell.Center); yield return Passed(8);
+            yield return Passed(8);
+            Put(sim, sim.Map.NearestNode(NodeKind.Rock, hall.Center, 40).Cell.Center); yield return Passed(9);
             // Von der Hand einen Schritt zurück: die Lupe; dann zwei Sekunden nichts tun.
             yield return Press(Buttons.ToolPrevious);
             yield return Shot("t10-werkzeug");
             Check(P.Tool == Tool.Hand, "Werkzeug gilt noch nicht sofort");
             yield return new WaitForSeconds(2.3f);
             Check(P.Tool == Tool.Lens, "nach zwei Sekunden Ruhe gilt die Lupe (" + P.Tool + ")");
-            yield return Passed(9);
+            yield return Passed(10);
             var seen = Worker(sim);
             P.View.Center = Ground(seen.Position); P.View.Span = 11;
             yield return Frames(3);
             Aim(Ground(seen.Position) + Vector3.up * 0.35f);
             yield return Frames(10);
             yield return Shot("t08-lupe");
-            Check(App.Tutorial.Index == 10, "Kurzes Zeigen genügt nicht");
+            Check(App.Tutorial.Index == 11, "Kurzes Zeigen genügt nicht");
             Check(P.ShownCard != null && P.ShownCard.Progressed > 0, "Fortschrittsbalken über der Karte");
             // Mit Mitspieler: Wer fertig ist, wird nicht weiter zum Hinsehen aufgefordert.
             App.Players[1].Input = mate;
@@ -331,46 +354,46 @@ namespace Errlings.Play
             // Dem Errling folgen, bis die fünf Sekunden um sind. Er bleibt dafür stehen: Schlendert er
             // davon oder an einem anderen vorbei, beginnt das Hinsehen von vorn.
             var stay = seen.Position;
-            for (float t = 0; t < 6f && App.Tutorial.Index == 10 && !App.Tutorial.Solved; t += Mathf.Min(Time.deltaTime, 0.1f)) // wie im Spiel gekappt
+            for (float t = 0; t < 6f && App.Tutorial.Index == 11 && !App.Tutorial.Solved; t += Mathf.Min(Time.deltaTime, 0.1f)) // wie im Spiel gekappt
             {
                 seen.Position = stay;
                 Aim(Ground(seen.Position) + Vector3.up * 0.35f);
                 yield return null;
             }
             yield return Frames(30);
-            Check(App.Tutorial.Index == 10 && P.LookGoal == 0 && (P.ShownCard == null || P.ShownCard.Progressed == 0),
+            Check(App.Tutorial.Index == 11 && P.LookGoal == 0 && (P.ShownCard == null || P.ShownCard.Progressed == 0),
                 "fertig: kein Balken mehr, während der andere noch dran ist");
             App.Players[1].Input = null;
-            yield return Passed(10);
-            field = Plan(sim, BuildingKind.Field); yield return Passed(11);
-            Put(sim, hall.Center); yield return Passed(12);
-            Put(sim, field.Center); yield return Passed(13);
+            yield return Passed(11);
+            field = Plan(sim, BuildingKind.Field); yield return Passed(12);
+            Put(sim, hall.Center); yield return Passed(13);
             Put(sim, field.Center); yield return Passed(14);
+            Put(sim, field.Center); yield return Passed(15);
             mill = Plan(sim, BuildingKind.Sawmill);
-            Put(sim, mill.Center); yield return Passed(15);
             Put(sim, mill.Center); yield return Passed(16);
+            Put(sim, mill.Center); yield return Passed(17);
             bakery = Plan(sim, BuildingKind.Bakery);
             Put(sim, bakery.Center);
             yield return Frames(5);
             yield return Shot("t15-bauen");
-            yield return Passed(17);
-            Put(sim, bakery.Center); yield return Passed(18);
+            yield return Passed(18);
+            Put(sim, bakery.Center); yield return Passed(19);
             var dreamer = sim.Errlings.FirstOrDefault(e => e.Faction == 0 && e.Activity != null);
             Check(dreamer != null && sim.Execute(new PokeErrling(0, dreamer.Id)), "Tagträumer zum Kitzeln da");
             P.Record(Deed.Poked);
-            yield return Passed(19);
-            sim.Execute(new ThreatenErrling(0, sim.Errlings.First(e => e.Faction == 0).Id)); P.Record(Deed.Threatened); yield return Passed(20);
+            yield return Passed(20);
+            sim.Execute(new ThreatenErrling(0, sim.Errlings.First(e => e.Faction == 0).Id)); P.Record(Deed.Threatened); yield return Passed(21);
             // Alle an die Arbeit: Der nächste Schritt muss selbst für Untätige sorgen.
             foreach (var e in sim.Errlings.Where(e => e.Faction == 0 && !e.IsChild && e.Job.Kind == JobKind.Idle).ToList())
                 Put(sim, sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30).Cell.Center);
             yield return Press(Buttons.Overview);
-            yield return Passed(21);
+            yield return Passed(22);
             yield return Press(Buttons.Cancel);
             int idle = sim.Errlings.Count(e => e.Faction == 0 && !e.IsChild && e.Job.Kind == JobKind.Idle && e.Activity == null);
             Check(idle >= 2, $"an der Stelle gibt es Untätige ({idle})");
             yield return Shot("t23-untaetige");
             yield return Press(Buttons.NextIdle);
-            yield return Passed(22);
+            yield return Passed(23);
             Check(sim.Errlings.All(e => !e.IsAsleep), "im Tutorial schläft niemand");
             yield return Frames(5);
             yield return Shot("t22-ende");

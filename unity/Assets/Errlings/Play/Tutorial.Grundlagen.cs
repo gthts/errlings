@@ -29,10 +29,11 @@ namespace Errlings.Play
             Personal("Eure Augen", "Jeder von euch sieht die Welt der Errlinge\nnormalerweise mit seinen eigenen Augen,\nund jeder hat sein eigenes Dorf.\nHaltet X: Ihr seht durch die Augen des\nanderen, samt Zeiger. So helft ihr euch.",
                 p => (p.Deeds & Deed.Peeked) != 0).Pairs = true;
             Add("Willkommen!", "Die kleinen Wesen mit den grünen Haaren\nsind eure Errlinge. Ich zeige euch,\nwie man sie versorgt.\nZielt auf „Weiter“ und drückt den Trigger.");
+            Add("Der orangene Rahmen", "Eine neue Aufgabe trägt zuerst einen\norangenen Rahmen, der langsam abläuft.\nSolange zählt nichts, was ihr tut:\nLest in Ruhe, ohne euch zu verklicken.");
             Personal("Umsehen", "Bewegt den Stick:\ndie Karte verschiebt sich.",
-                p => (p.View.Center - _centers[p.Player]).magnitude > 3f);
+                p => p.StickPanned > 3f);
             Personal("Karte ziehen", "Zeigt mit der Hand auf eine freie Stelle,\nhaltet den Trigger und zieht.",
-                p => (p.View.Center - _centers[p.Player]).magnitude > 3f);
+                p => p.Dragged > 3f);
             Personal("Stick umschalten", "Drückt auf den Stick. Das Zeichen in der\nEcke rechts wird zum Kreispfeil.",
                 p => p.Turning);
             Personal("Näher und weiter", "Stick nach oben holt euch heran,\nnach unten hebt euch in die Höhe.",

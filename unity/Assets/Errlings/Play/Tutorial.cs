@@ -45,7 +45,6 @@ namespace Errlings.Play
         private readonly Action _finish;
         private readonly Action<int> _continue;
         private readonly List<Step> _steps = new List<Step>();
-        private readonly Vector3[] _centers = new Vector3[2];
         private readonly float[] _spans = new float[2], _yaws = new float[2];
         /// <summary>Die Aufgabe ist erfüllt; die Tafel bleibt mit Haken stehen, bis jemand „Weiter“ drückt.</summary>
         public bool Solved { get; private set; }
@@ -153,7 +152,6 @@ namespace Errlings.Play
             step.Enter?.Invoke();
             foreach (var p in _players)
             {
-                _centers[p.Player] = p.View.Center;
                 _spans[p.Player] = p.View.Span;
                 _yaws[p.Player] = p.View.Yaw;
                 p.ForgetDeeds();
