@@ -48,9 +48,10 @@ namespace Errlings.Sim
                     }
                     return true;
                 default:
-                    if (_store == null || _store.Destroyed || !Accepts(_store))
+                    if (_store == null || _store.Destroyed || !Accepts(_store) && _store.Demand(Product) == 0)
                     {
-                        _store = FindStore(sim, e);
+                        // Sind die Lager voll, geht die Last dorthin, wo sie gebraucht wird.
+                        _store = FindStore(sim, e) ?? sim.NearestBuilding(e.Faction, e.Position, b => b.Demand(Product) > 0);
                         if (_store == null) { sim.Complain(e, "Kein Platz im Lager"); return true; }
                     }
                     if (sim.MoveTowards(e, _store.Door, Balance.CarrySpeed, dt))

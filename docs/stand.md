@@ -1,5 +1,15 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 33
+
+Behoben: In Übungsdörfern lief nach längerer Zeit das Lager voll; dann holte niemand mehr Waren ab und die
+Sammler blieben stehen. Im Tutorial bleiben jetzt höchstens 40 je Ware liegen (`PracticeStoreSystem`).
+In echten Partien gilt die Lagergrenze unverändert.
+
+Außerdem, auch in echten Partien: Ein Bote mit Last, für die nirgends Platz war, blieb für immer stehen und
+belieferte keine Baustelle mehr. Er legt sie jetzt im Rathaus oder Lager obendrauf; Holzfäller und Steinklopfer
+bringen ihre Last bei vollem Lager direkt dorthin, wo sie gebraucht wird.
+
 ## Prototyp 32
 
 Partien beginnen knapp: 4 Stämme, 2 Steine, 8 Brote, keine Bretter (vorher 16 / 12 / 24 / 4); das Tutorial bleibt

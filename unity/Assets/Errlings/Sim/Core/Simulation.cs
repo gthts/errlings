@@ -88,6 +88,7 @@ namespace Errlings.Sim
             var rules = new System.Collections.Generic.List<ISimSystem>
                 { new RaidSystem(), new StuckSystem(), new PopulationSystem(), new PaySystem() };
             rules.Add(new DefeatSystem());
+            rules.Add(new PracticeStoreSystem());
             _everySecond = rules.ToArray();
 
             for (int f = 0; f < 2; f++)

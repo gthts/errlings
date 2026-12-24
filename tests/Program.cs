@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Linq;
 using Errlings.Sim;
 
-/// <summary>Tests der Simulation ohne Unity. Aufruf: tools\test.ps1 [balance]</summary>
+/// <summary>Tests der Simulation ohne Unity. Aufruf: tools\test.ps1 [balance|oekonomie]</summary>
 internal static class Program
 {
     private static int _failed;
@@ -11,6 +11,7 @@ internal static class Program
     private static int Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
+        if (args.Contains("oekonomie")) { Oekonomie.Run(); return 0; }
         if (args.Contains("balance")) { Balancing.Verbose = args.Contains("-v"); Balancing.Run(); return 0; }
         Run("Karten sind reproduzierbar und begehbar", Maps);
         Run("Absetzen bestimmt die Arbeit", Drops);
@@ -32,6 +33,8 @@ internal static class Program
         Run("Übungsdorf am anderen Rathaus", OtherSide);
         Run("Partien beginnen knapp, das Tutorial gefüllt", StartStock);
         Run("Computer kommt mit knappem Start zurecht", Scarcity);
+        Run("Übungsdorf läuft nicht voll", PracticeStore);
+        Run("Volles Lager blockiert niemanden", FullStore);
         Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -124,6 +127,48 @@ internal static class Program
                     Check(sim.Buildings.Exists(b => b.Faction == f && b.Type.Kind == kind && b.IsComplete),
                         $"Karte {seed}: nach 15 min kein {kind} bei Volk {f}");
         }
+    }
+
+    private static void PracticeStore()
+    {
+        var sim = new Simulation(new MatchSettings { Seed = 7, Size = MapSize.Klein, Calm = true, Stocked = true });
+        Scenario.TradingVillage(sim);
+        var hall = sim.TownHall(0).Center;
+        foreach (var e in sim.Errlings.FindAll(e => e.Faction == 0 && e.Job.Kind == JobKind.Idle).GetRange(0, 2))
+            if (sim.Execute(new PickUpErrling(0, 1, e.Id))) sim.Execute(new DropErrling(0, e.Id, hall));
+        for (int minute = 0; minute < 40; minute++) { sim.Advance(60f); sim.Events.Clear(); }
+        var mill = sim.Buildings.Find(b => b.Faction == 0 && b.Type.Kind == BuildingKind.Sawmill);
+        var depot = sim.Buildings.Find(b => b.Faction == 0 && b.Type.Kind == BuildingKind.Warehouse);
+        Check(!mill.Jammed, "Sägewerk klemmt nach 40 Minuten");
+        Check(depot.FreeStorage(Good.Log) + sim.TownHall(0).FreeStorage(Good.Log) > 0, "Lager voll");
+    }
+
+    private static void FullStore()
+    {
+        var sim = NewSim(7);
+        var hall = sim.TownHall(0);
+        foreach (var g in new[] { Good.Log, Good.Stone, Good.Plank, Good.Bread })
+            hall.Stored.Add(g, 40);
+        var mine = sim.Errlings.FindAll(e => e.Faction == 0 && !e.IsChild);
+        // Zwei Boten mit Fracht, für die nirgends Platz ist.
+        for (int i = 0; i < 2; i++)
+        {
+            Send(sim, mine[i], hall.Center);
+            Check(mine[i].Job.Kind == JobKind.Carrier, "kein Bote");
+            mine[i].Carried = Good.Plank; mine[i].CarriedCount = 2;
+        }
+        var spot = sim.Map.FindNear(hall.Center.ToCell(), 12, c => sim.CanPlace(BuildingKind.House, c) && sim.Map.IsWalkable(new Cell(c.X, c.Y - 1)));
+        Check(sim.Execute(new PlaceBuilding(0, BuildingKind.House, spot.Value)), "kein Bauplatz");
+        var house = sim.Buildings[sim.Buildings.Count - 1];
+        Send(sim, mine[2], house.Center);
+        for (int minute = 0; minute < 5; minute++) sim.Advance(60f);
+        Check(house.IsComplete, "Haus nicht gebaut");
+        Check(mine[0].CarriedCount == 0 || mine[0].Carried != Good.Plank, "Bote hängt mit seiner Fracht fest");
+    }
+
+    private static void Send(Simulation sim, Errling e, Vec2 to)
+    {
+        if (sim.Execute(new PickUpErrling(0, 1, e.Id))) sim.Execute(new DropErrling(0, e.Id, to));
     }
 
     private static void OtherSide()

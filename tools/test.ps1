@@ -1,4 +1,4 @@
-﻿# Baut die Simulation samt Tests ohne Unity und führt sie aus.  tools\test.ps1 [balance]
+﻿# Baut die Simulation samt Tests ohne Unity und führt sie aus.  tools\test.ps1 [balance|oekonomie]
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $csc = Join-Path $root '..\werkzeuge\roslyn\tasks\net472\csc.exe'

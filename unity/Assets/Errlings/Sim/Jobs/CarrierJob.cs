@@ -27,7 +27,10 @@ namespace Errlings.Sim
                 if (_to == null)
                 {
                     _to = sim.NearestBuilding(e.Faction, e.Position, b => b.Demand(e.Carried) > 0)
-                          ?? sim.NearestBuilding(e.Faction, e.Position, b => b.FreeStorage(e.Carried) > 0);
+                          ?? sim.NearestBuilding(e.Faction, e.Position, b => b.FreeStorage(e.Carried) > 0)
+                          // Alles voll: obendrauf legen. Sonst stünde der Bote für immer mit seiner Last da
+                          // und belieferte auch keine Baustelle mehr.
+                          ?? sim.NearestBuilding(e.Faction, e.Position, b => b.IsComplete && !b.IsDamaged && b.Type.Stores(e.Carried));
                     if (_to == null) { sim.Complain(e, "Kein Platz im Lager"); return true; }
                     _good = e.Carried; _amount = e.CarriedCount;
                     _to.Incoming.Add(_good, _amount);
