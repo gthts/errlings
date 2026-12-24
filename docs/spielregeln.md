@@ -85,6 +85,10 @@ Der Computer nutzt dieselben Befehle wie die Spieler und unterscheidet sich nur 
 | Mittel | 3,5 s | 18 min | 6 | 8 |
 | Schwer | 1,8 s (2 Handlungen) | 17 min | 8 | 12 |
 
+Wie ein Spieler holt er gewöhnliche Errlinge zur Fahne (zwei bleiben daheim), wenn der Gegner kein Haus mehr
+hat oder die Partie doppelt so lange wie seine Schonzeit dauert. Ohne gegnerische Häuser verfolgt er die
+übrigen Errlinge, ohne Pause und Mindeststärke.
+
 ## Messwerte (Computer gegen Computer, Stand Prototyp 21)
 
 Partien dauern 27–46 Minuten; der stärkere Grad gewann 12 von 12. Ein Volk braucht etwa 5–10 Eingriffe je Minute.

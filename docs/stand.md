@@ -1,5 +1,11 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 22
+
+Zwei Patt-Lücken im Computergegner geschlossen: Verstärkung zur Fahne, Jagd auf Errlinge ohne Haus (im
+Endstadium auch mit kleinem Trupp). Geprüft mit 216 Partien KI gegen KI, halbe davon ohne Fels: alle
+entschieden, die längste nach 115 Minuten.
+
 ## Prototyp 21
 
 Kriegswirtschaft (siehe spielregeln.md): Ausbildung, Sold, Proviant, Turmmunition und Reparatur kosten Waren,

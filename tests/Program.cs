@@ -24,6 +24,7 @@ internal static class Program
         Run("Turmmunition und Reparatur", Upkeep);
         Run("Lagergrenze je Ware, Kinder essen mit", Stores);
         Run("Wecken hält vor, Nachtangriff nur auf Schwer", NightRaid);
+        Run("Computer jagt Versprengte und holt Verstärkung", Hunt);
         Run("Partie KI gegen KI läuft", Match);
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -299,6 +300,24 @@ internal static class Program
             Check(attacked == (level == Difficulty.Schwer), "Nachtangriff auf " + level + ": " + attacked);
             if (attacked) Check(troop.FindAll(e => e.Job is FightJob).Count >= 6, "Geweckte ziehen nicht los");
         }
+    }
+
+    private static void Hunt()
+    {
+        var sim = NewSim();
+        foreach (var b in sim.Buildings.Where(b => b.Faction == 0 && b.Type.Kind != BuildingKind.Harbor).ToList())
+            sim.RemoveBuilding(b);
+        for (int i = 0; i < 5; i++) sim.AddErrling(1, sim.TownHall(1).Door);
+        var ai = new AiController(1, Difficulty.Mittel);
+        int most = 0;
+        for (int t = 0; t < 600 * 10 && sim.Winner < 0; t++)
+        {
+            ai.Tick(sim, 0.1f); sim.Advance(0.1f);
+            sim.Events.Clear();
+            if (t % 10 == 0) most = Math.Max(most, sim.Errlings.Count(e => e.Faction == 1 && e.Job.Kind == JobKind.Fight));
+        }
+        Check(most > 4, "keine Verstärkung: " + most);
+        Check(sim.Winner == 1, "Versprengte nicht vertrieben: " + sim.Errlings.Count(e => e.Faction == 0));
     }
 
     private static void Match()

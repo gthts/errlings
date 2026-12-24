@@ -68,6 +68,7 @@ namespace Errlings.Sim
             Defend(sim, hall);
             if (_budget > 0) Plan(sim, hall);
             Attack(sim);
+            Reinforce(sim);
             NightRaid(sim);
             Assign(sim, hall);
             Care(sim);
@@ -266,21 +267,59 @@ namespace Errlings.Sim
         private bool Marked(Simulation sim, Vec2 at) =>
             sim.Marks.Exists(m => m.Faction == _faction && Vec2.Distance(m.Position, at) <= RaidMark.Radius);
 
+        /// <summary>Dauert der Krieg schon doppelt so lange wie die Schonzeit, muss er entschieden werden.</summary>
+        private bool Desperate(Simulation sim) => sim.Time > Profile.FirstAttack * 2;
+
+        private bool HasHouses(Simulation sim, int faction) =>
+            sim.Buildings.Exists(b => b.Faction == faction && !b.Destroyed && b.Type.Kind != BuildingKind.Harbor);
+
+        /// <summary>Wohin als Nächstes: das nächste Haus, sonst der nächste übrige Errling.</summary>
+        private Vec2? Target(Simulation sim, Vec2 from)
+        {
+            var house = sim.NearestBuilding(1 - _faction, from, b => b.Type.Kind != BuildingKind.Harbor);
+            if (house != null) return sim.ApproachPoint(house, from);
+            var straggler = sim.NearestErrling(1 - _faction, from, float.MaxValue, x => !x.IsChild && x.HeldBy < 0);
+            return straggler?.Position;
+        }
+
+        /// <summary>
+        /// Holt gewöhnliche Errlinge zur Fahne, wie ein Spieler mit dem Fahnen-Werkzeug: wenn die Gegner
+        /// kein Haus mehr haben oder der Krieg sich zieht. Zwei bleiben daheim.
+        /// </summary>
+        private void Reinforce(Simulation sim)
+        {
+            if (!sim.Marks.Exists(m => m.Faction == _faction)) return;
+            if (!Desperate(sim) && HasHouses(sim, 1 - _faction)) return;
+            var home = Mine(sim, e => e.Job.Kind != JobKind.Fight && e.Job.Kind != JobKind.Guard && !e.IsAsleep);
+            // Zählt nicht gegen die Eingriffe: Sonst käme der Trupp nie zusammen.
+            for (int i = 0; i < home.Count - 2; i++)
+                if (sim.Execute(new JoinRaid(_faction, home[i].Id))) Actions++;
+        }
+
         private void Attack(Simulation sim)
         {
+            // Ohne Häuser gibt es nur noch Versprengte: nachsetzen, ohne Pause und Mindeststärke.
+            if (!HasHouses(sim, 1 - _faction))
+            {
+                var last = Target(sim, sim.Starts[_faction].Center);
+                if (last != null) Raid(sim, last.Value);
+                return;
+            }
             // Nachts schläft die Truppe: Angriffe beginnen bei Tag.
             if (sim.Time < _nextAttack || DayCycle.IsNight(sim.Hour)) return;
-            bool desperate = sim.Time > Profile.FirstAttack * 2;
+            bool desperate = Desperate(sim);
             var fighters = Mine(sim, e => e.Job.Kind != JobKind.Fight && e.Job.Kind != JobKind.Guard && !e.IsAsleep &&
                                           (e.IsFighter || desperate));
-            if (fighters.Count < Profile.AttackSize) return;
+            // Ist das eigene Volk geschrumpft, muss am Ende auch ein kleiner Trupp reichen.
+            int needed = desperate ? Math.Min(Profile.AttackSize, Math.Max(1, Mine(sim).Count - 2)) : Profile.AttackSize;
+            if (fighters.Count < needed) return;
             // Kein Angriff gegen eine klare Übermacht.
             int foes = sim.Errlings.FindAll(e => e.Faction != _faction && e.IsFighter).Count;
             if (!desperate && fighters.Count < foes) return;
-            var target = sim.NearestBuilding(1 - _faction, sim.TownHall(_faction).Center, b => b.Type.Kind != BuildingKind.Harbor);
+            var target = Target(sim, sim.TownHall(_faction).Center);
             if (target == null) return;
             _nextAttack = sim.Time + Profile.AttackPause;
-            Raid(sim, sim.ApproachPoint(target, sim.TownHall(_faction).Center));
+            Raid(sim, target.Value);
         }
 
         /// <summary>
@@ -312,8 +351,9 @@ namespace Errlings.Sim
 
         private void LastStand(Simulation sim)
         {
-            var target = sim.NearestBuilding(1 - _faction, sim.Starts[_faction].Center, b => b.Type.Kind != BuildingKind.Harbor);
-            if (target != null) Raid(sim, sim.ApproachPoint(target, sim.Starts[_faction].Center));
+            var target = Target(sim, sim.Starts[_faction].Center);
+            if (target != null) Raid(sim, target.Value);
+            Reinforce(sim);
         }
 
         private void Raid(Simulation sim, Vec2 at)
