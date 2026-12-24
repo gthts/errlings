@@ -28,6 +28,12 @@ ReadingLeft`. `Reading` sperrt alle Handlungen der Spieler (neue Tutorialtafel).
 `PlayerController.Mate`: Jeder zeichnet in seiner eigenen Ebene den Zeiger des anderen. Während `Peeking` gilt
 dessen Ausschnitt (`Shown`), und `Mirror` bildet dessen Tafeln, Hinweise und Baupläne ab, zum eigenen Kopf gedreht.
 
+## Wegweiser und Meldungen
+
+`IPlayHost.Alerts`: höchstens drei `Alert { Icon, At, Left }`, von `GameApp` aus `SimEvent`s gefüllt, jeder Spieler
+zeichnet sie selbst. `SoundDirector.Requested` meldet jedes angeforderte Geräusch (Selbsttest, auch stumm).
+`SimEvent.Detail`: Ware (`Delivered`) bzw. Gebäudeart + 1 (`BuildingDestroyed` durch Schaden, `Deserted`).
+
 ## Tilt Five
 
 `TiltFiveRig`: `Connected(i)`, `Head(i)`, `Input(i)`, `ApplyView(i, mitte, breite, drehung)`.

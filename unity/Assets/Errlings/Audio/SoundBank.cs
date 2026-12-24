@@ -7,6 +7,8 @@ namespace Errlings.Audio
     {
         Chop, Pick, Knock, Splash, Giggle, Grumble, Eek, Pop, Bell, Stork, Throw, Hit, Coin, Horn, Fanfare, Snore, Babble,
         Chime, Click, Tick, Baby, Crumble, Music,
+        /// <summary>Rückmeldungen: abgelehnt, Verlust, Ausbildung, Reparatur, Hunger, kein Sold, Gewitter, Morgen, etwas ist fertig.</summary>
+        Nope, Warning, Drill, Mended, Growl, NoPay, Thunder, Morning, Done,
         /// <summary>Errling-Stimmen aus Tondateien (Resources/Stimmen): hochgehoben, losgelassen, Meckern.</summary>
         Lift, Fall, Moan, Yawn,
         /// <summary>Stein klopft auf Stein: ein Haus wird eingerissen.</summary>
@@ -128,6 +130,15 @@ namespace Errlings.Audio
                 case Sound.Tick: return Gen(0.03f, (t, u) => Sin(900, t) * (1 - u) * 0.16f);
                 case Sound.Baby: return Notes(new[] { 1047f, 1319f, 1568f, 1319f }, 0.1f, 0.3f, 0.15f);
                 case Sound.Crumble: return Mix(Noise(1.1f, 0.08f, 3.5f, 1.8f, 5), Noise(0.6f, 0.4f, 8, 0.5f, 6));
+                case Sound.Nope: return Mix(Glide(0.09f, u => 230, Bump, 0.35f), Delayed(0.11f, Glide(0.13f, u => 170, Bump, 0.35f)));
+                case Sound.Warning: return Notes(new[] { 880f, 622f, 880f, 622f }, 0.16f, 0.22f, 0.24f);
+                case Sound.Drill: return Notes(new[] { 392f, 523f, 659f }, 0.09f, 0.22f, 0.2f);
+                case Sound.Mended: return Mix(Make(Sound.Knock, 0), Delayed(0.14f, Make(Sound.Knock, 0)), Delayed(0.3f, Notes(new[] { 988f }, 0.1f, 0.3f, 0.14f)));
+                case Sound.Growl: return Glide(0.8f, u => 85 + 30 * (float)Math.Sin(u * 21), u => Bump(u) * (0.6f + 0.4f * (float)Math.Sin(u * 90)), 0.4f);
+                case Sound.NoPay: return Notes(new[] { 659f, 523f, 392f }, 0.14f, 0.35f, 0.2f);
+                case Sound.Thunder: return Mix(Noise(1.6f, 0.025f, 1.8f, 3.2f, 12), Delayed(0.35f, Noise(1f, 0.02f, 2.5f, 2.4f, 13)));
+                case Sound.Morning: return Notes(new[] { 659f, 880f, 1047f, 1319f }, 0.16f, 0.6f, 0.14f);
+                case Sound.Done: return Notes(new[] { 1319f }, 0.1f, 0.18f, 0.14f);
                 case Sound.Lift: return Recorded("oooo" + voice);
                 case Sound.Fall: return Recorded("aaaa" + voice);
                 case Sound.Moan: return Recorded("meckern" + voice);

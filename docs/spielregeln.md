@@ -89,6 +89,22 @@ Wie ein Spieler holt er gewöhnliche Errlinge zur Fahne (zwei bleiben daheim), w
 hat oder die Partie doppelt so lange wie seine Schonzeit dauert. Ohne gegnerische Häuser verfolgt er die
 übrigen Errlinge, ohne Pause und Mindeststärke.
 
+## Rückmeldungen (ab Prototyp 23)
+
+| Ereignis | Sichtbar | Hörbar |
+|---|---|---|
+| Angriff auf eigene Häuser | Meldung; rote Fahne am Ort, außerhalb des Ausschnitts Pfeil am Rand | Horn |
+| Haus zerstört, Errling vertrieben, Arbeiter davongelaufen | Meldung, Ausrufezeichen/Pfeil | Warnton |
+| Errling getroffen | Zucken, Staub | Klatschen |
+| Aktion abgelehnt | Verbotszeichen an der Stelle | Fehlerton |
+| Sold wird knapp (60 s vorher, Kasse leer) / bleibt aus | Meldung, Goldpfeil / Faust | absteigende Töne |
+| Lager für eine Ware voll | „voll: Symbol“ am Lagerschild | |
+| Lager/Proviant/Karawane hakt | Symbol über dem Errling | |
+| Lieferung, Werkstück fertig | aufsteigendes Warensymbol | leises Pling |
+| Ausbildung, Reparatur, Hunger | Symbol bzw. Staub | eigener Ton |
+| Gewitterwolke | Wolke | Grollen alle 12–18 s |
+| Morgengrauen | Uhr, Helligkeit | kurze Tonfolge |
+
 ## Messwerte (Computer gegen Computer, Stand Prototyp 21)
 
 Partien dauern 27–46 Minuten; der stärkere Grad gewann 12 von 12. Ein Volk braucht etwa 5–10 Eingriffe je Minute.

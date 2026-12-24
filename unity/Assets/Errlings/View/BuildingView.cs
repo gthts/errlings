@@ -173,7 +173,15 @@ namespace Errlings.View
             else if (b.Type.Supplies.Total > 0 && b.Faction == 0)
                 foreach (var (good, _) in b.Type.Supplies.Items()) text += $"{IconText.Of(good)}{b.Inputs[good]}  ";
             // Eigene Lager zeigen, wie voll sie sind.
-            else if (b.Type.IsStorage && b.Faction == 0) text = $"{{Store}} {b.Stored.Total}/{b.Type.StorageCapacity}";
+            else if (b.Type.IsStorage && b.Faction == 0)
+            {
+                text = $"{{Store}} {b.Stored.Total}/{b.Type.StorageCapacity}";
+                string full = "";
+                if (b.Type.PerGoodCapacity > 0)
+                    foreach (var g in Goods.All)
+                        if (b.Stored[g] >= b.Type.PerGoodCapacity) full += IconText.Of(g);
+                if (full.Length > 0) text += "\nvoll: " + full;
+            }
             text = text.TrimEnd();
             _label.Write(text, b.SinceHit < 4f ? Style.Bad * 0.8f : Style.Ink);
             _labelRoot.localPosition = new Vector3(0, Top + (done ? 0.85f : 0.2f), 0);

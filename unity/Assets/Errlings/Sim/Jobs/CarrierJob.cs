@@ -36,7 +36,7 @@ namespace Errlings.Sim
                 {
                     _to.Incoming.Add(_good, -_amount);
                     _to.Receive(e.Carried, e.CarriedCount);
-                    sim.Emit(SimEventKind.Delivered, _to.Center, e.Faction, _to.Id);
+                    sim.Emit(SimEventKind.Delivered, _to.Center, e.Faction, _to.Id, detail: (int)e.Carried);
                     e.CarriedCount = 0;
                     _to = null;
                 }

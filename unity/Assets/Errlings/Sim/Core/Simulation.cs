@@ -351,13 +351,14 @@ namespace Errlings.Sim
                 var c = new Cell(b.Origin.X + dx, b.Origin.Y + dy);
                 if (Map.InBounds(c) && Map[c].Building == b) Map[c].Building = null;
             }
-            Emit(SimEventKind.BuildingDestroyed, b.Center, b.Faction, b.Id);
+            Emit(SimEventKind.BuildingDestroyed, b.Center, b.Faction, b.Id, detail: b.Health <= 0 ? (int)b.Type.Kind + 1 : 0);
         }
 
         public void DamageErrling(Errling e, float damage)
         {
             e.Health -= damage;
             e.SinceHit = 0;
+            Emit(SimEventKind.Hurt, e.Position, e.Faction, e.Id);
             // Ein Angriff reißt Schläfer aus dem Schlaf, entsprechend gelaunt.
             if (e.Activity is SleepActivity sleep && sleep.Asleep) Wake.Apply(this, e, sleep);
             // Wer angegriffen wird und nicht rauft, läuft erschrocken davon – außer Raufbolde, die wehren sich.
@@ -471,10 +472,10 @@ namespace Errlings.Sim
             Emit(SimEventKind.Victory, TownHall(faction)?.Center ?? Starts[faction].Center, faction, faction);
         }
 
-        public void Emit(SimEventKind kind, Vec2 position, int faction, int subject, Vec2 target = default)
+        public void Emit(SimEventKind kind, Vec2 position, int faction, int subject, Vec2 target = default, int detail = 0)
         {
             if (Events.Count > 500) Events.Dequeue();
-            Events.Enqueue(new SimEvent(kind, position, faction, subject, target));
+            Events.Enqueue(new SimEvent(kind, position, faction, subject, target, detail));
         }
 
         public bool Execute(ICommand command) => Winner < 0 && command.Execute(this);

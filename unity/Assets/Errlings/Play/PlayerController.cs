@@ -12,8 +12,18 @@ namespace Errlings.Play
     public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8, Woke = 16, SawOverview = 32, Marked = 64, Unmarked = 128, Reinforced = 256, Peeked = 512, FoundIdle = 1024 }
 
     /// <summary>Was die Spieler gemeinsam haben; wird vom Spielablauf bereitgestellt.</summary>
+    /// <summary>Ein Ort, an dem etwas passiert, auf den jeder Spieler hingewiesen wird.</summary>
+    public sealed class Alert
+    {
+        public const int Most = 3;
+        public IconKind Icon;
+        public Vec2 At;
+        public float Left;
+    }
+
     public interface IPlayHost
     {
+        IReadOnlyList<Alert> Alerts { get; }
         Simulation Sim { get; }
         WorldView World { get; }
         SoundDirector Sound { get; }
@@ -203,12 +213,73 @@ namespace Errlings.Play
         private void CloseMenu() { _menu?.Destroy(); _menu = null; _charging = null; _menuSize = 0.95f; _menuTall = 12f; }
         private void CloseCard() { _card?.Destroy(); _card = null; }
 
+        private readonly (GameObject arrow, GameObject icon)[] _pointers = new (GameObject, GameObject)[Alert.Most];
+        /// <summary>Sichtbare Pfeile am Rand (für den Selbsttest).</summary>
+        public int Arrows { get; private set; }
+
+        /// <summary>Weist auf Orte hin: im Ausschnitt mit einem Symbol darüber, sonst mit einem Pfeil am Rand.</summary>
+        private void PointAtAlerts()
+        {
+            var alerts = _host.Alerts;
+            Arrows = 0;
+            for (int i = 0; i < _pointers.Length; i++)
+            {
+                var (arrow, icon) = _pointers[i];
+                if (i >= alerts.Count || !Active)
+                {
+                    if (arrow != null) { arrow.SetActive(false); icon.SetActive(false); }
+                    continue;
+                }
+                var alert = alerts[i];
+                if (arrow == null)
+                {
+                    arrow = Sprites.Icon(IconKind.Pointer, _root, 1f, onTop: true, order: 20);
+                    icon = Sprites.Icon(alert.Icon, _root, 1f, onTop: true, order: 21);
+                    FloatingPanel.SetLayer(arrow, Layer);
+                    FloatingPanel.SetLayer(icon, Layer);
+                    _pointers[i] = (arrow, icon);
+                }
+                arrow.SetActive(true);
+                icon.SetActive(true);
+                icon.GetComponent<MeshRenderer>().sharedMaterial = Sprites.IconMaterial(alert.Icon, true, 21);
+                var at = _host.World.Terrain.World(alert.At);
+                var way = at - View.Center;
+                way.y = 0;
+                float size = View.Span * 0.06f;
+                bool outside = way.magnitude > View.Span * 0.42f;
+                var spot = at + Vector3.up * (size * 1.6f);
+                arrow.SetActive(outside);
+                if (outside)
+                {
+                    Arrows++;
+                    var dir = way.normalized;
+                    var edge = View.Center + dir * (View.Span * 0.34f) + Vector3.up * (size * 1.2f);
+                    float pulse = 1f + Mathf.Sin(Time.time * 7f) * 0.12f;
+                    arrow.transform.position = edge + dir * size;
+                    arrow.transform.rotation = Quaternion.Euler(90, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, 0);
+                    arrow.transform.localScale = Vector3.one * (size * pulse);
+                    spot = edge - dir * (size * 0.3f);
+                }
+                icon.transform.position = spot;
+                icon.transform.rotation = Gaze;
+                icon.transform.localScale = Vector3.one * size;
+            }
+        }
+
+        /// <summary>Das geht gerade nicht: kurzer Fehlerton und ein Verbotszeichen an der Stelle.</summary>
+        private void Refuse(Vec2? at = null)
+        {
+            _host.Sound.For(Player, Sound.Nope);
+            if (at.HasValue) _host.World.ShowIcon(IconKind.NoStop, at.Value, 1.2f, 0.45f, 0.8f);
+        }
+
         public void Update(float dt)
         {
             var state = Input != null ? Input.Read() : default;
             Active = state.Connected;
             _root.gameObject.SetActive(Active);
             _host.World.HeldPositions[Player] = null;
+            PointAtAlerts();
             if (!Active) { PutBack(); _pressed = false; _previous = Buttons.None; Inspecting = false; Peeking = false; _pointer = null; return; }
             Inspecting = false;
             _lookedBefore = _pointedErrling;
@@ -358,7 +429,7 @@ namespace Errlings.Play
 
         private void Choose(MenuEntry entry)
         {
-            if (!entry.Enabled) return;
+            if (!entry.Enabled) { Refuse(); return; }
             _host.Sound.For(Player, Sound.Click);
             var menu = _menu;
             entry.Choose?.Invoke();
@@ -536,7 +607,8 @@ namespace Errlings.Play
                         bool slept = errling.Faction == Faction && errling.IsAsleep;
                         ICommand command = Tool == Tool.Finger
                             ? new PokeErrling(Faction, errling.Id) : (ICommand)new ThreatenErrling(Faction, errling.Id);
-                        if (sim.Execute(command))
+                        if (!sim.Execute(command)) Refuse(errling.Position);
+                        else
                         {
                             if (slept && Tool == Tool.Finger) Record(Deed.Woke);
                             if (errling.Faction == Faction) Record(Tool == Tool.Finger ? Deed.Poked : Deed.Threatened);
@@ -587,7 +659,7 @@ namespace Errlings.Play
                         _host.World.Dust(spot, 4, 0.2f);
                         _held = 0;
                     }
-                    else PutBack();
+                    else { Refuse(spot); PutBack(); }
                     return "";
                 }
                 return $"{e.Name}: {choice.Hint}";
@@ -634,7 +706,11 @@ namespace Errlings.Play
             if (own.Count > 0 && errling != null && errling.Faction == Faction && !errling.IsChild &&
                 errling.Job.Kind != JobKind.Fight)
             {
-                if (errling.IsAsleep) return $"{errling.Name} schläft";
+                if (errling.IsAsleep)
+                {
+                    if (down) Refuse(errling.Position);
+                    return $"{errling.Name} schläft";
+                }
                 if (down && sim.Execute(new JoinRaid(Faction, errling.Id)))
                 {
                     Record(Deed.Reinforced);
@@ -653,12 +729,17 @@ namespace Errlings.Play
                 }
                 return "Marke entfernen";
             }
-            if (own.Count >= RaidMark.PerFaction) return $"höchstens {RaidMark.PerFaction} Marken";
+            if (own.Count >= RaidMark.PerFaction)
+            {
+                if (down) Refuse(spot);
+                return $"höchstens {RaidMark.PerFaction} Marken";
+            }
             if (down && sim.Execute(new PlaceRaidMark(Faction, spot)))
             {
                 Record(Deed.Marked);
                 _host.Sound.For(Player, Sound.Chime);
             }
+            else if (down) Refuse(spot);
             return "Raufmarke setzen";
         }
 
@@ -717,6 +798,7 @@ namespace Errlings.Play
                 _placing = null;
                 return "";
             }
+            if (down) Refuse(spot);
             return fits ? type.Name + " hier planen" : "hier ist kein Platz";
         }
 
@@ -732,7 +814,7 @@ namespace Errlings.Play
                 body += "\nAufwerten kostet: " + cost;
                 entries.Add(new MenuEntry("Rathaus aufwerten", () =>
                 {
-                    if (!sim.Execute(new UpgradeTownHall(Faction))) Toast("Dafür fehlen noch Waren.");
+                    if (!sim.Execute(new UpgradeTownHall(Faction))) { Refuse(); Toast("Dafür fehlen noch Waren."); }
                 }, UpgradeTownHall.Affordable(sim, Faction)));
             }
             if (b.DeliveryTarget != null)
@@ -756,13 +838,21 @@ namespace Errlings.Play
             _ropeLine = null;
             if (_ropeFrom == null)
             {
-                if (building == null || building.Faction != Faction) return "Trigger auf das Gebäude, das liefern soll";
+                if (building == null || building.Faction != Faction)
+                {
+                    if (down) Refuse();
+                    return "Trigger auf das Gebäude, das liefern soll";
+                }
                 if (down) _ropeFrom = building;
                 return "von: " + building.Type.Name;
             }
             _ropeLine = _host.World.Rope(_host.World.Terrain.World(_ropeFrom.Door), ground);
             FloatingPanel.SetLayer(_ropeLine, Layer);
-            if (building == null || building.Faction != Faction || building == _ropeFrom) return "... wohin?";
+            if (building == null || building.Faction != Faction || building == _ropeFrom)
+            {
+                if (down) Refuse();
+                return "... wohin?";
+            }
             if (down)
             {
                 if (_host.Sim.Execute(new SetDeliveryRoute(Faction, _ropeFrom.Id, building.Id))) Record(Deed.Roped);

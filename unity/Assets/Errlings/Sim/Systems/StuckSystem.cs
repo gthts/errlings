@@ -24,6 +24,7 @@ namespace Errlings.Sim
                     sim.SetJob(e, new IdleJob());
                     sim.Interrupt(e, new PanicActivity(away, "hat die Nase voll"));
                     sim.Emit(SimEventKind.Grumble, e.Position, e.Faction, e.Id);
+                    sim.Emit(SimEventKind.Deserted, e.Position, e.Faction, b.Id, detail: (int)b.Type.Kind + 1);
                 }
             }
         }

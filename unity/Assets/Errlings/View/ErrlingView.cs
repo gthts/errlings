@@ -22,6 +22,8 @@ namespace Errlings.View
         private IconKind? _emote;
         /// <summary>Sekunden seit dem letzten Kitzeln (für das Schütteln).</summary>
         public float Tickle;
+        /// <summary>Woran es gerade hakt (Lager, Proviant ...) oder null.</summary>
+        public IconKind? Trouble;
         /// <summary>Standplatz auf dem Turm oder null.</summary>
         public Vector3? Lookout;
         private bool _fighter;
@@ -148,6 +150,14 @@ namespace Errlings.View
                 armL = -100; armR = 100;
             }
 
+            // Ein Treffer: zusammenzucken und wackeln.
+            if (e.SinceHit < 0.35f)
+            {
+                float jolt = 1f - e.SinceHit / 0.35f;
+                bodyPos.x += Mathf.Sin(e.SinceHit * 70f) * 0.07f * jolt;
+                bodyRot *= Quaternion.Euler(-28f * jolt, 0, 0);
+            }
+
             float size = e.IsChild ? 0.66f : 1f;
             Root.transform.localScale = Vector3.one * size * 1.15f;
             _body.localPosition = bodyPos;
@@ -185,7 +195,7 @@ namespace Errlings.View
             }
             _cart.gameObject.SetActive(e.Job is CaravanJob caravan && caravan.HasCart && !held.HasValue);
 
-            var emote = Emote(e);
+            var emote = Trouble.HasValue && !asleep ? Trouble : Emote(e);
             if (emote != _emote)
             {
                 _emote = emote;

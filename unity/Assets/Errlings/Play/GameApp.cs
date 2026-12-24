@@ -35,7 +35,32 @@ namespace Errlings.Play
         private IPlayerInput _mouse;
         private readonly IPlayerInput[] _wands = new IPlayerInput[2];
         private bool _testRun;
-        private float _alarmPause;
+        private float _alarmPause, _lossPause, _defeatPause, _desertPause;
+        private readonly List<Alert> _alerts = new List<Alert>();
+        public IReadOnlyList<Alert> Alerts => _alerts;
+
+        /// <summary>Merkt einen Ort vor, auf den die Spieler hingewiesen werden.</summary>
+        private void Raise(IconKind icon, Vec2 at)
+        {
+            var old = _alerts.Find(a => a.Icon == icon && Vec2.Distance(a.At, at) < 8f);
+            if (old == null)
+            {
+                if (_alerts.Count >= Alert.Most) _alerts.RemoveAt(0);
+                _alerts.Add(old = new Alert { Icon = icon });
+            }
+            old.At = at;
+            old.Left = 6f;
+        }
+
+        /// <summary>Ein Verlust: Warnton, Meldung und Wegweiser.</summary>
+        private void Loss(string text, Vec2 at, ref float pause)
+        {
+            Raise(IconKind.Alarm, at);
+            if (_lossPause <= 0) { _lossPause = 4f; Sound.For(-1, Audio.Sound.Warning); }
+            if (pause > 0) return;
+            pause = 8f;
+            Tell(text);
+        }
         private Advisor _advisor;
         public Tutorial Tutorial { get; private set; }
         private (string question, Action yes)? _confirm;
@@ -124,6 +149,7 @@ namespace Errlings.Play
             });
             _settings.Calm = false;
             World = new WorldView(Sim);
+            _alerts.Clear();
             World.Splashed = at => Sound.At(Audio.Sound.Splash, at, 0.3f);
             foreach (var p in Players)
             {
@@ -297,6 +323,11 @@ namespace Errlings.Play
             _ai?.Tick(Sim, seconds);
             Sim.Advance(seconds);
             _alarmPause -= seconds;
+            _lossPause -= seconds;
+            _defeatPause -= seconds;
+            _desertPause -= seconds;
+            for (int i = _alerts.Count - 1; i >= 0; i--)
+                if ((_alerts[i].Left -= seconds) <= 0) _alerts.RemoveAt(i);
             while (Sim.Events.Count > 0) Handle(Sim.Events.Dequeue());
         }
 
@@ -308,8 +339,11 @@ namespace Errlings.Play
                 case SimEventKind.Batter:
                 case SimEventKind.Throw:
                     World.Throw(ev.Position, ev.Target);
-                    if (ev.Faction == 1 && _alarmPause <= 0)
+                    // Gemeint ist ein Angriff auf uns, nicht ein roter Turm, der sich wehrt.
+                    if (ev.Faction == 1 && Sim.NearestBuilding(0, ev.Target, b => b.DistanceTo(ev.Target) < 8f) != null)
                     {
+                        Raise(IconKind.FoeFlag, ev.Target);
+                        if (_alarmPause > 0) break;
                         _alarmPause = 45f;
                         Tell("Die Roten greifen an!");
                         Sound.For(-1, Audio.Sound.Horn);
@@ -320,6 +354,11 @@ namespace Errlings.Play
                     break;
                 case SimEventKind.BuildingDestroyed:
                     World.Dust(ev.Position, 18, 1.2f);
+                    if (ev.Faction == 0 && ev.Detail > 0)
+                    {
+                        float now = 0;
+                        Loss($"{BuildingCatalog.Get((BuildingKind)(ev.Detail - 1)).Name} zerstört!", ev.Position, ref now);
+                    }
                     break;
                 case SimEventKind.TreeFelled:
                 case SimEventKind.Harvested:
@@ -346,6 +385,24 @@ namespace Errlings.Play
                     break;
                 case SimEventKind.Defeated:
                     World.Dust(ev.Position, 6, 0.3f);
+                    if (ev.Faction == 0) Loss("Ein Errling wurde vertrieben!", ev.Position, ref _defeatPause);
+                    break;
+                case SimEventKind.Deserted:
+                    if (ev.Faction == 0)
+                        Loss($"Arbeiter laufen davon: {BuildingCatalog.Get((BuildingKind)(ev.Detail - 1)).Name} klemmt.", ev.Position, ref _desertPause);
+                    break;
+                case SimEventKind.Hurt:
+                    World.Dust(ev.Position, 3, 0.15f);
+                    break;
+                case SimEventKind.PaySoon:
+                    if (ev.Faction == 0) { Raise(IconKind.Gold, ev.Position); Tell("Der Sold wird knapp: In einer Minute hört ein Raufbold auf.", 6f); }
+                    break;
+                case SimEventKind.Produced:
+                    var made = Sim.FindBuilding(ev.SubjectId)?.Type.Recipe;
+                    if (ev.Faction == 0 && made != null) World.ShowIcon(IconText.Icon(made.Output), ev.Position, 1.5f, 0.34f, 1.1f);
+                    break;
+                case SimEventKind.Delivered:
+                    if (ev.Faction == 0) World.ShowIcon(IconText.Icon((Good)ev.Detail), ev.Position, 1.3f, 0.3f, 1f);
                     break;
                 case SimEventKind.Victory:
                     Phase = Phase.Over;

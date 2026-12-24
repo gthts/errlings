@@ -197,6 +197,10 @@ namespace Errlings.View
                 var held = e.HeldBy >= 0 && e.HeldBy < HeldPositions.Length ? HeldPositions[e.HeldBy] : null;
                 // Die Turmwache steht oben auf der Plattform.
                 v.Lookout = e.InTower && !held.HasValue ? Terrain.World(e.Job.Building.Center) + Vector3.up * TowerDeck : (Vector3?)null;
+                var trouble = e.Faction == 0 ? _sim.ComplaintOf(e) : null;
+                v.Trouble = trouble == null ? (IconKind?)null
+                    : trouble.Contains("Proviant") ? IconKind.Bread
+                    : trouble.Contains("Lager") || trouble.Contains("Karawane") ? IconKind.Store : IconKind.Alarm;
                 v.Update(ViewHeight(e.Position), held, dt);
             }
             foreach (var pair in _errlings)

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
@@ -342,9 +342,12 @@ namespace Errlings.Play
             // Mit Mitspieler: Wer fertig ist, wird nicht weiter zum Hinsehen aufgefordert.
             App.Players[1].Input = mate;
             yield return Frames(3);
-            // Dem Errling folgen, bis die fünf Sekunden um sind.
-            for (float t = 0; t < 6f && App.Tutorial.Index == 12; t += Time.deltaTime)
+            // Dem Errling folgen, bis die fünf Sekunden um sind. Er bleibt dafür stehen: Schlendert er
+            // davon oder an einem anderen vorbei, beginnt das Hinsehen von vorn.
+            var stay = seen.Position;
+            for (float t = 0; t < 6f && App.Tutorial.Index == 12; t += Mathf.Min(Time.deltaTime, 0.1f)) // wie im Spiel gekappt
             {
+                seen.Position = stay;
                 Aim(Ground(seen.Position) + Vector3.up * 0.35f);
                 yield return null;
             }
@@ -743,8 +746,80 @@ namespace Errlings.Play
             yield return Shot("11-spaet");
             File.AppendAllText(Log, $"Vier Augenbilder, Dorf nah: {FourEyes():0.0} ms\n");
 
+            yield return Feedback(App.Sim);
+
             File.AppendAllText(Log, _failed == 0 ? "SELBSTTEST BESTANDEN\n" : $"{_failed} Fehler\n");
             Application.Quit(_failed);
+        }
+
+        /// <summary>Rückmeldungen: Töne (nur angefordert, der Test ist stumm), Wegweiser, Schilder.</summary>
+        private IEnumerator Feedback(Simulation sim)
+        {
+            var heard = new System.Collections.Generic.HashSet<Audio.Sound>();
+            App.Sound.Requested = s => heard.Add(s);
+            foreach (Audio.Sound s in System.Enum.GetValues(typeof(Audio.Sound)))
+                Check(Audio.SoundBank.Get(s).Length > 100, "Geräusch vorhanden: " + s);
+
+            // Zurück zur Hand: blättern, der Trigger übernimmt sofort.
+            for (int n = 0; n < 12 && P.Tool != Tool.Hand; n++)
+            {
+                yield return Press(Buttons.ToolNext);
+                yield return Click(P.View.Center);
+            }
+            _wand.State.Held = Buttons.Cancel;
+            yield return Frames(3);
+            _wand.State.Held = Buttons.None;
+
+            // Vor die Häuser der Roten darf man niemanden setzen: Das muss man hören.
+            var one = sim.Errlings.First(e => e.Faction == 0 && !e.IsChild && e.HeldBy < 0 && !e.InTower && !e.IsAsleep);
+            P.View.Center = Ground(one.Position);
+            P.View.Span = 9;
+            yield return Frames(3);
+            Aim(Ground(one.Position) + Vector3.up * 0.35f);
+            yield return Frames(3);
+            _wand.State.Trigger = 1;
+            yield return Frames(3);
+            Check(one.HeldBy == 0, "Errling zum Absetzen in der Hand (" + P.Tool + ")");
+            var foeHall = sim.TownHall(1);
+            if (one.HeldBy == 0 && foeHall != null)
+            {
+                P.View.Center = Ground(foeHall.Center);
+                yield return Frames(3);
+                Aim(Ground(foeHall.Center));
+                yield return Frames(5);
+            }
+            heard.Clear();
+            _wand.State.Trigger = 0;
+            yield return Frames(3);
+            Check(heard.Contains(Audio.Sound.Nope), "Fehlerton beim abgelehnten Absetzen");
+
+            // Ein eigenes Haus fällt, während man woanders hinschaut.
+            var lost = sim.Buildings.First(b => b.Faction == 0 && b.Type.Kind != BuildingKind.TownHall && b.Type.Kind != BuildingKind.Harbor);
+            P.View.Center = new Vector3(lost.Center.X + 20, 0, lost.Center.Y + 6);
+            P.View.Span = 14;
+            yield return Frames(3);
+            heard.Clear();
+            sim.DamageBuilding(lost, 100000);
+            App.Advance(0.1f);
+            yield return Frames(3);
+            Check(heard.Contains(Audio.Sound.Warning), "Warnton beim zerstörten Haus");
+            Check(P.Arrows > 0, "Pfeil zum Ort des Geschehens");
+            yield return Shot("12-pfeil");
+
+            var hurt = sim.Errlings.First(e => e.Faction == 0);
+            heard.Clear();
+            sim.DamageErrling(hurt, 1);
+            App.Advance(0.1f);
+            Check(heard.Contains(Audio.Sound.Hit), "Treffer ist zu hören");
+
+            var hall = sim.TownHall(0);
+            hall.Stored.Add(Good.Log, 40);
+            P.View.Center = Ground(hall.Center);
+            P.View.Span = 17;
+            // Erst wenn die Meldungen weg sind, sieht man das Schild.
+            yield return new WaitForSeconds(5f);
+            yield return Shot("13-lager-voll");
+            App.Sound.Requested = null;
         }
     }
 }

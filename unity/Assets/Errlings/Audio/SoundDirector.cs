@@ -27,6 +27,10 @@ namespace Errlings.Audio
         private readonly Dictionary<int, float> _moanIn = new Dictionary<int, float>();
         public readonly Listener[] Listeners = new Listener[2];
         private float _scan, _work, _scuffle;
+        private bool _night;
+        private readonly Dictionary<int, float> _rumbleIn = new Dictionary<int, float>();
+        /// <summary>Meldet jedes angeforderte Geräusch, auch stumm (für den Selbsttest).</summary>
+        public System.Action<Sound> Requested;
         /// <summary>Gähner mit Restzeit, damit abends nicht alle im selben Augenblick gähnen.</summary>
         private readonly List<(float wait, Vec2 at, int voice)> _yawns = new List<(float, Vec2, int)>();
 
@@ -81,6 +85,7 @@ namespace Errlings.Audio
         /// <summary>Geräusch an einem Ort der Welt.</summary>
         public void At(Sound s, Vec2 at, float volume = 1f, int voice = 0)
         {
+            Requested?.Invoke(s);
             if (_mute) return;
             if (UsesGlasses)
             {
@@ -98,6 +103,7 @@ namespace Errlings.Audio
         /// <summary>Bedienton oder Meldung für einen Spieler (-1 = beide).</summary>
         public void For(int player, Sound s, float volume = 1f, int voice = 0)
         {
+            Requested?.Invoke(s);
             if (_mute) return;
             if (!UsesGlasses) { _source.PlayOneShot(Clip(s, voice), volume * Master); return; }
             for (int p = 0; p < 2; p++)
@@ -117,6 +123,10 @@ namespace Errlings.Audio
             if (playing)
             {
                 Complain(sim, dt);
+                Rumble(sim, dt);
+                bool night = DayCycle.IsNight(sim.Hour);
+                if (_night && !night) For(-1, Sound.Morning);
+                _night = night;
                 Yawn(dt);
                 Scuffle(sim, dt);
             }
@@ -156,6 +166,22 @@ namespace Errlings.Audio
                     wait = Random.Range(5f, 8f);
                 }
                 _moanIn[b.Id] = wait;
+            }
+        }
+
+        /// <summary>Über eigenen Gewitterwolken grollt es ab und zu leise.</summary>
+        private void Rumble(Simulation sim, float dt)
+        {
+            foreach (var b in sim.Buildings)
+            {
+                if (b.Faction != 0 || b.StuckSeconds < Balance.StuckCloudSeconds) continue;
+                _rumbleIn.TryGetValue(b.Id, out float wait);
+                if ((wait -= dt) <= 0)
+                {
+                    At(Sound.Thunder, b.Center, 0.7f);
+                    wait = Random.Range(12f, 18f);
+                }
+                _rumbleIn[b.Id] = wait;
             }
         }
 
@@ -201,6 +227,14 @@ namespace Errlings.Audio
                 case SimEventKind.Batter: At(Sound.Batter, ev.Target, 0.7f); break;
                 case SimEventKind.Yawn: _yawns.Add((Random.Range(0f, 2.5f), ev.Position, ev.SubjectId)); break;
                 case SimEventKind.Defeated: At(Sound.Grumble, ev.Position); break;
+                case SimEventKind.Hurt: At(Sound.Hit, ev.Position, 0.6f); break;
+                case SimEventKind.Trained: if (ev.Faction == 0) For(-1, Sound.Drill); break;
+                case SimEventKind.Repaired: if (ev.Faction == 0) For(-1, Sound.Mended); break;
+                case SimEventKind.Hungry: if (ev.Faction == 0) For(-1, Sound.Growl, 0.6f); break;
+                case SimEventKind.Unpaid: if (ev.Faction == 0) For(-1, Sound.NoPay); break;
+                case SimEventKind.PaySoon: if (ev.Faction == 0) For(-1, Sound.NoPay, 0.6f); break;
+                case SimEventKind.Produced:
+                case SimEventKind.Delivered: if (ev.Faction == 0) At(Sound.Done, ev.Position, 0.35f); break;
                 case SimEventKind.Gold: if (ev.Faction == 0) For(-1, Sound.Coin); break;
                 case SimEventKind.ShipHorn: At(Sound.Horn, ev.Position); break;
                 case SimEventKind.Victory: For(-1, ev.Faction == 0 ? Sound.Fanfare : Sound.Grumble); break;

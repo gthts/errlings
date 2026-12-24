@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 23
+
+Rückmeldungen nachgerüstet (Tabelle in spielregeln.md). **Noch nicht gehört oder in Brillen gesehen:** die neuen
+Geräusche, Größe und Lage der Pfeile.
+
 ## Prototyp 22
 
 Zwei Patt-Lücken im Computergegner geschlossen: Verstärkung zur Fahne, Jagd auf Errlinge ohne Haus (im
