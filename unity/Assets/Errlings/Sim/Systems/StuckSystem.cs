@@ -4,9 +4,9 @@ namespace Errlings.Sim
     /// Erkennt klemmende Gebäude (1 Aufruf je Sekunde). Ab 60 s Gewitterwolke, ab 120 s schlechte
     /// Laune, ab 180 s laufen die Arbeiter davon.
     /// </summary>
-    public sealed class StuckSystem
+    public sealed class StuckSystem : ISimSystem
     {
-        public void Tick(Simulation sim)
+        public void Tick(Simulation sim, float dt)
         {
             foreach (var b in sim.Buildings)
             {

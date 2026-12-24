@@ -59,9 +59,9 @@ namespace Errlings.Sim
 
         private readonly Pathfinder _paths;
         private readonly MoodSystem _mood = new MoodSystem();
-        private readonly StuckSystem _stuck = new StuckSystem();
-        private readonly PopulationSystem _population = new PopulationSystem();
-        private readonly DefeatSystem _defeat = new DefeatSystem();
+        /// <summary>Einmal je Spielsekunde, in dieser Reihenfolge.</summary>
+        private readonly ISimSystem[] _everySecond;
+        private readonly ISimSystem _towers = new WatchtowerSystem();
         private float _accumulator, _secondTimer;
         private int _nextErrlingId = 1, _nextBuildingId = 1;
 
@@ -73,6 +73,10 @@ namespace Errlings.Sim
             Starts = generated.Starts;
             Rng = new Rng(settings.Seed * 31 + 5);
             _paths = new Pathfinder(Map);
+            var rules = new System.Collections.Generic.List<ISimSystem>
+                { new RaidSystem(), new StuckSystem(), new PopulationSystem(), new PaySystem() };
+            rules.Add(new DefeatSystem());
+            _everySecond = rules.ToArray();
 
             for (int f = 0; f < 2; f++)
             {
@@ -136,14 +140,10 @@ namespace Errlings.Sim
             if (_secondTimer >= 1f)
             {
                 _secondTimer -= 1f;
-                RaidSystem.Tick(this);
-                _stuck.Tick(this);
-                _population.Tick(this);
-                if (!Settings.Calm) PaySystem.Tick(this);
-                _defeat.Tick(this);
+                foreach (var system in _everySecond) system.Tick(this, 1f);
                 Regrow();
             }
-            WatchtowerSystem.Tick(this, dt);
+            _towers.Tick(this, dt);
             Errlings.RemoveAll(e => e.Gone);
             Buildings.RemoveAll(b => b.Destroyed);
         }

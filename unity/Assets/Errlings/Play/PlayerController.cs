@@ -22,32 +22,6 @@ namespace Errlings.Play
         public float Left;
     }
 
-    public interface IPlayHost
-    {
-        IReadOnlyList<Alert> Alerts(int player);
-        /// <summary>Die Welt, in der der Spieler spielt, und welche Partei er führt.</summary>
-        Simulation SimOf(int player);
-        WorldView WorldOf(int player);
-        int FactionOf(int player);
-        /// <summary>Darf man Blick und Zeiger des anderen sehen? Gegeneinander nicht.</summary>
-        bool CanSee { get; }
-        /// <summary>Hat jeder seine eigene Welt?</summary>
-        bool Separate { get; }
-        SoundDirector Sound { get; }
-        /// <summary>True, solange die Partie läuft (nicht Startmenü, Pause oder Ende).</summary>
-        bool Playing { get; }
-        /// <summary>Tafel des Spielablaufs (Start, Pause, Ende) oder null.</summary>
-        (string title, string body, List<MenuEntry> entries)? GamePanel(int player);
-        /// <summary>Stehende Tutorial-Tafel, die das Spielen nicht sperrt, oder null.</summary>
-        (string title, string body, List<MenuEntry> entries, int revision, bool solved)? LessonPanel(int player);
-        /// <summary>Eine neue Tafel will gelesen werden: Die Spieler können solange nichts bewirken.</summary>
-        /// <summary>Übriger Anteil dieser Lesepause, 0 bis 1.</summary>
-        float ReadingLeft(int player);
-        /// <summary>Ändert sich, wenn die Spielablauf-Tafel neu aufgebaut werden muss.</summary>
-        int PanelRevision { get; }
-        void TogglePause();
-    }
-
     /// <summary>
     /// Ein Spieler: Ausschnitt, Werkzeug, Zeiger und eigene Tafeln. Liest sein Eingabegerät und
     /// übersetzt Gesten in Befehle an die Simulation. Beide Spieler wirken unabhängig auf dasselbe Volk.

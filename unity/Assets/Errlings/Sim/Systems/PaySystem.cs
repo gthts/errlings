@@ -4,10 +4,12 @@ namespace Errlings.Sim
     /// Sold (1 Aufruf je Sekunde): Jeder Raufbold kostet ein Gold je Spieltag. Bleibt er aus, hängt er
     /// das Raufen an den Nagel.
     /// </summary>
-    public static class PaySystem
+    public sealed class PaySystem : ISimSystem
     {
-        public static void Tick(Simulation sim)
+        public void Tick(Simulation sim, float dt)
         {
+            // In ruhigen Partien (Tutorial) will niemand Sold.
+            if (sim.Settings.Calm) return;
             foreach (var e in sim.Errlings)
             {
                 if (e.Gone || !e.IsFighter) continue;

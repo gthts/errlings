@@ -4,11 +4,11 @@ namespace Errlings.Sim
     /// Schickt Raufbolde zur nächsten Marke ihres Volks. Ein Volk ohne einen einzigen Raufbold wehrt sich
     /// notgedrungen mit bis zu vier gewöhnlichen Errlingen. Schläfer folgen erst, wenn man sie weckt.
     /// </summary>
-    public static class RaidSystem
+    public sealed class RaidSystem : ISimSystem
     {
         private const int Militia = 4;
 
-        public static void Tick(Simulation sim)
+        public void Tick(Simulation sim, float dt)
         {
             if (sim.Marks.Count == 0) return;
             for (int faction = 0; faction < 2; faction++)

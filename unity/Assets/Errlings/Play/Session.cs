@@ -48,5 +48,8 @@ namespace Errlings.Play
         public readonly Advisor[] Advisors = new Advisor[2];
         /// <summary>Welche Spieler in dieser Welt sind (Bit je Spieler).</summary>
         public int Players = 3;
+
+        /// <summary>Die Spieler, die in dieser Welt die Partei führen (Bit je Spieler).</summary>
+        public int Owners(bool versus, int faction) => versus ? Players & (1 << faction) : faction == 0 ? Players : 0;
     }
 }

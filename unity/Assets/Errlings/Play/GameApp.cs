@@ -16,7 +16,7 @@ namespace Errlings.Play
     /// TiltFiveManager2, damit Wand-Lage und Brett zum selben Bild gehören (Karte ziehen).
     /// </summary>
     [DefaultExecutionOrder(1000)]
-    public sealed class GameApp : MonoBehaviour, IPlayHost
+    public sealed class GameApp : MonoBehaviour, IPlayHost, IGameFlow, ITutorialStage
     {
         public static readonly int[] PlayerLayers = { 8, 9 };
 
@@ -37,8 +37,9 @@ namespace Errlings.Play
         public bool CanSee => !Versus;
         public IReadOnlyList<Alert> Alerts(int player) => _notices[player].Alerts;
         private readonly Notices[] _notices = { new Notices(), new Notices() };
-        private bool _wantVersus;
-        private int _soloPlayer;
+        private GameMenus _menus;
+        private EventPresenter _events;
+        private TutorialDirector _director;
         public SoundDirector Sound { get; private set; }
         public bool Playing => Phase == Phase.Playing;
         public Phase Phase { get; private set; }
@@ -51,7 +52,6 @@ namespace Errlings.Play
         private IPlayerInput _mouse;
         private readonly IPlayerInput[] _wands = new IPlayerInput[2];
         private bool _testRun;
-        private (string question, Action yes)? _confirm;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Boot() => new GameObject("Errlings").AddComponent<GameApp>();
@@ -88,6 +88,10 @@ namespace Errlings.Play
             Players[0].Mate = Players[1];
             Players[1].Mate = Players[0];
 
+            _menus = new GameMenus(this);
+            _events = new EventPresenter(Sound, Players, _notices, GameOver);
+            _director = new TutorialDirector(this, _sessions, Players);
+
             _settings.Seed = UnityEngine.Random.Range(1, 100000);
             ShowTitle();
             if (_testRun) gameObject.AddComponent<SelfTest>().App = this;
@@ -103,84 +107,27 @@ namespace Errlings.Play
             Phase = Phase.Title;
         }
 
-        /// <summary>
-        /// Feste kleine Karte, ruhige Errlinge, untätiger Gegner. Zu zweit bekommt jeder seine eigene Welt
-        /// und lernt in seinem Tempo.
-        /// </summary>
-        public void StartTutorial(int chapter)
-        {
-            NewLandscape(7, MapSize.Klein, true);
-            _soloPlayer = !Present(0) && Present(1) ? 1 : 0;
-            Phase = Phase.Playing;
-            if (Present(0) && Present(1))
-            {
-                _sessions.Add(Create(7, MapSize.Klein, true));
-                for (int p = 0; p < 2; p++) _sessions[p].Players = 1 << p;
-            }
-            for (int i = 0; i < _sessions.Count; i++) Teach(i, chapter);
-            PanelRevision++;
-            Debug.Log($"Tutorial {chapter + 1}: {(Separate ? "zwei Dörfer" : "ein Dorf")}");
-        }
+        public void StartTutorial(int chapter) => _director.Start(chapter);
 
         /// <summary>
         /// Ist jemand an diesem Platz? Die Brille genügt: Der Wand gilt erst, wenn er einmal erfasst wurde, und
         /// das kann beim Zweiten dauern.
         /// </summary>
-        private bool Present(int player) => Players[player].Active || _rig != null && _rig.Connected(player);
+        public bool Present(int player) => Players[player].Active || _rig != null && _rig.Connected(player);
 
-        /// <summary>Kommt während des Tutorials der zweite Spieler dazu, bekommt er sein eigenes Dorf.</summary>
-        private void Join()
-        {
-            if (Separate || Phase != Phase.Playing || Tutorial == null || !Present(0) || !Present(1)) return;
-            int newcomer = 1 - _soloPlayer;
-            // Spieler 1 gehört immer die erste Welt: Kommt er erst jetzt, rückt die vorhandene nach hinten.
-            var own = Create(7, MapSize.Klein, true);
-            if (newcomer == 1) _sessions.Add(own);
-            else _sessions.Insert(0, own);
-            for (int p = 0; p < 2; p++) _sessions[p].Players = 1 << p;
-            Teach(newcomer, _sessions[1 - newcomer].Tutorial.Chapter);
-            Players[_soloPlayer].Toast("Der zweite Spieler ist da und hat sein eigenes Dorf. Mit X schaut ihr euch zu.", 8f);
-            Debug.Log("Tutorial: zweiter Spieler dazugekommen, zwei Dörfer");
-        }
+        public bool BothPresent => Present(0) && Present(1);
 
-        /// <summary>Richtet in einer Welt das Dorf eines Kapitels ein und beginnt die Lektionen.</summary>
-        private void Teach(int index, int chapter)
-        {
-            var s = _sessions[index];
-            if (chapter == 1) Scenario.TradingVillage(s.Sim);
-            if (chapter == 2) Scenario.Stronghold(s.Sim);
-            if (chapter == 3) Scenario.Homestead(s.Sim);
-            var hall = s.Sim.TownHall(0).Center;
-            var learner = Players[Separate ? index : _soloPlayer];
-            if (Separate) learner.Reset(new Vec2(hall.X, hall.Y - 1));
-            else foreach (var p in Players) p.Reset(new Vec2(hall.X, hall.Y - 1));
-            // Jedes Tutorial hat genau einen Lernenden.
-            // Die Welt kann ihren Platz noch wechseln (später Dazugekommene): erst beim Aufruf nachschlagen.
-            s.Tutorial = new Tutorial(chapter, s.Sim, new[] { learner }, () => Leave(_sessions.IndexOf(s)),
-                next => Continue(_sessions.IndexOf(s), next), Separate);
-        }
+        // ---- Für Menüs und Tutorial-Leitung ------------------------------------
 
-        /// <summary>Nur die eigene Welt wechselt das Kapitel; der andere bleibt, wo er ist.</summary>
-        private void Continue(int index, int chapter)
-        {
-            if (!Separate) { StartTutorial(chapter); return; }
-            var old = _sessions[index];
-            Players[index].Reset(new Vec2(0, 0));
-            old.World.Destroy();
-            _sessions[index] = Create(7, MapSize.Klein, true);
-            _sessions[index].Players = 1 << index;
-            _notices[index].Alerts.Clear();
-            Teach(index, chapter);
-        }
-
-        /// <summary>Wer aufhört, darf weiterspielen und helfen, bis auch der andere fertig ist.</summary>
-        private void Leave(int index)
-        {
-            _sessions[index].Tutorial = null;
-            // Auf eine Brille, die niemand benutzt, wird nicht gewartet.
-            if (!Separate || _sessions[1 - index].Tutorial == null || !Players[1 - index].Active) ShowTitle();
-            else Players[index].Toast("Fertig! Mit X kannst du dem anderen helfen.", 8f);
-        }
+        MatchSettings IGameFlow.Settings => _settings;
+        public int Winner => Sim.Winner;
+        public void GoTo(Phase phase) { Phase = phase; PanelRevision++; }
+        public void Refresh() => PanelRevision++;
+        public void Toast(int player, string text, float seconds) => Players[player].Toast(text, seconds);
+        void ITutorialStage.ResetWorlds() => NewLandscape(7, MapSize.Klein, true);
+        Session ITutorialStage.CreateLessonWorld() => Create(7, MapSize.Klein, true);
+        void ITutorialStage.Play() => Phase = Phase.Playing;
+        void ITutorialStage.ClearAlerts(int player) => _notices[player].Alerts.Clear();
 
         private Session Create(int seed, MapSize size, bool calm)
         {
@@ -202,7 +149,7 @@ namespace Errlings.Play
 
         private void NewLandscape(int seed, MapSize size, bool calm)
         {
-            _confirm = null;
+            _menus.Reset();
             foreach (var p in Players) p.Reset(new Vec2(0, 0));
             foreach (var s in _sessions) s.World.Destroy();
             _sessions.Clear();
@@ -249,15 +196,6 @@ namespace Errlings.Play
             PanelRevision++;
         }
 
-        private void Ask(string question, Action yes)
-        {
-            _confirm = (question, yes);
-            PanelRevision++;
-        }
-
-        private MenuEntry QuitEntry(string text) =>
-            new MenuEntry(text, () => Ask("Wirklich beenden?", Application.Quit)) { Apart = true };
-
         public (string title, string body, List<MenuEntry> entries, int revision, bool solved)? LessonPanel(int player)
         {
             var lessons = SessionOf(player)?.Tutorial;
@@ -273,89 +211,7 @@ namespace Errlings.Play
             return lessons != null && Phase == Phase.Playing ? lessons.ReadingLeft : 0;
         }
 
-        public (string title, string body, List<MenuEntry> entries)? GamePanel(int player)
-        {
-            if (_confirm.HasValue)
-            {
-                var (question, yes) = _confirm.Value;
-                return (question, "", new List<MenuEntry>
-                {
-                    new MenuEntry("Nein, zurück", () => { _confirm = null; PanelRevision++; }),
-                    new MenuEntry("Ja", () => { _confirm = null; PanelRevision++; yes(); }) { Apart = true }
-                });
-            }
-            switch (Phase)
-            {
-                case Phase.Title:
-                    return ("Errlings", "", new List<MenuEntry>
-                    {
-                        new MenuEntry("Tutorial", () => { Phase = Phase.Lessons; PanelRevision++; }, true, IconKind.Finger),
-                        new MenuEntry("Einmal-Spiel", () => { Phase = Phase.Setup; PanelRevision++; }, true, IconKind.Hand),
-                        QuitEntry("Beenden")
-                    });
-                case Phase.Lessons:
-                    var lessons = new List<MenuEntry>();
-                    for (int i = 0; i < Play.Tutorial.Chapters.Length; i++)
-                    {
-                        int chapter = i;
-                        lessons.Add(new MenuEntry($"{i + 1}. {Play.Tutorial.Chapters[i]}", () => StartTutorial(chapter)));
-                    }
-                    lessons.Add(new MenuEntry("Zurück", () => { Phase = Phase.Title; PanelRevision++; }) { Apart = true });
-                    return ("Tutorial", "Am besten der Reihe nach.", lessons);
-                case Phase.Setup:
-                    const string together = "Zusammen gegen den Computer", against = "Gegeneinander";
-                    const string goal = "Vertreibt das Volk mit den roten Halstüchern,\nbevor es euch vertreibt!";
-                    const string duel = "Jeder führt ein eigenes Volk.\nWer vertreibt wen?";
-                    var setup = new List<MenuEntry>
-                    {
-                        new MenuEntry("Karte: " + Name(_settings.Size), () =>
-                        {
-                            _settings.Size = (MapSize)(((int)_settings.Size + 1) % 3);
-                            NewLandscape(_settings.Seed);
-                        }),
-                        new MenuEntry(_wantVersus ? against : together, () =>
-                        {
-                            _wantVersus = !_wantVersus;
-                            PanelRevision++;
-                        }) { Reserve = new[] { together, against, goal, duel } },
-                        // Bleibt auch gegeneinander stehen, damit die Tafel nicht ihre Größe ändert.
-                        new MenuEntry(_wantVersus ? "Kein Computergegner" : "Gegner: " + _settings.Difficulty, () =>
-                        {
-                            _settings.Difficulty = (Difficulty)(((int)_settings.Difficulty + 1) % 3);
-                            PanelRevision++;
-                        }, !_wantVersus)
-                    };
-                    setup.Add(new MenuEntry("Neue Landschaft", () => NewLandscape(UnityEngine.Random.Range(1, 100000))));
-                    setup.Add(new MenuEntry("Los geht's!", () =>
-                    {
-                        if (_wantVersus && !(Present(0) && Present(1)))
-                            Players[player].Toast("Gegeneinander braucht zwei Brillen.", 5f);
-                        else StartMatch(_settings.Difficulty, _wantVersus);
-                    }, true, IconKind.Hand) { Apart = true });
-                    setup.Add(new MenuEntry("Zurück", () => { Phase = Phase.Title; PanelRevision++; }) { Apart = true });
-                    return ("Einmal-Spiel", _wantVersus ? duel : goal, setup);
-                case Phase.Paused:
-                    var pause = new List<MenuEntry> { new MenuEntry("Weiterspielen", TogglePause) };
-                    if (Sound.CanSwap)
-                        pause.Add(new MenuEntry("Ton der Brillen tauschen", () =>
-                        {
-                            Sound.SwapGlasses();
-                            Sound.For(player, Audio.Sound.Chime); // Hörprobe auf dem neuen Gerät
-                        }));
-                    pause.Add(new MenuEntry("Zurück zum Start", () => Ask("Partie abbrechen?", ShowTitle)) { Apart = true });
-                    pause.Add(QuitEntry("Spiel beenden"));
-                    return ("Pause", "", pause);
-                case Phase.Over:
-                    bool won = Sim.Winner == FactionOf(player);
-                    return (won ? "Gewonnen!" : "Verloren ...",
-                        !won ? "Eure Errlinge sind davongelaufen."
-                        : Sim.Winner == 0 ? "Die Roten haben das Weite gesucht." : "Die Blauen haben das Weite gesucht.",
-                        new List<MenuEntry> { new MenuEntry("Zum Start", ShowTitle), QuitEntry("Beenden") });
-                default: return null;
-            }
-        }
-
-        private static string Name(MapSize s) => s == MapSize.Klein ? "klein" : s == MapSize.Mittel ? "mittel" : "groß";
+        public (string title, string body, List<MenuEntry> entries)? GamePanel(int player) => _menus.Panel(player);
 
         // ---- Takt -------------------------------------------------------------
 
@@ -371,7 +227,7 @@ namespace Errlings.Play
                     for (int f = 0; f < 2; f++)
                     {
                         var tip = s.Advisors[f]?.Next(s.Sim, dt);
-                        if (tip != null) Tell(Owners(s, f), tip, 8f);
+                        if (tip != null) _events.Tell(s.Owners(Versus, f), tip, 8f);
                     }
                     if (s.Tutorial != null && s.Tutorial.Update(dt))
                     {
@@ -398,7 +254,7 @@ namespace Errlings.Play
             }
             if (!anyWand) Players[0].Shown.ApplyTo(Screen);
 
-            Join();
+            _director.Join();
             ApplyMasks();
 
             Measure();
@@ -464,135 +320,16 @@ namespace Errlings.Play
                 s.Ai?.Tick(s.Sim, seconds);
                 s.Sim.Advance(seconds);
                 Sound.Focus(s.Sim, s.Players, Versus);
-                while (s.Sim.Events.Count > 0) Handle(s, s.Sim.Events.Dequeue());
+                while (s.Sim.Events.Count > 0) _events.Present(s, s.Sim.Events.Dequeue(), Versus);
             }
         }
 
-        /// <summary>Die Spieler, die in dieser Welt die Partei führen (Bit je Spieler).</summary>
-        private int Owners(Session s, int faction) =>
-            Versus ? s.Players & (1 << faction) : faction == 0 ? s.Players : 0;
-
-        /// <summary>Ein Verlust: Warnton, Meldung und Wegweiser.</summary>
-        private void Loss(int owners, string text, Vec2 at, Func<Notices, bool> quiet)
+        private void GameOver()
         {
-            for (int p = 0; p < 2; p++)
-            {
-                if ((owners & (1 << p)) == 0) continue;
-                var n = _notices[p];
-                n.Raise(IconKind.Alarm, at);
-                if (n.Warning <= 0) { n.Warning = 4f; Sound.For(p, Audio.Sound.Warning); }
-                if (!quiet(n)) Players[p].Toast(text, 4f);
-            }
-        }
-
-        private void Handle(Session s, SimEvent ev)
-        {
-            Sound.Handle(ev);
-            var world = s.World;
-            int own = Owners(s, ev.Faction);
-            // Gegeneinander sieht nur der Besitzer, was in seinem Dorf vorgeht.
-            int secret = Versus ? PlayerLayers[ev.Faction & 1] : 0;
-            void Note(IconKind icon, float height, float size, float life, string text = null)
-            {
-                if (own == 0) return;
-                world.ShowIcon(icon, ev.Position, height, size, life, secret);
-                if (text != null) Tell(own, text);
-            }
-            switch (ev.Kind)
-            {
-                case SimEventKind.Batter:
-                case SimEventKind.Throw:
-                    world.Throw(ev.Position, ev.Target);
-                    // Gemeint ist ein Angriff auf uns, nicht ein gegnerischer Turm, der sich wehrt.
-                    int victim = 1 - ev.Faction;
-                    int hit = Owners(s, victim);
-                    if (hit == 0 || s.Sim.NearestBuilding(victim, ev.Target, b => b.DistanceTo(ev.Target) < 8f) == null) break;
-                    for (int p = 0; p < 2; p++)
-                    {
-                        if ((hit & (1 << p)) == 0) continue;
-                        var n = _notices[p];
-                        n.Raise(IconKind.FoeFlag, ev.Target);
-                        if (n.Alarm > 0) continue;
-                        n.Alarm = 45f;
-                        Players[p].Toast(ev.Faction == 1 ? "Die Roten greifen an!" : "Die Blauen greifen an!", 4f);
-                        Sound.For(p, Audio.Sound.Horn);
-                    }
-                    break;
-                case SimEventKind.BuildingFinished:
-                    world.Dust(ev.Position, 10, 1f);
-                    break;
-                case SimEventKind.BuildingDestroyed:
-                    world.Dust(ev.Position, 18, 1.2f);
-                    if (own != 0 && ev.Detail > 0)
-                        Loss(own, $"{BuildingCatalog.Get((BuildingKind)(ev.Detail - 1)).Name} zerstört!", ev.Position, n => false);
-                    break;
-                case SimEventKind.TreeFelled:
-                case SimEventKind.Harvested:
-                    world.Dust(ev.Position, 2, 0.2f);
-                    break;
-                case SimEventKind.Born:
-                    Note(IconKind.Heart, 1.4f, 0.7f, 3f, "Nachwuchs!");
-                    break;
-                case SimEventKind.Eat:
-                    world.ShowIcon(IconKind.Food, ev.Position, 0.9f, 0.35f);
-                    Sound.At(Audio.Sound.Chime, ev.Position, 0.3f);
-                    break;
-                case SimEventKind.Trained:
-                    Note(IconKind.Fist, 1.2f, 0.6f, 2.5f, "Ein neuer Raufbold!");
-                    break;
-                case SimEventKind.Unpaid:
-                    Note(IconKind.Fist, 1.3f, 0.5f, 3f, "Kein Gold für den Sold: Ein Raufbold hört auf!");
-                    break;
-                case SimEventKind.Repaired:
-                    world.Dust(ev.Position, 8, 1f);
-                    break;
-                case SimEventKind.Hungry:
-                    Note(IconKind.Food, 1.3f, 0.5f, 3f, "Jemand hat nichts zu essen!");
-                    break;
-                case SimEventKind.Defeated:
-                    world.Dust(ev.Position, 6, 0.3f);
-                    Loss(own, "Ein Errling wurde vertrieben!", ev.Position, n =>
-                    {
-                        if (n.Defeat > 0) return true;
-                        n.Defeat = 8f;
-                        return false;
-                    });
-                    break;
-                case SimEventKind.Deserted:
-                    Loss(own, $"Arbeiter laufen davon: {BuildingCatalog.Get((BuildingKind)(ev.Detail - 1)).Name} klemmt.", ev.Position, n =>
-                    {
-                        if (n.Desert > 0) return true;
-                        n.Desert = 8f;
-                        return false;
-                    });
-                    break;
-                case SimEventKind.Hurt:
-                    world.Dust(ev.Position, 3, 0.15f);
-                    break;
-                case SimEventKind.PaySoon:
-                    for (int p = 0; p < 2; p++)
-                        if ((own & (1 << p)) != 0) _notices[p].Raise(IconKind.Gold, ev.Position);
-                    if (own != 0) Tell(own, "Der Sold wird knapp: In einer Minute hört ein Raufbold auf.", 6f);
-                    break;
-                case SimEventKind.Produced:
-                    var made = s.Sim.FindBuilding(ev.SubjectId)?.Type.Recipe;
-                    if (made != null) Note(IconText.Icon(made.Output), 1.5f, 0.34f, 1.1f);
-                    break;
-                case SimEventKind.Delivered:
-                    Note(IconText.Icon((Good)ev.Detail), 1.3f, 0.3f, 1f);
-                    break;
-                case SimEventKind.Victory:
-                    if (Separate) break;
-                    Phase = Phase.Over;
-                    PanelRevision++;
-                    break;
-            }
-        }
-
-        private void Tell(int players, string text, float seconds = 4f)
-        {
-            for (int p = 0; p < 2; p++)
-                if ((players & (1 << p)) != 0) Players[p].Toast(text, seconds);
+            // Im Tutorial zu zweit endet nichts, nur weil in einem Übungsdorf jemand verliert.
+            if (Separate) return;
+            Phase = Phase.Over;
+            PanelRevision++;
         }
     }
 }

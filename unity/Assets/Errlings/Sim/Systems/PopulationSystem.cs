@@ -1,12 +1,12 @@
 namespace Errlings.Sim
 {
     /// <summary>Nachwuchs: braucht freie Betten, Essensvorrat und halbwegs gute Laune.</summary>
-    public sealed class PopulationSystem
+    public sealed class PopulationSystem : ISimSystem
     {
         private readonly float[] _progress = new float[2];
         private const float SecondsPerChild = 110f;
 
-        public void Tick(Simulation sim)
+        public void Tick(Simulation sim, float dt)
         {
             for (int f = 0; f < 2; f++)
             {

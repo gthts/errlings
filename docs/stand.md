@@ -1,5 +1,12 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 30
+
+Erstes Refactoring nach SOLID, ohne gewollte Verhaltensänderung: `PlayerController` in Werkzeug- und Anzeigeklassen
+zerlegt, `GameApp` in Menüs, Meldungen und Tutorial-Leitung, Weltregeln als `ISimSystem`, `IPlayHost` geteilt.
+Abgesichert durch `tests/Verhalten.cs` (Fingerabdruck ganzer Partien), neue Unittests für Texte und Hinsehen und den
+unveränderten Selbsttest. Schnelle Übersetzungsprüfung: `sh tools/pruefen.sh`.
+
 ## Prototyp 29
 
 „Überspringen“ erledigt die Aufgabe selbst (Gebäude, Arbeit, Waren, Werkzeugwahl), damit spätere Aufgaben

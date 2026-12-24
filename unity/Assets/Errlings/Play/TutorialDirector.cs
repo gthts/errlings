@@ -1,0 +1,114 @@
+using System;
+using System.Collections.Generic;
+using Errlings.Audio;
+using Errlings.Sim;
+using Errlings.View;
+using UnityEngine;
+
+namespace Errlings.Play
+{
+    /// <summary>Was die Tutorial-Leitung vom Spiel braucht.</summary>
+    public interface ITutorialStage
+    {
+        bool Playing { get; }
+        /// <summary>Ist jemand an diesem Platz?</summary>
+        bool Present(int player);
+        /// <summary>Alle Welten verwerfen und mit einer frischen Übungswelt beginnen.</summary>
+        void ResetWorlds();
+        /// <summary>Eine weitere Übungswelt, noch nicht eingereiht.</summary>
+        Session CreateLessonWorld();
+        void Play();
+        void Refresh();
+        void ClearAlerts(int player);
+        void ShowTitle();
+        void StartTutorial(int chapter);
+    }
+
+    /// <summary>
+    /// Richtet die Tutorials ein: allein in einem Dorf, zu zweit in zweien, auch wenn der zweite erst später
+    /// dazukommt; Kapitelwechsel und Aufhören je Spieler.
+    /// </summary>
+    public sealed class TutorialDirector
+    {
+        private readonly ITutorialStage _stage;
+        private readonly List<Session> _sessions;
+        private readonly PlayerController[] _players;
+        private int _soloPlayer;
+
+        public TutorialDirector(ITutorialStage stage, List<Session> sessions, PlayerController[] players)
+        {
+            _stage = stage;
+            _sessions = sessions;
+            _players = players;
+        }
+
+        public void Start(int chapter)
+        {
+            _stage.ResetWorlds();
+            _soloPlayer = !_stage.Present(0) && _stage.Present(1) ? 1 : 0;
+            _stage.Play();
+            if (_stage.Present(0) && _stage.Present(1))
+            {
+                _sessions.Add(_stage.CreateLessonWorld());
+                for (int p = 0; p < 2; p++) _sessions[p].Players = 1 << p;
+            }
+            for (int i = 0; i < _sessions.Count; i++) Teach(i, chapter);
+            _stage.Refresh();
+            Debug.Log($"Tutorial {chapter + 1}: {(_sessions.Count > 1 ? "zwei Dörfer" : "ein Dorf")}");
+        }
+
+        /// <summary>Kommt während des Tutorials der zweite Spieler dazu, bekommt er sein eigenes Dorf.</summary>
+        public void Join()
+        {
+            if (_sessions.Count > 1 || !_stage.Playing || _sessions[0].Tutorial == null || !_stage.Present(0) || !_stage.Present(1)) return;
+            int newcomer = 1 - _soloPlayer;
+            // Spieler 1 gehört immer die erste Welt: Kommt er erst jetzt, rückt die vorhandene nach hinten.
+            var own = _stage.CreateLessonWorld();
+            if (newcomer == 1) _sessions.Add(own);
+            else _sessions.Insert(0, own);
+            for (int p = 0; p < 2; p++) _sessions[p].Players = 1 << p;
+            Teach(newcomer, _sessions[1 - newcomer].Tutorial.Chapter);
+            _players[_soloPlayer].Toast("Der zweite Spieler ist da und hat sein eigenes Dorf. Mit X schaut ihr euch zu.", 8f);
+            Debug.Log("Tutorial: zweiter Spieler dazugekommen, zwei Dörfer");
+        }
+
+        /// <summary>Richtet in einer Welt das Dorf eines Kapitels ein und beginnt die Lektionen.</summary>
+        private void Teach(int index, int chapter)
+        {
+            var s = _sessions[index];
+            if (chapter == 1) Scenario.TradingVillage(s.Sim);
+            if (chapter == 2) Scenario.Stronghold(s.Sim);
+            if (chapter == 3) Scenario.Homestead(s.Sim);
+            var hall = s.Sim.TownHall(0).Center;
+            var learner = _players[_sessions.Count > 1 ? index : _soloPlayer];
+            if (_sessions.Count > 1) learner.Reset(new Vec2(hall.X, hall.Y - 1));
+            else foreach (var p in _players) p.Reset(new Vec2(hall.X, hall.Y - 1));
+            // Jedes Tutorial hat genau einen Lernenden.
+            // Die Welt kann ihren Platz noch wechseln (später Dazugekommene): erst beim Aufruf nachschlagen.
+            s.Tutorial = new Tutorial(chapter, s.Sim, new[] { learner }, () => Leave(_sessions.IndexOf(s)),
+                next => Continue(_sessions.IndexOf(s), next), _sessions.Count > 1);
+        }
+
+        /// <summary>Nur die eigene Welt wechselt das Kapitel; der andere bleibt, wo er ist.</summary>
+        private void Continue(int index, int chapter)
+        {
+            if (_sessions.Count == 1) { _stage.StartTutorial(chapter); return; }
+            var old = _sessions[index];
+            _players[index].Reset(new Vec2(0, 0));
+            old.World.Destroy();
+            _sessions[index] = _stage.CreateLessonWorld();
+            _sessions[index].Players = 1 << index;
+            _stage.ClearAlerts(index);
+            Teach(index, chapter);
+        }
+
+        /// <summary>Wer aufhört, darf weiterspielen und helfen, bis auch der andere fertig ist.</summary>
+        private void Leave(int index)
+        {
+            _sessions[index].Tutorial = null;
+            // Auf eine Brille, die niemand benutzt, wird nicht gewartet.
+            if (_sessions.Count == 1 || _sessions[1 - index].Tutorial == null || !_players[1 - index].Active) _stage.ShowTitle();
+            else _players[index].Toast("Fertig! Mit X kannst du dem anderen helfen.", 8f);
+        }
+    }
+}

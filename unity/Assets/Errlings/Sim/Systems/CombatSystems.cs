@@ -1,11 +1,11 @@
 namespace Errlings.Sim
 {
     /// <summary>Bemannte Wachtürme bewerfen Gegner in Reichweite.</summary>
-    public static class WatchtowerSystem
+    public sealed class WatchtowerSystem : ISimSystem
     {
         public const float Range = 6f;
 
-        public static void Tick(Simulation sim, float dt)
+        public void Tick(Simulation sim, float dt)
         {
             foreach (var b in sim.Buildings)
             {
@@ -32,11 +32,11 @@ namespace Errlings.Sim
     }
 
     /// <summary>Sieg und Niederlage.</summary>
-    public sealed class DefeatSystem
+    public sealed class DefeatSystem : ISimSystem
     {
         private readonly int[] _abandoned = new int[2];
 
-        public void Tick(Simulation sim)
+        public void Tick(Simulation sim, float dt)
         {
             for (int f = 0; f < 2; f++)
             {
