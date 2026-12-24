@@ -32,7 +32,7 @@
 
 ## Tutorial-Tafeln
 
-- Eine neue Tafel hat 5 s lang einen orangen Rahmen, der ab Mitte oben im Uhrzeigersinn abläuft. Bis er weg ist,
+- Eine neue Tafel hat 3,5 s lang einen orangen Rahmen, der ab Mitte oben im Uhrzeigersinn abläuft. Bis er weg ist,
   wirkt nichts außer der Systemtaste, und am Zeiger hängt ein Halteverbotsschild.
 - Zwei Spielersymbole: gemeinsame Aufgabe, einer von beiden macht es. „(jeder)“: beide nacheinander.
 

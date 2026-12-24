@@ -17,7 +17,7 @@ namespace Errlings.Play
         /// <summary>So lange muss die Lupe auf demselben Errling oder Haus bleiben.</summary>
         public const float LookSeconds = 5f, BuildingLookSeconds = 3f;
         /// <summary>So lange will eine neue Tafel gelesen werden; der Selbsttest verkürzt das.</summary>
-        public static float ReadSeconds = 5f;
+        public static float ReadSeconds = 3.5f;
         private float _reading;
         /// <summary>Lesepause: Nichts, was die Spieler tun, erfüllt jetzt schon die Aufgabe.</summary>
         public bool Reading => _reading > 0;

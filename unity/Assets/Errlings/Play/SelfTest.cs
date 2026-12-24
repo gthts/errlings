@@ -257,12 +257,12 @@ namespace Errlings.Play
                 "neue Tafel: erst lesen, nichts wirkt");
             yield return Shot("t00-lesen");
             float early = P.ShownLesson.Highlighted;
-            yield return new WaitForSeconds(2.2f);
+            yield return new WaitForSeconds(1.8f);
             Check(P.ShownLesson.Highlighted > 0 && P.ShownLesson.Highlighted < early - 0.3f,
                 $"Rahmen läuft ab ({early:0.00} -> {P.ShownLesson.Highlighted:0.00})");
             yield return Shot("t00-rahmen");
-            yield return new WaitForSeconds(2.4f);
-            Check(!App.Reading, "Lesepause endet nach fünf Sekunden");
+            yield return new WaitForSeconds(1.2f);
+            Check(!App.Reading, "Lesepause endet nach 3,5 Sekunden");
             Tutorial.ReadSeconds = 0.3f;
         }
 
@@ -332,21 +332,26 @@ namespace Errlings.Play
             P.View.Yaw = 0;
             Put(sim, sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30).Cell.Center);
             yield return Passed(8);
-            Put(sim, sim.Map.NearestNode(NodeKind.Rock, hall.Center, 40).Cell.Center); yield return Passed(9);
+            int idle = sim.Errlings.Count(e => e.Faction == 0 && !e.IsChild && e.Job.Kind == JobKind.Idle && e.Activity == null);
+            Check(idle >= 2, $"an der Stelle gibt es Untätige ({idle})");
+            yield return Shot("t09-untaetige");
+            yield return Press(Buttons.NextIdle);
+            yield return Passed(9);
+            Put(sim, sim.Map.NearestNode(NodeKind.Rock, hall.Center, 40).Cell.Center); yield return Passed(10);
             // Von der Hand einen Schritt zurück: die Lupe; dann zwei Sekunden nichts tun.
             yield return Press(Buttons.ToolPrevious);
             yield return Shot("t10-werkzeug");
             Check(P.Tool == Tool.Hand, "Werkzeug gilt noch nicht sofort");
             yield return new WaitForSeconds(2.3f);
             Check(P.Tool == Tool.Lens, "nach zwei Sekunden Ruhe gilt die Lupe (" + P.Tool + ")");
-            yield return Passed(10);
+            yield return Passed(11);
             var seen = Worker(sim);
             P.View.Center = Ground(seen.Position); P.View.Span = 11;
             yield return Frames(3);
             Aim(Ground(seen.Position) + Vector3.up * 0.35f);
             yield return Frames(10);
             yield return Shot("t08-lupe");
-            Check(App.Tutorial.Index == 11, "Kurzes Zeigen genügt nicht");
+            Check(App.Tutorial.Index == 12, "Kurzes Zeigen genügt nicht");
             Check(P.ShownCard != null && P.ShownCard.Progressed > 0, "Fortschrittsbalken über der Karte");
             // Mit Mitspieler: Wer fertig ist, wird nicht weiter zum Hinsehen aufgefordert.
             App.Players[1].Input = mate;
@@ -354,46 +359,38 @@ namespace Errlings.Play
             // Dem Errling folgen, bis die fünf Sekunden um sind. Er bleibt dafür stehen: Schlendert er
             // davon oder an einem anderen vorbei, beginnt das Hinsehen von vorn.
             var stay = seen.Position;
-            for (float t = 0; t < 6f && App.Tutorial.Index == 11 && !App.Tutorial.Solved; t += Mathf.Min(Time.deltaTime, 0.1f)) // wie im Spiel gekappt
+            for (float t = 0; t < 6f && App.Tutorial.Index == 12 && !App.Tutorial.Solved; t += Mathf.Min(Time.deltaTime, 0.1f)) // wie im Spiel gekappt
             {
                 seen.Position = stay;
                 Aim(Ground(seen.Position) + Vector3.up * 0.35f);
                 yield return null;
             }
             yield return Frames(30);
-            Check(App.Tutorial.Index == 11 && P.LookGoal == 0 && (P.ShownCard == null || P.ShownCard.Progressed == 0),
+            Check(App.Tutorial.Index == 12 && P.LookGoal == 0 && (P.ShownCard == null || P.ShownCard.Progressed == 0),
                 "fertig: kein Balken mehr, während der andere noch dran ist");
             App.Players[1].Input = null;
-            yield return Passed(11);
-            field = Plan(sim, BuildingKind.Field); yield return Passed(12);
-            Put(sim, hall.Center); yield return Passed(13);
-            Put(sim, field.Center); yield return Passed(14);
+            yield return Passed(12);
+            field = Plan(sim, BuildingKind.Field); yield return Passed(13);
+            Put(sim, hall.Center); yield return Passed(14);
             Put(sim, field.Center); yield return Passed(15);
+            Put(sim, field.Center); yield return Passed(16);
             mill = Plan(sim, BuildingKind.Sawmill);
-            Put(sim, mill.Center); yield return Passed(16);
             Put(sim, mill.Center); yield return Passed(17);
+            Put(sim, mill.Center); yield return Passed(18);
             bakery = Plan(sim, BuildingKind.Bakery);
             Put(sim, bakery.Center);
             yield return Frames(5);
             yield return Shot("t15-bauen");
-            yield return Passed(18);
-            Put(sim, bakery.Center); yield return Passed(19);
+            yield return Passed(19);
+            Put(sim, bakery.Center); yield return Passed(20);
             var dreamer = sim.Errlings.FirstOrDefault(e => e.Faction == 0 && e.Activity != null);
             Check(dreamer != null && sim.Execute(new PokeErrling(0, dreamer.Id)), "Tagträumer zum Kitzeln da");
             P.Record(Deed.Poked);
-            yield return Passed(20);
-            sim.Execute(new ThreatenErrling(0, sim.Errlings.First(e => e.Faction == 0).Id)); P.Record(Deed.Threatened); yield return Passed(21);
-            // Alle an die Arbeit: Der nächste Schritt muss selbst für Untätige sorgen.
-            foreach (var e in sim.Errlings.Where(e => e.Faction == 0 && !e.IsChild && e.Job.Kind == JobKind.Idle).ToList())
-                Put(sim, sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30).Cell.Center);
+            yield return Passed(21);
+            sim.Execute(new ThreatenErrling(0, sim.Errlings.First(e => e.Faction == 0).Id)); P.Record(Deed.Threatened); yield return Passed(22);
             yield return Press(Buttons.Overview);
-            yield return Passed(22);
-            yield return Press(Buttons.Cancel);
-            int idle = sim.Errlings.Count(e => e.Faction == 0 && !e.IsChild && e.Job.Kind == JobKind.Idle && e.Activity == null);
-            Check(idle >= 2, $"an der Stelle gibt es Untätige ({idle})");
-            yield return Shot("t23-untaetige");
-            yield return Press(Buttons.NextIdle);
             yield return Passed(23);
+            yield return Press(Buttons.Cancel);
             Check(sim.Errlings.All(e => !e.IsAsleep), "im Tutorial schläft niemand");
             yield return Frames(5);
             yield return Shot("t22-ende");

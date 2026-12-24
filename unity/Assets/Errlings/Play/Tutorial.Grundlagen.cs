@@ -42,8 +42,13 @@ namespace Errlings.Play
                 p => Mathf.Abs(Mathf.DeltaAngle(p.View.Yaw, _yaws[p.Player])) > 30f);
             Personal("Zurück zum Verschieben", "Drückt noch einmal auf den Stick.",
                 p => !p.Turning);
-            Personal("Holz", "Greift einen Errling (Trigger halten)\nund setzt ihn auf einen Baum.\nY springt zu einem, der nichts tut.",
+            Personal("Holz", "Greift einen Errling (Trigger halten)\nund setzt ihn auf einen Baum.",
                 p => (p.Deeds & Deed.PlacedLumberjack) != 0);
+            var idle = Personal("Untätige finden", "Wer soll als Nächstes ran? Drückt Y: Die Ansicht springt zu\neinem, der nichts tut. Noch einmal Y zeigt den\nnächsten.",
+                p => (p.Deeds & Deed.FoundIdle) != 0);
+            idle.Enter = () => LeaveIdle(2);
+            // Gibt der andere ihnen inzwischen Arbeit, muss trotzdem jemand zu finden sein.
+            idle.Keep = () => { if (Waiting(p => true)) LeaveIdle(1); };
             Add("Steine", "Setzt einen zweiten Errling\nauf einen grauen Felsen.", () => Working(JobKind.Mine));
             Personal("Werkzeug wählen", "Tasten 1 und 2 blättern durch die\nWerkzeuge. Bleibt bei der Lupe stehen,\nnach zwei Sekunden habt ihr sie.",
                 p => p.Tool == Tool.Lens);
@@ -51,9 +56,9 @@ namespace Errlings.Play
                 p => p.LookedAtErrling >= LookSeconds).Keep = AskToLook;
             Add("Ein Feld planen", "Wählt das Werkzeug Bauplan,\ndann „Feld“, und setzt es\nauf eine freie Wiese.",
                 () => Has(BuildingKind.Field, false));
-            Add("Material holen", "Eine Baustelle braucht Material.\nSetzt einen Errling auf das Rathaus:\nEr wird Bote und trägt Waren.",
+            Add("Material holen", "Eine Baustelle braucht Material.\nSetzt einen Errling auf das Rathaus:\nEr wird Bote und trägt Waren.\nMehrere Boten tragen mehr.",
                 () => Working(JobKind.Carrier) || Has(BuildingKind.Field, true));
-            Add("Bauen", "Setzt einen Errling (Hand-Werkzeug)\nauf die Baustelle, bis das Feld fertig ist.",
+            Add("Bauen", "Setzt einen Errling (Hand-Werkzeug)\nauf die Baustelle, bis das Feld fertig ist.\nZu zweit geht es schneller: Setzt ruhig\nnoch einen dazu.",
                 () => Has(BuildingKind.Field, true));
             Add("Korn", "Setzt einen Errling auf das Feld.\nEr baut Getreide an.", () => WorksAt(BuildingKind.Field));
             Add("Sägewerk", "Plant ein Sägewerk und baut es.\nDer Bote bringt das Material,\nein Errling auf der Baustelle baut.",
@@ -74,11 +79,6 @@ namespace Errlings.Play
                 p => (p.Deeds & Deed.Threatened) != 0);
             Personal("Überblick", "Taste B zeigt „Unser Volk“: wer was tut,\nLaune und Vorräte. Oben links zeigen\nSonne und Mond die Tageszeit.",
                 p => (p.Deeds & Deed.SawOverview) != 0);
-            var idle = Personal("Untätige finden", "Einige stehen ohne Arbeit herum.\nDrückt Y: Die Ansicht springt zu einem\nvon ihnen. Noch einmal Y zeigt den\nnächsten.",
-                p => (p.Deeds & Deed.FoundIdle) != 0);
-            idle.Enter = () => LeaveIdle(2);
-            // Gibt der andere ihnen inzwischen Arbeit, muss trotzdem jemand zu finden sein.
-            idle.Keep = () => { if (Waiting(p => true)) LeaveIdle(1); };
             Add("Grundlagen geschafft!", "Ihr kennt jetzt die Grundlagen.\nTeil 2 zeigt Engpässe und Handel,\nTeil 3 Streit und Türme.");
         }
     }

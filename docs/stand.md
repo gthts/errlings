@@ -1,5 +1,9 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 27
+
+„Untätige finden“ direkt nach „Holz“; Lesepause 3,5 s; Tutorial nennt mehrere Boten, Bauleute und Reparierende.
+
 ## Prototyp 26
 
 Stick-Verschieben und Ziehen zählen im Tutorial getrennt; Tafel zum orangenen Rahmen; Einmal-Spiel-Menü mit
