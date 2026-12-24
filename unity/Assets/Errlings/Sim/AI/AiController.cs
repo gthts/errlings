@@ -120,12 +120,16 @@ namespace Errlings.Sim
             foreach (var b in sim.Buildings) if (b.Faction == _faction) beds += b.Type.Beds;
 
             BuildingKind? wanted = null;
-            if (Count(sim, BuildingKind.Field) < 2) wanted = BuildingKind.Field;
+            if (Count(sim, BuildingKind.Field) < 1) wanted = BuildingKind.Field;
             else if (Count(sim, BuildingKind.Sawmill) < 1) wanted = BuildingKind.Sawmill;
             else if (Count(sim, BuildingKind.House) < 1) wanted = BuildingKind.House;
             else if (Count(sim, BuildingKind.Bakery) < 1) wanted = BuildingKind.Bakery;
+            else if (Crowded(sim, hall) && Count(sim, BuildingKind.Warehouse) < 1) wanted = BuildingKind.Warehouse;
+            else if (FarFromWood(sim, hall) && Count(sim, BuildingKind.LogPile) < 1) wanted = BuildingKind.LogPile;
             else if (beds <= people + 1 && Count(sim, BuildingKind.House) < 4) wanted = BuildingKind.House;
-            else if (Count(sim, BuildingKind.Field) < 3 && people > 11 || Count(sim, BuildingKind.Field) < 5 && sim.FoodStock(_faction) < people) wanted = BuildingKind.Field;
+            // Felder richten sich nach den Backstuben: Mehr Korn, als sie verbacken, füllt nur das Lager.
+            else if (Count(sim, BuildingKind.Field) < 2 * Count(sim, BuildingKind.Bakery) && sim.StockOf(_faction, Good.Grain) < 8) wanted = BuildingKind.Field;
+            else if (Count(sim, BuildingKind.Bakery) < 2 && sim.StockOf(_faction, Good.Grain) > 24 && sim.FoodStock(_faction) < people) wanted = BuildingKind.Bakery;
             else if (hall.Level >= 2 && Count(sim, BuildingKind.BrawlSchool) < 1) wanted = BuildingKind.BrawlSchool;
             else if (hall.Level >= 2 && Count(sim, BuildingKind.Watchtower) < 2) wanted = BuildingKind.Watchtower;
 
@@ -138,6 +142,12 @@ namespace Errlings.Sim
         private Cell? FindSpot(Simulation sim, BuildingKind kind, Building hall)
         {
             var center = hall.Center.ToCell();
+            // Der Holzstapel gehört an den Wald.
+            if (kind == BuildingKind.LogPile)
+            {
+                var wood = sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30);
+                if (wood != null) center = wood.Cell;
+            }
             // Türme stehen in Richtung des Gegners.
             if (kind == BuildingKind.Watchtower)
             {
@@ -145,6 +155,26 @@ namespace Errlings.Sim
                 center = new Cell(center.X + Math.Sign(other.X - center.X) * 5, center.Y + Math.Sign(other.Y - center.Y) * 5);
             }
             return sim.Map.FindNear(center, 16, c => sim.CanPlace(kind, c) && sim.Map.IsWalkable(new Cell(c.X, c.Y - 1)));
+        }
+
+        /// <summary>Nimmt irgendein Lager diese Ware noch an?</summary>
+        private bool Room(Simulation sim, Good g) =>
+            sim.Buildings.Exists(b => b.Faction == _faction && !b.Destroyed && b.FreeStorage(g) > 0);
+
+        /// <summary>Liegt im Rathaus von einer Ware so viel, wie hineingeht?</summary>
+        private bool Crowded(Simulation sim, Building hall)
+        {
+            foreach (var g in Goods.All)
+                if (g != Good.Log && hall.Stored[g] >= hall.Type.PerGoodCapacity - Balance.CarryLoad) return true;
+            return false;
+        }
+
+        /// <summary>Laufen die Holzfäller weit, oder ist für Stämme kein Platz mehr?</summary>
+        private bool FarFromWood(Simulation sim, Building hall)
+        {
+            var wood = sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30);
+            return wood != null && Vec2.Distance(wood.Cell.Center, hall.Center) > 7f ||
+                   hall.Stored[Good.Log] >= hall.Type.PerGoodCapacity - Balance.CarryLoad;
         }
 
         // ---- Arbeit zuteilen ----------------------------------------------------
@@ -198,6 +228,9 @@ namespace Errlings.Sim
             var waiting = busy.Find(e => e.Job.Building != null && e.Job.Building.StuckSeconds > 20 &&
                                          (e.Job.Kind == JobKind.Build || e.Job.Kind == JobKind.Workshop));
             if (waiting != null) return waiting;
+            // Wer sein Sammelgut nirgends mehr loswird, hat anderswo mehr zu tun.
+            var stuffed = busy.Find(e => (e.Job.Kind == JobKind.Lumber || e.Job.Kind == JobKind.Mine) && sim.ComplaintOf(e) != null);
+            if (stuffed != null) return stuffed;
             var idling = busy.Find(e => e.Job.Kind == JobKind.Build && !e.Job.Building.IsComplete && !Buildable(sim, e.Job.Building));
             if (idling != null) return idling;
             bool noStone = (sim.StockOf(_faction, Good.Stone) < 4 || Lacking(sim, Good.Stone)) && !busy.Exists(e => e.Job.Kind == JobKind.Mine);
@@ -252,6 +285,7 @@ namespace Errlings.Sim
             {
                 if (sim.CountJobs(b, JobKind.Workshop) >= 1 || b.Jammed || !Supplied(sim, b)) continue;
                 if (b.Type.Kind == BuildingKind.Sawmill && sim.StockOf(_faction, Good.Plank) > 20) continue;
+                if (b.Type.Kind == BuildingKind.Field && sim.StockOf(_faction, Good.Grain) > 24) continue;
                 yield return b.Center;
             }
             if (carriers < 1 + mine.Count / 6) yield return hall.Center;
@@ -266,8 +300,9 @@ namespace Errlings.Sim
             bool logs = sim.StockOf(_faction, Good.Log) < 12, stones = sim.StockOf(_faction, Good.Stone) < 14;
             var tree = sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30);
             var rock = sim.Map.NearestNode(NodeKind.Rock, hall.Center, 30);
-            if (tree != null && (Jobs(JobKind.Lumber) < 1 || logs && Jobs(JobKind.Lumber) < 3)) yield return tree.Cell.Center;
-            if (rock != null && (Jobs(JobKind.Mine) < 1 || stones && Jobs(JobKind.Mine) < 3)) yield return rock.Cell.Center;
+            bool woodRoom = Room(sim, Good.Log), stoneRoom = Room(sim, Good.Stone);
+            if (tree != null && woodRoom && (Jobs(JobKind.Lumber) < 1 || logs && Jobs(JobKind.Lumber) < 3)) yield return tree.Cell.Center;
+            if (rock != null && stoneRoom && (Jobs(JobKind.Mine) < 1 || stones && Jobs(JobKind.Mine) < 3)) yield return rock.Cell.Center;
 
             if (food < mine.Count * 2 && Jobs(JobKind.Fish) < 2)
             {
@@ -280,9 +315,9 @@ namespace Errlings.Sim
             if (school != null && fighters < Profile.Army && (gold > fighters || fighters < 3) &&
                 sim.CountJobs(school, JobKind.Train) < school.Type.MaxWorkers) yield return school.Center;
 
-            if (tree != null && Jobs(JobKind.Lumber) < 3) yield return tree.Cell.Center;
-            if (rock != null) yield return rock.Cell.Center;
-            if (tree != null) yield return tree.Cell.Center;
+            if (tree != null && woodRoom && Jobs(JobKind.Lumber) < 3) yield return tree.Cell.Center;
+            if (rock != null && stoneRoom) yield return rock.Cell.Center;
+            if (tree != null && woodRoom) yield return tree.Cell.Center;
         }
 
         // ---- Kampf --------------------------------------------------------------

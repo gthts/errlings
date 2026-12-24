@@ -35,6 +35,8 @@ internal static class Program
         Run("Computer kommt mit knappem Start zurecht", Scarcity);
         Run("Übungsdorf läuft nicht voll", PracticeStore);
         Run("Volles Lager blockiert niemanden", FullStore);
+        Run("Lagerhaus hat eine Grenze je Ware", DepotLimit);
+        Run("Computer baut Lager, wenn das Rathaus voll wird", AiStores);
         Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -169,6 +171,28 @@ internal static class Program
     private static void Send(Simulation sim, Errling e, Vec2 to)
     {
         if (sim.Execute(new PickUpErrling(0, 1, e.Id))) sim.Execute(new DropErrling(0, e.Id, to));
+    }
+
+    private static void DepotLimit()
+    {
+        var sim = NewSim(7);
+        Scenario.TradingVillage(sim);
+        var depot = sim.Buildings.Find(b => b.Faction == 0 && b.Type.Kind == BuildingKind.Warehouse);
+        depot.Stored.Add(Good.Grain, 40);
+        Check(depot.FreeStorage(Good.Grain) == 0, "Korn belegt mehr als seine Grenze");
+        Check(depot.FreeStorage(Good.Bread) == 40, "kein Platz für Brot");
+    }
+
+    private static void AiStores()
+    {
+        var sim = new Simulation(new MatchSettings { Seed = 2 });
+        var ai = new AiController(0, Difficulty.Schwer);
+        for (int step = 0; step < 15 * 600; step++)
+        {
+            if (step % 600 == 0) sim.TownHall(0).Stored.Add(Good.Stone, Math.Max(0, 40 - sim.TownHall(0).Stored[Good.Stone]));
+            ai.Tick(sim, 0.1f); sim.Advance(0.1f); sim.Events.Clear();
+        }
+        Check(sim.Buildings.Exists(b => b.Faction == 0 && b.Type.Kind == BuildingKind.Warehouse), "kein Lagerhaus");
     }
 
     private static void OtherSide()

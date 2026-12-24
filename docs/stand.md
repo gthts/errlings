@@ -1,5 +1,11 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 34
+
+Korn-Überhang und Lagergrenze: Das Lagerhaus nimmt je Ware höchstens 40, ein Feld braucht je Ernte 24 statt 18 s.
+Der Computergegner baut Lagerhaus und Holzstapel, richtet die Zahl der Felder nach den Backstuben und zieht
+Sammler ab, die ihre Last nirgends loswerden.
+
 ## Prototyp 33
 
 Behoben: In Übungsdörfern lief nach längerer Zeit das Lager voll; dann holte niemand mehr Waren ab und die

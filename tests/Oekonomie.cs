@@ -15,9 +15,9 @@ internal static class Oekonomie
     {
         "gar nichts zu essen", "Baustelle wartet auf Stamm", "Baustelle wartet auf Brett", "Baustelle wartet auf Stein",
         "Sägewerk ohne Stamm", "Bäckerei ohne Korn", "Räucherei ohne Fisch", "Werkstatt: Ausgang voll",
-        "ein Vorrat am Lagerlimit (40)", "kein Lagerplatz für eine Ware", "kein Bote", "mehr als ein Drittel untätig",
+        "eine Ware 40 oder mehr", "kein Lagerplatz für eine Ware", "kein Bote", "mehr als ein Drittel untätig",
         "  voll: Feld", "  voll: Sägewerk", "  voll: Bäckerei", "  voll: Räucherei",
-        "  am Limit: Stamm", "  am Limit: Brett", "  am Limit: Stein", "  am Limit: Korn", "  am Limit: Brot", "  am Limit: Fisch",
+        "  40 oder mehr: Stamm", "  40 oder mehr: Brett", "  40 oder mehr: Stein", "  40 oder mehr: Korn", "  40 oder mehr: Brot", "  40 oder mehr: Fisch",
         "Bäckerei fehlt (zerstört/nie da)", "Bäckerei steht ohne Bäcker", "Brot liegt in der Bäckerei fest",
         "  ohne Essen, Korn vorhanden", "  ohne Essen, ohne Bäckerei", "  ohne Essen, ohne Bäcker", "  ohne Essen, ohne Bote",
     };

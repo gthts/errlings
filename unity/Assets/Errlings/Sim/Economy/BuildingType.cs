@@ -73,12 +73,12 @@ namespace Errlings.Sim
                 Cost = new GoodsBag((Good.Log, 4), (Good.Stone, 2)), Beds = 4, MaxBuilders = 2 });
             Add(new BuildingType { Kind = BuildingKind.Field, Name = "Feld", Description = "Ein Bauer erntet hier Korn",
                 Cost = new GoodsBag((Good.Log, 1)), BuildSeconds = 16, MaxBuilders = 2, MaxWorkers = 2, Walkable = true, Health = 60,
-                Recipe = new Recipe(new GoodsBag(), Good.Grain, 2, 18), OutputCapacity = 8 });
+                Recipe = new Recipe(new GoodsBag(), Good.Grain, 2, 24), OutputCapacity = 8 });
             Add(new BuildingType { Kind = BuildingKind.LogPile, Name = "Holzstapel", Description = "Lagert Stämme nahe am Wald",
                 Size = 2, Cost = new GoodsBag((Good.Stone, 1)), BuildSeconds = 10, MaxBuilders = 1, Health = 80,
                 StorageCapacity = 40, Accepts = new HashSet<Good> { Good.Log } });
             Add(new BuildingType { Kind = BuildingKind.Warehouse, Name = "Lagerhaus", Description = "Lagert alles außer Stämmen",
-                Cost = new GoodsBag((Good.Log, 3), (Good.Stone, 4)), StorageCapacity = 120, Health = 220,
+                Cost = new GoodsBag((Good.Log, 3), (Good.Stone, 4)), StorageCapacity = 120, PerGoodCapacity = 40, Health = 220,
                 Accepts = new HashSet<Good> { Good.Plank, Good.Stone, Good.Grain, Good.Bread, Good.Fish, Good.SmokedFish, Good.Gold } });
             Add(new BuildingType { Kind = BuildingKind.Sawmill, Name = "Sägewerk", Description = "Stämme werden Bretter",
                 Cost = new GoodsBag((Good.Log, 4), (Good.Stone, 3)), MaxWorkers = 1,

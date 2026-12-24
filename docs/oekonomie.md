@@ -3,8 +3,18 @@
 Wiederholen: `tools\test.ps1 oekonomie` (etwa 15 s). 100 Partien Computer gegen Computer, alle Paarungen der
 Schwierigkeiten, Karten klein und mittel, gemessen je Volk und Minute. Mittlere Dauer 43 min (27–60).
 
-**Grenze der Aussage:** Gemessen ist, wie der Computer spielt. Er baut nie Lagerhaus, Holzstapel oder
-Fischerhütte; zu Räucherfisch und zu weiteren Lagern sagen die Zahlen deshalb nichts.
+**Grenze der Aussage:** Gemessen ist, wie der Computer spielt. Bis Prototyp 33 baute er nie Lagerhaus, Holzstapel oder
+Fischerhütte; seit Prototyp 34 baut er Lagerhaus und Holzstapel, die Fischerhütte weiterhin nicht.
+
+## Seit Prototyp 34
+
+| Anteil der Minuten (höchster Wert je Zeitabschnitt) | vorher | jetzt |
+|---|---|---|
+| kein Lagerplatz für eine Ware | 100 % | 21 % |
+| Feld mit vollem Ausgang | 96 % | 9 % |
+| ab Minute 45 nichts zu essen | 33 % | 25 % |
+
+Noch offen: Gold häuft sich an; spät fehlen Bäcker und Boten. Die folgenden Abschnitte beschreiben Prototyp 33.
 
 ## Überhänge
 
