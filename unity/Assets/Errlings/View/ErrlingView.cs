@@ -31,15 +31,18 @@ namespace Errlings.View
         public Vector3? Lookout;
         private bool _fighter;
 
-        public ErrlingView(Errling e, Transform parent, Mesh disc)
+        private readonly int _color;
+
+        public ErrlingView(Errling e, Transform parent, Mesh disc, int color)
         {
             Errling = e;
+            _color = color;
             Root = new GameObject("Errling " + e.Name);
             Root.transform.SetParent(parent, false);
             _shadow = MeshBuilder.Spawn("schatten", disc, Root.transform, Style.Ghost).transform;
             _body = new GameObject("rumpf").transform;
             _body.SetParent(Root.transform, false);
-            var torso = MeshBuilder.Spawn("kopf", Models.ErrlingBody(e.Faction, e.IsFighter), _body);
+            var torso = MeshBuilder.Spawn("kopf", Models.ErrlingBody(_color, e.IsFighter), _body);
             _bodyMesh = torso.GetComponent<MeshFilter>();
             var hair = MeshBuilder.Spawn("haar", Models.Hair(false), _body);
             _hair = hair.transform;
@@ -84,7 +87,7 @@ namespace Errlings.View
             if (e.IsFighter != _fighter)
             {
                 _fighter = e.IsFighter;
-                _bodyMesh.sharedMesh = Models.ErrlingBody(e.Faction, _fighter);
+                _bodyMesh.sharedMesh = Models.ErrlingBody(_color, _fighter);
             }
 
             float speed = e.Moving ? 11f : e.Working ? 8f : 2f;

@@ -16,7 +16,8 @@ namespace Errlings.Play
         /// <summary>Alle Welten verwerfen und mit einer frischen Übungswelt beginnen.</summary>
         void ResetWorlds();
         /// <summary>Eine weitere Übungswelt, noch nicht eingereiht.</summary>
-        Session CreateLessonWorld();
+        /// <param name="otherSide">Am anderen Rathaus und in der anderen Farbe.</param>
+        Session CreateLessonWorld(bool otherSide);
         void Play();
         void Refresh();
         void ClearAlerts(int player);
@@ -49,7 +50,7 @@ namespace Errlings.Play
             _stage.Play();
             if (_stage.Present(0) && _stage.Present(1))
             {
-                _sessions.Add(_stage.CreateLessonWorld());
+                _sessions.Add(_stage.CreateLessonWorld(true));
                 for (int p = 0; p < 2; p++) _sessions[p].Players = 1 << p;
             }
             for (int i = 0; i < _sessions.Count; i++) Teach(i, chapter);
@@ -63,12 +64,13 @@ namespace Errlings.Play
             if (_sessions.Count > 1 || !_stage.Playing || _sessions[0].Tutorial == null || !_stage.Present(0) || !_stage.Present(1)) return;
             int newcomer = 1 - _soloPlayer;
             // Spieler 1 gehört immer die erste Welt: Kommt er erst jetzt, rückt die vorhandene nach hinten.
-            var own = _stage.CreateLessonWorld();
+            // Auf die Seite, die noch frei ist.
+            var own = _stage.CreateLessonWorld(true);
             if (newcomer == 1) _sessions.Add(own);
             else _sessions.Insert(0, own);
             for (int p = 0; p < 2; p++) _sessions[p].Players = 1 << p;
             Teach(newcomer, _sessions[1 - newcomer].Tutorial.Chapter);
-            _players[_soloPlayer].Toast("Der zweite Spieler ist da und hat sein eigenes Dorf. Mit X schaut ihr euch zu.", 8f);
+            _players[_soloPlayer].Toast("Der zweite Spieler ist da und spielt auf seiner eigenen Karte. Mit X schaut ihr euch zu.", 8f);
             Debug.Log("Tutorial: zweiter Spieler dazugekommen, zwei Dörfer");
         }
 
@@ -96,7 +98,7 @@ namespace Errlings.Play
             var old = _sessions[index];
             _players[index].Reset(new Vec2(0, 0));
             old.World.Destroy();
-            _sessions[index] = _stage.CreateLessonWorld();
+            _sessions[index] = _stage.CreateLessonWorld(old.Sim.Settings.OtherSide);
             _sessions[index].Players = 1 << index;
             _stage.ClearAlerts(index);
             Teach(index, chapter);

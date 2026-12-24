@@ -26,7 +26,7 @@ namespace Errlings.Play
 
         private void Basics()
         {
-            Personal("Eure Augen", "Jeder von euch sieht die Welt der Errlinge\nnormalerweise mit seinen eigenen Augen,\nund jeder hat sein eigenes Dorf.\nHaltet X: Ihr seht durch die Augen des\nanderen, samt Zeiger. So helft ihr euch.",
+            Personal("Zwei Welten", "Jeder spielt auf seiner eigenen Karte.\nWas du tust, ändert beim anderen nichts.\nSpieler 1 (blau) hat heller Tag,\nSpieler 2 (rot) hat Abend.\nDen anderen siehst du nur, solange du\nX hältst: seine Karte und seinen Zeiger.",
                 p => (p.Deeds & Deed.Peeked) != 0).Pairs = true;
             Add("Willkommen!", "Die kleinen Wesen mit den grünen Haaren\nsind eure Errlinge. Ich zeige euch,\nwie man sie versorgt.\nZielt auf „Weiter“ und drückt den Trigger.");
             Add("Der orangene Rahmen", "Eine neue Aufgabe trägt zuerst einen\norangenen Rahmen, der langsam abläuft.\nSolange zählt nichts, was ihr tut:\nLest in Ruhe, ohne euch zu verklicken.");

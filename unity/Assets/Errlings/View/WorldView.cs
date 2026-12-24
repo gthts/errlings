@@ -201,7 +201,7 @@ namespace Errlings.View
             foreach (var b in _sim.Buildings)
             {
                 if (!_buildings.TryGetValue(b, out var v))
-                    _buildings[b] = v = new BuildingView(b, Root.transform, ViewHeight(b.Center));
+                    _buildings[b] = v = new BuildingView(b, Root.transform, ViewHeight(b.Center), _sim.ColorOf(b.Faction));
                 v.Own = Owned(b.Faction);
                 v.SecretLayer = SecretLayer(b.Faction);
                 v.Unstaffed = Unstaffed(b);
@@ -219,7 +219,7 @@ namespace Errlings.View
         {
             foreach (var e in _sim.Errlings)
             {
-                if (!_errlings.TryGetValue(e, out var v)) _errlings[e] = v = new ErrlingView(e, Root.transform, _disc);
+                if (!_errlings.TryGetValue(e, out var v)) _errlings[e] = v = new ErrlingView(e, Root.transform, _disc, _sim.ColorOf(e.Faction));
                 var held = e.HeldBy >= 0 && e.HeldBy < HeldPositions.Length ? HeldPositions[e.HeldBy] : null;
                 // Die Turmwache steht oben auf der Plattform.
                 v.Lookout = e.InTower && !held.HasValue ? Terrain.World(e.Job.Building.Center) + Vector3.up * TowerDeck : (Vector3?)null;

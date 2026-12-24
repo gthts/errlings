@@ -23,6 +23,8 @@ namespace Errlings.Play
         /// <summary>Die Welten: eine gemeinsame, im Tutorial zu zweit eine je Spieler.</summary>
         private readonly List<Session> _sessions = new List<Session>();
         private static readonly int[] WorldLayers = { 10, 11 };
+        /// <summary>Tageszeit im Übungsdorf des zweiten Spielers: deutlich Abend, aber noch gut zu sehen.</summary>
+        private const float OtherEvening = 8.2f;
         /// <summary>Die erste (meist einzige) Welt.</summary>
         public Simulation Sim => _sessions.Count > 0 ? _sessions[0].Sim : null;
         public WorldView World => _sessions.Count > 0 ? _sessions[0].World : null;
@@ -125,16 +127,18 @@ namespace Errlings.Play
         public void Refresh() => PanelRevision++;
         public void Toast(int player, string text, float seconds) => Players[player].Toast(text, seconds);
         void ITutorialStage.ResetWorlds() => NewLandscape(7, MapSize.Klein, true);
-        Session ITutorialStage.CreateLessonWorld() => Create(7, MapSize.Klein, true);
+        Session ITutorialStage.CreateLessonWorld(bool otherSide) => Create(7, MapSize.Klein, true, otherSide);
         void ITutorialStage.Play() => Phase = Phase.Playing;
         void ITutorialStage.ClearAlerts(int player) => _notices[player].Alerts.Clear();
 
-        private Session Create(int seed, MapSize size, bool calm)
+        private Session Create(int seed, MapSize size, bool calm, bool otherSide = false)
         {
             var sim = new Simulation(new MatchSettings
             {
-                Size = size, Seed = seed, Difficulty = _settings.Difficulty, Calm = calm
+                Size = size, Seed = seed, Difficulty = _settings.Difficulty, Calm = calm, OtherSide = otherSide
             });
+            // Abendlicht: So sieht man beim Zuschauen sofort, dass es nicht die eigene Welt ist.
+            if (otherSide) sim.SkipTo(OtherEvening);
             var s = new Session { Sim = sim, World = new WorldView(sim) };
             s.World.Splashed = at => { Sound.Focus(s.Sim, s.Players, Versus); Sound.At(Audio.Sound.Splash, at, 0.3f); };
             return s;

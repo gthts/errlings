@@ -43,7 +43,7 @@ namespace Errlings.Play
         {
             _placing = kind;
             if (Preview != null) Object.Destroy(Preview);
-            Preview = MeshBuilder.Spawn("vorschau", Models.Building(kind, User.Faction), User.Root, Style.Ghost);
+            Preview = MeshBuilder.Spawn("vorschau", Models.Building(kind, User.Game.ColorOf(User.Faction)), User.Root, Style.Ghost);
             FloatingPanel.SetLayer(Preview, User.Layer);
         }
 

@@ -213,6 +213,10 @@ namespace Errlings.Play
             return true;
         }
 
+        /// <summary>Wer selbst die roten Halstücher trägt, hat blaue Nachbarn.</summary>
+        private string Neighbours(string text) =>
+            _sim.Settings.OtherSide ? text.Replace("Roten", "Blauen").Replace("roten", "blauen") : text;
+
         public (string title, string body, List<MenuEntry> entries, int revision, bool solved) Panel()
         {
             var step = _steps[Index];
@@ -223,7 +227,7 @@ namespace Errlings.Play
             if (last) entries.Add(new MenuEntry("Zum Start", _finish));
             else if (step.Done == null || Solved) entries.Add(new MenuEntry("Weiter", Next));
             else entries.Add(new MenuEntry("Überspringen", SkipStep));
-            return ($"{Index + 1}/{_steps.Count}  {step.Title}", step.Text, entries, _revision, Solved);
+            return ($"{Index + 1}/{_steps.Count}  {Neighbours(step.Title)}", Neighbours(step.Text), entries, _revision, Solved);
         }
     }
 }

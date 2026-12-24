@@ -14,6 +14,10 @@ namespace Errlings.Sim
         public int StartErrlings = 7;
         /// <summary>Tutorial: niemand wird müde, niemand lässt sich ablenken, niemand läuft davon.</summary>
         public bool Calm;
+        /// <summary>
+        /// Volk 0 beginnt am anderen Rathaus und trägt die andere Farbe: das Übungsdorf des zweiten Spielers.
+        /// </summary>
+        public bool OtherSide;
     }
 
     /// <summary>
@@ -71,6 +75,12 @@ namespace Errlings.Sim
             var generated = MapGenerator.Generate(settings.Size, settings.Seed);
             Map = generated.Map;
             Starts = generated.Starts;
+            var harbors = generated.Harbors;
+            if (settings.OtherSide)
+            {
+                Starts = new[] { Starts[1], Starts[0] };
+                harbors = new[] { harbors[1], harbors[0] };
+            }
             Rng = new Rng(settings.Seed * 31 + 5);
             _paths = new Pathfinder(Map);
             var rules = new System.Collections.Generic.List<ISimSystem>
@@ -85,7 +95,7 @@ namespace Errlings.Sim
                 hall.Stored.Add(Good.Plank, 4);
                 hall.Stored.Add(Good.Stone, 12);
                 hall.Stored.Add(Good.Bread, 24);
-                Harbors[f] = AddBuilding(BuildingKind.Harbor, f, generated.Harbors[f], complete: true);
+                Harbors[f] = AddBuilding(BuildingKind.Harbor, f, harbors[f], complete: true);
                 for (int i = 0; i < settings.StartErrlings; i++)
                 {
                     var p = hall.Door + new Vec2((i % 4) - 1.5f, -0.6f - (i / 4) * 0.8f);
@@ -94,6 +104,9 @@ namespace Errlings.Sim
             }
             Events.Clear();
         }
+
+        /// <summary>Farbe eines Volks (0 blau, 1 rot); die Darstellung und die Texte richten sich danach.</summary>
+        public int ColorOf(int faction) => Settings.OtherSide ? 1 - faction : faction;
 
         // ---- Takt -------------------------------------------------------------
 

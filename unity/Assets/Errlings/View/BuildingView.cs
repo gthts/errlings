@@ -26,13 +26,16 @@ namespace Errlings.View
         private Vector3 _chimney;
         private float _bladeAngle, _lastTime;
 
-        public BuildingView(Building b, Transform parent, float groundY)
+        private readonly int _color;
+
+        public BuildingView(Building b, Transform parent, float groundY, int color)
         {
             Building = b;
+            _color = color;
             Root = new GameObject(b.Type.Name);
             Root.transform.SetParent(parent, false);
             Root.transform.localPosition = new Vector3(b.Center.X, groundY, b.Center.Y);
-            var mesh = Models.Building(b.Type.Kind, b.Faction, b.Level);
+            var mesh = Models.Building(b.Type.Kind, _color, b.Level);
             _solid = MeshBuilder.Spawn("fest", mesh, Root.transform);
             _solidRenderer = _solid.GetComponent<MeshRenderer>();
             _ghost = MeshBuilder.Spawn("schemen", mesh, Root.transform, Style.Ghost);
@@ -136,7 +139,7 @@ namespace Errlings.View
             if (b.Level != _level)
             {
                 _level = b.Level;
-                _solid.GetComponent<MeshFilter>().sharedMesh = Models.Building(b.Type.Kind, b.Faction, b.Level);
+                _solid.GetComponent<MeshFilter>().sharedMesh = Models.Building(b.Type.Kind, _color, b.Level);
             }
 
             bool done = b.IsComplete;

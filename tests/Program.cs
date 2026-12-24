@@ -29,6 +29,7 @@ internal static class Program
         Run("Fertiggestellte Häuser sind heil", Finished);
         Run("Hinsehen wird gezählt", LogikTests.Looking);
         Run("Beschreibungstexte", LogikTests.Texts);
+        Run("Übungsdorf am anderen Rathaus", OtherSide);
         Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -92,6 +93,20 @@ internal static class Program
             Check(site.IsComplete && !site.IsDamaged, "nach dem Fertigstellen beschädigt: " + kind);
             Check(DropRules.Evaluate(sim, sim.Errlings[0], site.Center).Job.Kind == JobKind.Workshop, "keine Arbeit: " + kind);
         }
+    }
+
+    private static void OtherSide()
+    {
+        var here = new Simulation(new MatchSettings { Seed = 7, Size = MapSize.Klein });
+        var there = new Simulation(new MatchSettings { Seed = 7, Size = MapSize.Klein, OtherSide = true });
+        for (int f = 0; f < 2; f++)
+        {
+            Check(there.TownHall(f).Origin.Equals(here.TownHall(1 - f).Origin), "Rathaus nicht getauscht");
+            Check(there.Harbors[f].Origin.Equals(here.Harbors[1 - f].Origin), "Hafen nicht getauscht");
+            Check(there.ColorOf(f) == 1 - f && here.ColorOf(f) == f, "Farbe");
+        }
+        Scenario.Stronghold(there);
+        Check(there.Buildings.Exists(b => b.Faction == 0 && b.Type.Kind == BuildingKind.Sawmill), "Dorf fehlt");
     }
 
     private static void Drops()

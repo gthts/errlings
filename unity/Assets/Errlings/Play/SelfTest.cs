@@ -775,17 +775,23 @@ namespace Errlings.Play
             yield return Frames(10);
             Check(App.Separate && App.SimOf(0) == alone && App.SimOf(1) != alone && App.SessionOf(0).Tutorial == lesson,
                 "wer dazukommt, bekommt ein eigenes Dorf; der erste macht weiter");
-            Check(App.SessionOf(1).Tutorial.Panel().body.Contains("eigenen Augen"), "dem Neuen wird zuerst das X gezeigt");
+            Check(App.SessionOf(1).Tutorial.Panel().body.Contains("eigenen Karte"), "dem Neuen wird zuerst das X gezeigt");
             mate.Target = App.Screen.transform.position + App.Screen.transform.forward * 30;
             yield return Frames(5);
             App.StartTutorial(0);
             yield return Frames(30);
             Check(App.Separate && App.SimOf(0) != App.SimOf(1), "zwei getrennte Dörfer");
+            var theirHall = App.SimOf(1).TownHall(0).Center;
+            Check(Vec2.Distance(App.SimOf(0).TownHall(0).Center, theirHall) > 10f && App.SimOf(1).ColorOf(0) == 1 &&
+                  App.SimOf(0).ColorOf(0) == 0, "Spieler 2 wohnt am anderen Rathaus und ist rot");
+            Check(DayCycle.Darkness(App.SimOf(0).Hour) == 0f && DayCycle.Darkness(App.SimOf(1).Hour) > 0.3f,
+                "beim einen ist Tag, beim anderen Abend");
+            Check((other.View.Center - Ground(theirHall)).magnitude < 4f, "Spieler 2 beginnt mit Blick auf sein Rathaus");
             Check(App.WorldOf(1).Root.GetComponentsInChildren<MeshRenderer>().All(r => r.gameObject.layer == 11) &&
                   (App.Screen.cullingMask & (1 << 11)) == 0, "das Dorf des anderen ist ohne X unsichtbar");
             var first = App.SessionOf(0).Tutorial;
             var second = App.SessionOf(1).Tutorial;
-            Check(first.Panel().body.Contains("eigenen Augen"), "zuerst wird der Blick des anderen vorgestellt");
+            Check(first.Panel().body.Contains("eigenen Karte"), "zuerst wird der Blick des anderen vorgestellt");
             yield return Shot("z01-augen");
             int own = App.Screen.cullingMask;
             _wand.State.Held = Buttons.Peek;
@@ -801,9 +807,45 @@ namespace Errlings.Play
             int before = App.SimOf(1).Errlings.Count(e => e.Job.Kind == JobKind.Lumber);
             Put(App.SimOf(0), tree);
             Check(App.SimOf(1).Errlings.Count(e => e.Job.Kind == JobKind.Lumber) == before, "das Dorf des anderen bleibt unberührt");
+            // Beide schauen gleichzeitig: Jeder liest genau einen Hinweis, wessen Blick er hat.
+            yield return Read();
+            _wand.State.Held = Buttons.Peek;
+            mate.State.Held = Buttons.Peek;
+            yield return Frames(30);
+            Check(P.Peeking && other.Peeking && Hints(P) == "Du siehst, was Spieler 2 sieht." &&
+                  Hints(other) == "Du siehst, was Spieler 1 sieht.", $"ein Hinweis je Spieler: '{Hints(P)}' / '{Hints(other)}'");
+            yield return Shot("z02b-beide-schauen");
+            _wand.State.Held = Buttons.None;
+            yield return Frames(10);
+            Check(other.Peeking && Hints(P) == "" && Hints(other) == "Du siehst, was Spieler 1 sieht.", "nur wer schaut, liest den Hinweis");
+            mate.State.Held = Buttons.None;
+            yield return Frames(5);
+            // Auch das andere Dorf muss sich bis zum Ende durchspielen lassen.
+            for (int chapter = 0; chapter < Tutorial.Chapters.Length; chapter++)
+            {
+                App.StartTutorial(chapter);
+                yield return Frames(3);
+                var lessons = App.SessionOf(1).Tutorial;
+                bool all = true;
+                string open = "";
+                while (lessons.Index + 1 < lessons.Count)
+                {
+                    lessons.DoItForThem();
+                    App.Advance(1f);
+                    for (int i = 0; i < 300 && !lessons.Fulfilled && lessons.StepTitle == "Feierabend"; i++) App.Advance(1f);
+                    if (!lessons.Fulfilled) { all = false; open += " " + lessons.StepTitle; }
+                    lessons.Next();
+                    yield return null;
+                }
+                Check(all, $"Teil {chapter + 1} im anderen Dorf erfüllbar:{open}");
+            }
             other.Input = null;
             yield return Frames(3);
         }
+
+        /// <summary>Die „Du siehst …“-Zeilen, die ein Spieler vor sich hat.</summary>
+        private static string Hints(PlayerController player) => string.Join(" ", UnityEngine.Object.FindObjectsOfType<TextMesh>()
+            .Where(t => t.gameObject.layer == player.Layer && t.text.Contains("Du siehst")).Select(t => t.text.Trim()));
 
         /// <summary>Spieler gegen Spieler: zwei Parteien, kein Computer, kein Zuschauen.</summary>
         private IEnumerator VersusMatch()

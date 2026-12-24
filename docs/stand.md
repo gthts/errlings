@@ -1,5 +1,11 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 31
+
+Tutorial zu zweit: Spieler 2 übt am anderen Rathaus, in Rot (`MatchSettings.OtherSide`) und bei Abendlicht; die erste
+Tafel sagt, dass jeder auf seiner eigenen Karte spielt. Doppelte „Du siehst …“-Hinweise behoben (beide schauten
+gleichzeitig).
+
 ## Prototyp 30
 
 Erstes Refactoring nach SOLID, ohne gewollte Verhaltensänderung: `PlayerController` in Werkzeug- und Anzeigeklassen

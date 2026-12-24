@@ -319,7 +319,7 @@ namespace Errlings.Play
                 {
                     // Reihenfolge: erst was sich zum Betrachter dreht (siehe MateView).
                     Mate._lesson?.Root, Mate._menu?.Root, Mate._card.Panel?.Root, Mate._picker.Root,
-                    Mate._hint.Root, Mate._toast.Root, Mate._build.Preview, Mate._rope.Line
+                    Mate.Peeking ? null : Mate._hint.Root, Mate._toast.Root, Mate._build.Preview, Mate._rope.Line
                 };
             // Bei getrennten Welten ergibt sein Zeiger nur beim Zuschauen einen Sinn.
             var mate = MateThere ? Mate._presence : default;
