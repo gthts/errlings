@@ -26,6 +26,8 @@ namespace Errlings.Play
 
         private void Basics()
         {
+            Personal("Eure Augen", "Jeder von euch sieht die Welt der Errlinge\nnormalerweise mit seinen eigenen Augen,\nund jeder hat sein eigenes Dorf.\nHaltet X: Ihr seht durch die Augen des\nanderen, samt Zeiger. So helft ihr euch.",
+                p => (p.Deeds & Deed.Peeked) != 0).Pairs = true;
             Add("Willkommen!", "Die kleinen Wesen mit den grünen Haaren\nsind eure Errlinge. Ich zeige euch,\nwie man sie versorgt.\nZielt auf „Weiter“ und drückt den Trigger.");
             Personal("Umsehen", "Bewegt den Stick:\ndie Karte verschiebt sich.",
                 p => (p.View.Center - _centers[p.Player]).magnitude > 3f);
@@ -41,10 +43,6 @@ namespace Errlings.Play
                 p => !p.Turning);
             Personal("Holz", "Greift einen Errling (Trigger halten)\nund setzt ihn auf einen Baum.\nY springt zu einem, der nichts tut.",
                 p => (p.Deeds & Deed.PlacedLumberjack) != 0);
-            Personal("Mit den Augen des anderen", "Haltet X: Ihr seht den Ausschnitt, das\nWerkzeug und die Tafeln des anderen.\nLoslassen bringt euch zurück.",
-                p => (p.Deeds & Deed.Peeked) != 0).Pairs = true;
-            var agree = Add("Sprecht euch ab", "Seht ihr diese zwei Zeichen auf einer\nTafel, dann sprecht euch ab, wer die\nAufgabe erledigt. Der andere schaut\nam besten mit X zu.");
-            agree.Pairs = agree.Symbols = true;
             Add("Steine", "Setzt einen zweiten Errling\nauf einen grauen Felsen.", () => Working(JobKind.Mine));
             Personal("Werkzeug wählen", "Tasten 1 und 2 blättern durch die\nWerkzeuge. Bleibt bei der Lupe stehen,\nnach zwei Sekunden habt ihr sie.",
                 p => p.Tool == Tool.Lens);

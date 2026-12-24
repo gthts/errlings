@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 24
+
+Modus Spieler gegen Spieler; Tutorial zu zweit in getrennten Dörfern, X-Blick als erste Tafel (die Tafel zum
+Absprechen ist entfallen). **Nicht in zwei Brillen geprüft.**
+
 ## Prototyp 23
 
 Rückmeldungen nachgerüstet (Tabelle in spielregeln.md). **Noch nicht gehört oder in Brillen gesehen:** die neuen

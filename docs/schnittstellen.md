@@ -28,6 +28,13 @@ ReadingLeft`. `Reading` sperrt alle Handlungen der Spieler (neue Tutorialtafel).
 `PlayerController.Mate`: Jeder zeichnet in seiner eigenen Ebene den Zeiger des anderen. Während `Peeking` gilt
 dessen Ausschnitt (`Shown`), und `Mirror` bildet dessen Tafeln, Hinweise und Baupläne ab, zum eigenen Kopf gedreht.
 
+## Welten (`Session`)
+
+`GameApp` hält eine Liste von `Session { Sim, World, Ai, Tutorial, Advisors, Players }`: eine, im Tutorial zu
+zweit je Spieler eine. `IPlayHost` liefert je Spieler `SimOf`, `WorldOf`, `FactionOf`, `Alerts`. Getrennte Welten
+liegen auf den Ebenen 10 und 11 (`WorldView.Layer`), die Kameramasken (`ApplyMasks`) zeigen nur die eigene, beim
+X-Blick die des anderen. Gegeneinander legt `WorldView.Secret` Vertrauliches auf die Spielerebenen 8 und 9.
+
 ## Wegweiser und Meldungen
 
 `IPlayHost.Alerts`: höchstens drei `Alert { Icon, At, Left }`, von `GameApp` aus `SimEvent`s gefüllt, jeder Spieler

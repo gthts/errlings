@@ -7,31 +7,34 @@ namespace Errlings.Play
     /// <summary>Gibt Ratschläge, wenn die Lage danach ist: jeden höchstens einmal, mit Abstand.</summary>
     public sealed class Advisor
     {
-        private readonly List<(Func<Simulation, bool> when, string text)> _tips = new List<(Func<Simulation, bool>, string)>
+        private readonly List<(Func<Simulation, int, bool> when, string text)> _tips = new List<(Func<Simulation, int, bool>, string)>
         {
-            (s => s.Time > 12, "Hand-Werkzeug: Errling halten und auf Baum, Fels oder Wasser setzen."),
-            (s => s.Time > 55, "Mit dem Bauplan (Taste 1/2) Felder und ein Sägewerk anlegen."),
-            (s => s.Buildings.Exists(b => b.Faction == 0 && !b.IsComplete && !b.HasAllMaterials),
+            ((s, f) => s.Time > 12, "Hand-Werkzeug: Errling halten und auf Baum, Fels oder Wasser setzen."),
+            ((s, f) => s.Time > 55, "Mit dem Bauplan (Taste 1/2) Felder und ein Sägewerk anlegen."),
+            ((s, f) => s.Buildings.Exists(b => b.Faction == f && !b.IsComplete && !b.HasAllMaterials),
                 "Baustellen brauchen Material: einen Errling aufs Rathaus setzen, er wird Bote."),
-            (s => s.Errlings.Exists(e => e.Faction == 0 && e.Activity != null && e.Activity.IsDistraction),
+            ((s, f) => s.Errlings.Exists(e => e.Faction == f && e.Activity != null && e.Activity.IsDistraction),
                 "Abgelenkt! Schnell mit dem Zeigefinger kitzeln, dann arbeitet er weiter."),
-            (s => s.Errlings.Exists(e => e.Faction == 0 && e.IsAsleep), "Errlinge schlafen nach langer Arbeit. Das ist normal."),
-            (s => s.Errlings.Exists(e => e.Faction == 0 && e.Mood < 45),
+            ((s, f) => s.Errlings.Exists(e => e.Faction == f && e.IsAsleep), "Errlinge schlafen nach langer Arbeit. Das ist normal."),
+            ((s, f) => s.Errlings.Exists(e => e.Faction == f && e.Mood < 45),
                 "Hängende Haare heißen schlechte Laune: kitzeln oder andere Arbeit geben."),
-            (s => s.Buildings.Exists(b => b.Faction == 0 && b.StuckSeconds > Balance.StuckCloudSeconds),
+            ((s, f) => s.Buildings.Exists(b => b.Faction == f && b.StuckSeconds > Balance.StuckCloudSeconds),
                 "Gewitterwolke: Mit der Lupe nachsehen, was dem Haus fehlt."),
-            (s => s.Time > 420 && s.TownHall(0)?.Level == 1,
+            ((s, f) => s.Time > 420 && s.TownHall(f)?.Level == 1,
                 "Ein Errling am Hafen verdient Gold. Damit lässt sich das Rathaus aufwerten."),
-            (s => s.TownHall(0)?.Level == 2, "Neu: Raufschule und Wachturm. Zeit, an die Roten zu denken!")
+            ((s, f) => s.TownHall(f)?.Level == 2, "Neu: Raufschule und Wachturm. Zeit, an die Nachbarn zu denken!")
         };
         private float _pause;
+        private readonly int _faction;
+
+        public Advisor(int faction) => _faction = faction;
 
         public string Next(Simulation sim, float dt)
         {
             if ((_pause -= dt) > 0) return null;
             for (int i = 0; i < _tips.Count; i++)
             {
-                if (!_tips[i].when(sim)) continue;
+                if (!_tips[i].when(sim, _faction)) continue;
                 var text = _tips[i].text;
                 _tips.RemoveAt(i);
                 _pause = 22f;

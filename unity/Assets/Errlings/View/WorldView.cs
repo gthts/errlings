@@ -54,6 +54,22 @@ namespace Errlings.View
         /// <summary>Schwebende Positionen der gehaltenen Errlinge je Spieler.</summary>
         public readonly Vector3?[] HeldPositions = new Vector3?[4];
 
+        /// <summary>Ebene der ganzen Welt, wenn jeder Spieler seine eigene hat (0 = gemeinsam).</summary>
+        public int Layer;
+        /// <summary>
+        /// Spieler gegen Spieler: Ebene je Partei für alles, was nur ihr Spieler sehen darf. Sonst null,
+        /// dann gehört Partei 0 den Spielern.
+        /// </summary>
+        public int[] Secret;
+        private readonly List<Transform> _all = new List<Transform>();
+        private bool Owned(int faction) => faction == 0 || Secret != null;
+        private int SecretLayer(int faction) => Secret == null ? 0 : Secret[faction];
+
+        private static void SetLayer(GameObject go, int layer)
+        {
+            foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
+        }
+
         public WorldView(Simulation sim)
         {
             _sim = sim;
@@ -88,6 +104,9 @@ namespace Errlings.View
             UpdateFish(dt);
             _ropeTimer -= dt;
             if (_ropeTimer <= 0) { _ropeTimer = 0.5f; UpdateRopes(); }
+            if (Layer == 0) return;
+            Root.GetComponentsInChildren(true, _all);
+            foreach (var t in _all) t.gameObject.layer = Layer;
         }
 
         /// <summary>Höhe der Turmplattform, auf der die Wache steht.</summary>
@@ -103,10 +122,10 @@ namespace Errlings.View
                 var go = new GameObject("raufmarke");
                 go.transform.SetParent(Root.transform, false);
                 go.transform.localPosition = Terrain.World(m.Position);
-                var flag = Sprites.Icon(m.Faction == 0 ? IconKind.Flag : IconKind.FoeFlag, go.transform, 0.9f);
+                var flag = Sprites.Icon(Owned(m.Faction) ? IconKind.Flag : IconKind.FoeFlag, go.transform, 0.9f);
                 flag.transform.localPosition = new Vector3(0.22f, 0.45f, 0);
                 flag.AddComponent<Billboard>();
-                if (m.Faction == 0)
+                if (Owned(m.Faction))
                 {
                     // Der Umkreis als gepunktete Linie, die dem Gelände folgt.
                     for (int i = 0; i < 28; i++)
@@ -119,6 +138,7 @@ namespace Errlings.View
                         dot.transform.localRotation = Quaternion.Euler(90, 0, 0);
                     }
                 }
+                if (Secret != null) SetLayer(go, SecretLayer(m.Faction));
                 _marks[m] = go;
             }
             List<RaidMark> gone = null;
@@ -164,7 +184,7 @@ namespace Errlings.View
         /// <summary>Eigene Baustellen ohne Bauleute und eigene Werkstätten ohne Arbeiter.</summary>
         private bool Unstaffed(Building b)
         {
-            if (b.Faction != 0 || b.IsComplete && b.Type.MaxWorkers == 0) return false;
+            if (!Owned(b.Faction) || b.IsComplete && b.Type.MaxWorkers == 0) return false;
             foreach (var e in _sim.Errlings)
                 if (!e.Gone && e.Job.Building == b &&
                     (e.Job.Kind == JobKind.Build || e.Job.Kind == JobKind.Workshop || e.Job.Kind == JobKind.Train ||
@@ -178,6 +198,8 @@ namespace Errlings.View
             {
                 if (!_buildings.TryGetValue(b, out var v))
                     _buildings[b] = v = new BuildingView(b, Root.transform, ViewHeight(b.Center));
+                v.Own = Owned(b.Faction);
+                v.SecretLayer = SecretLayer(b.Faction);
                 v.Unstaffed = Unstaffed(b);
                 var guard = b.Type.Kind == BuildingKind.Watchtower ? _sim.Errlings.Find(e => e.InTower && e.Job.Building == b) : null;
                 v.Throwing = guard == null ? (IconKind?)null : guard.IsFighter ? IconKind.MudFast : IconKind.Mud;
@@ -197,7 +219,9 @@ namespace Errlings.View
                 var held = e.HeldBy >= 0 && e.HeldBy < HeldPositions.Length ? HeldPositions[e.HeldBy] : null;
                 // Die Turmwache steht oben auf der Plattform.
                 v.Lookout = e.InTower && !held.HasValue ? Terrain.World(e.Job.Building.Center) + Vector3.up * TowerDeck : (Vector3?)null;
-                var trouble = e.Faction == 0 ? _sim.ComplaintOf(e) : null;
+                v.Own = Owned(e.Faction);
+                v.SecretLayer = SecretLayer(e.Faction);
+                var trouble = v.Own ? _sim.ComplaintOf(e) : null;
                 v.Trouble = trouble == null ? (IconKind?)null
                     : trouble.Contains("Proviant") ? IconKind.Bread
                     : trouble.Contains("Lager") || trouble.Contains("Karawane") ? IconKind.Store : IconKind.Alarm;
@@ -254,9 +278,10 @@ namespace Errlings.View
             _projectiles.Add(new Projectile { Go = go, From = Terrain.World(from) + Vector3.up * 0.4f, To = Terrain.World(to) + Vector3.up * 0.3f });
         }
 
-        public void ShowIcon(IconKind icon, Vec2 at, float height, float size, float life = 1.6f)
+        public void ShowIcon(IconKind icon, Vec2 at, float height, float size, float life = 1.6f, int layer = 0)
         {
             var go = Sprites.Icon(icon, Root.transform, size);
+            if (layer != 0) SetLayer(go, layer);
             go.AddComponent<Billboard>();
             go.transform.localPosition = Terrain.World(at) + Vector3.up * height;
             _puffs.Add(new Puff { Go = go, Life = life, Rise = 0.5f, Size = size });
@@ -365,8 +390,10 @@ namespace Errlings.View
             foreach (var from in _sim.Buildings)
             {
                 var to = from.DeliveryTarget;
-                if (to == null || to.Destroyed || from.Faction != 0 || _ropes.Exists(r => r.from == from && r.to == to)) continue;
-                _ropes.Add((from, to, Rope(Terrain.World(from.Door), Terrain.World(to.Door))));
+                if (to == null || to.Destroyed || !Owned(from.Faction) || _ropes.Exists(r => r.from == from && r.to == to)) continue;
+                var rope = Rope(Terrain.World(from.Door), Terrain.World(to.Door));
+                if (Secret != null) SetLayer(rope, SecretLayer(from.Faction));
+                _ropes.Add((from, to, rope));
             }
         }
 

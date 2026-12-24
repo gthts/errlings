@@ -89,6 +89,17 @@ Wie ein Spieler holt er gewöhnliche Errlinge zur Fahne (zwei bleiben daheim), w
 hat oder die Partie doppelt so lange wie seine Schonzeit dauert. Ohne gegnerische Häuser verfolgt er die
 übrigen Errlinge, ohne Pause und Mindeststärke.
 
+## Gemeinsam oder gegeneinander (ab Prototyp 24)
+
+Im Einmal-Spiel wählbar. **Zusammen gegen den Computer:** beide führen das blaue Volk. **Gegeneinander** (braucht
+zwei Brillen): Spieler 1 führt Blau, Spieler 2 Rot, kein Computer. Man sieht weder Zeiger noch Blick des anderen;
+Untätigen-Zeichen, Klagen, Lager- und Baustellenschilder, Gewitterwolken, Raufmarken, Lieferfäden, Meldungen
+und Wegweiser sieht nur der Besitzer. Lupe auf fremde Errlinge und Häuser zeigt nur Grundangaben.
+
+**Tutorial zu zweit:** Jeder hat sein eigenes Dorf und seinen eigenen Fortschritt. Die erste Tafel stellt X vor
+(durch die Augen des anderen sehen, samt Zeiger). Wer fertig ist, spielt weiter und kann helfen; sind beide
+fertig, geht es zum Start.
+
 ## Rückmeldungen (ab Prototyp 23)
 
 | Ereignis | Sichtbar | Hörbar |

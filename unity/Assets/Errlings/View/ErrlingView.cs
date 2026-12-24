@@ -22,6 +22,9 @@ namespace Errlings.View
         private IconKind? _emote;
         /// <summary>Sekunden seit dem letzten Kitzeln (für das Schütteln).</summary>
         public float Tickle;
+        public bool Own;
+        /// <summary>Ebene, auf der nur der Besitzer Hinweise sieht (0 = alle).</summary>
+        public int SecretLayer;
         /// <summary>Woran es gerade hakt (Lager, Proviant ...) oder null.</summary>
         public IconKind? Trouble;
         /// <summary>Standplatz auf dem Turm oder null.</summary>
@@ -202,6 +205,12 @@ namespace Errlings.View
                 _bubble.gameObject.SetActive(emote.HasValue);
                 if (emote.HasValue) _bubbleRenderer.sharedMaterial = Sprites.IconMaterial(emote.Value, false);
             }
+            // Wer untätig ist oder wo es hakt, verrät man dem Gegner nicht.
+            if (SecretLayer != 0 && emote.HasValue)
+            {
+                int layer = emote == IconKind.Alarm || Trouble.HasValue ? SecretLayer : 0;
+                foreach (var t in _bubble.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
+            }
             if (emote.HasValue)
                 _bubble.localPosition = new Vector3(0, (asleep ? 0.55f : 0.98f) + Mathf.Sin(_phase * 0.8f) * 0.03f, 0);
         }
@@ -232,7 +241,7 @@ namespace Errlings.View
             _line.localScale = new Vector3(1, way.magnitude, 1);
         }
 
-        private static IconKind? Emote(Errling e)
+        private IconKind? Emote(Errling e)
         {
             if (e.IsAsleep) return IconKind.Sleep;
             switch (e.Activity)
@@ -242,7 +251,7 @@ namespace Errlings.View
                 case WatchAnimalActivity _: return IconKind.Animal;
                 case PanicActivity _: return IconKind.Alarm;
             }
-            if (e.Activity == null && e.Job.Kind == JobKind.Idle && e.Faction == 0 && !e.IsChild) return IconKind.Alarm;
+            if (e.Activity == null && e.Job.Kind == JobKind.Idle && Own && !e.IsChild) return IconKind.Alarm;
             if (e.Mood < 30) return IconKind.Angry;
             return null;
         }

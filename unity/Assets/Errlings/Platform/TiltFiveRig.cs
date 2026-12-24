@@ -108,6 +108,16 @@ namespace Errlings.Platform
             go.SetActive(true);
         }
 
+        /// <summary>Welche Ebenen die Brille eines Spielers zeigt; der Bildschirm folgt Spieler 1.</summary>
+        public void SetMask(int player, int mask)
+        {
+            if (_heads[player].cullingMask == mask) return;
+            _heads[player].cullingMask = mask;
+            var settings = player == 0 ? _manager.playerOneSettings : _manager.playerTwoSettings;
+            settings.glassesSettings.cullingMask = mask;
+            if (player == 0) _manager.spectatorSettings.cullingMask = mask;
+        }
+
         public bool Connected(int player)
         {
             try { return Player.IsConnected(Index(player)); }

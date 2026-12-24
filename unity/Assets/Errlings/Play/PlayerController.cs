@@ -23,20 +23,25 @@ namespace Errlings.Play
 
     public interface IPlayHost
     {
-        IReadOnlyList<Alert> Alerts { get; }
-        Simulation Sim { get; }
-        WorldView World { get; }
+        IReadOnlyList<Alert> Alerts(int player);
+        /// <summary>Die Welt, in der der Spieler spielt, und welche Partei er führt.</summary>
+        Simulation SimOf(int player);
+        WorldView WorldOf(int player);
+        int FactionOf(int player);
+        /// <summary>Darf man Blick und Zeiger des anderen sehen? Gegeneinander nicht.</summary>
+        bool CanSee { get; }
+        /// <summary>Hat jeder seine eigene Welt?</summary>
+        bool Separate { get; }
         SoundDirector Sound { get; }
         /// <summary>True, solange die Partie läuft (nicht Startmenü, Pause oder Ende).</summary>
         bool Playing { get; }
         /// <summary>Tafel des Spielablaufs (Start, Pause, Ende) oder null.</summary>
         (string title, string body, List<MenuEntry> entries)? GamePanel(int player);
         /// <summary>Stehende Tutorial-Tafel, die das Spielen nicht sperrt, oder null.</summary>
-        (string title, string body, List<MenuEntry> entries, int revision, bool together)? LessonPanel(int player);
+        (string title, string body, List<MenuEntry> entries, int revision)? LessonPanel(int player);
         /// <summary>Eine neue Tafel will gelesen werden: Die Spieler können solange nichts bewirken.</summary>
-        bool Reading { get; }
         /// <summary>Übriger Anteil dieser Lesepause, 0 bis 1.</summary>
-        float ReadingLeft { get; }
+        float ReadingLeft(int player);
         /// <summary>Ändert sich, wenn die Spielablauf-Tafel neu aufgebaut werden muss.</summary>
         int PanelRevision { get; }
         void TogglePause();
@@ -48,7 +53,10 @@ namespace Errlings.Play
     /// </summary>
     public sealed class PlayerController
     {
-        private const int Faction = 0;
+        private int Faction => _host.FactionOf(Player);
+        private Simulation Game => _host.SimOf(Player);
+        private WorldView Scene => _host.WorldOf(Player);
+        private bool MateThere => Mate != null && Mate.Active && _host.CanSee;
         private const float PressAt = 0.55f, ReleaseAt = 0.3f;
 
         public readonly int Player;
@@ -170,6 +178,7 @@ namespace Errlings.Play
         /// <summary>Alles zurücksetzen (neue Partie).</summary>
         public void Reset(Vec2 home)
         {
+            _toastTime = 0; // Meldungen der vorigen Partie gelten nicht mehr.
             CancelAll();
             _held = 0;
             Tool = Tool.Hand;
@@ -200,7 +209,7 @@ namespace Errlings.Play
         private void PutBack()
         {
             if (_held == 0) return;
-            var e = _host.Sim.FindErrling(_held);
+            var e = Game.FindErrling(_held);
             if (e != null)
             {
                 e.HeldBy = -1;
@@ -220,12 +229,12 @@ namespace Errlings.Play
         /// <summary>Weist auf Orte hin: im Ausschnitt mit einem Symbol darüber, sonst mit einem Pfeil am Rand.</summary>
         private void PointAtAlerts()
         {
-            var alerts = _host.Alerts;
+            var alerts = _host.Alerts(Player);
             Arrows = 0;
             for (int i = 0; i < _pointers.Length; i++)
             {
                 var (arrow, icon) = _pointers[i];
-                if (i >= alerts.Count || !Active)
+                if (i >= alerts.Count || !Active || Peeking && _host.Separate)
                 {
                     if (arrow != null) { arrow.SetActive(false); icon.SetActive(false); }
                     continue;
@@ -242,7 +251,7 @@ namespace Errlings.Play
                 arrow.SetActive(true);
                 icon.SetActive(true);
                 icon.GetComponent<MeshRenderer>().sharedMaterial = Sprites.IconMaterial(alert.Icon, true, 21);
-                var at = _host.World.Terrain.World(alert.At);
+                var at = Scene.Terrain.World(alert.At);
                 var way = at - View.Center;
                 way.y = 0;
                 float size = View.Span * 0.06f;
@@ -270,7 +279,7 @@ namespace Errlings.Play
         private void Refuse(Vec2? at = null)
         {
             _host.Sound.For(Player, Sound.Nope);
-            if (at.HasValue) _host.World.ShowIcon(IconKind.NoStop, at.Value, 1.2f, 0.45f, 0.8f);
+            if (at.HasValue) Scene.ShowIcon(IconKind.NoStop, at.Value, 1.2f, 0.45f, 0.8f, _host.CanSee ? 0 : Layer);
         }
 
         public void Update(float dt)
@@ -278,7 +287,7 @@ namespace Errlings.Play
             var state = Input != null ? Input.Read() : default;
             Active = state.Connected;
             _root.gameObject.SetActive(Active);
-            _host.World.HeldPositions[Player] = null;
+            Scene.HeldPositions[Player] = null;
             PointAtAlerts();
             if (!Active) { PutBack(); _pressed = false; _previous = Buttons.None; Inspecting = false; Peeking = false; _pointer = null; return; }
             Inspecting = false;
@@ -294,15 +303,16 @@ namespace Errlings.Play
             _previous = state.Held;
 
             // Während eine neue Tutorialtafel gelesen wird oder man beim anderen zuschaut, wird nichts bewirkt.
-            bool reading = _host.Reading && _gamePanel == null;
-            Peeking = !reading && _gamePanel == null && (state.Held & Buttons.Peek) != 0 && Mate != null && Mate.Active;
-            if ((pushed & Buttons.Peek) != 0 && Mate != null && !Mate.Active) Toast("Kein Mitspieler da.", 2f);
+            bool reading = _host.ReadingLeft(Player) > 0 && _gamePanel == null;
+            Peeking = !reading && _gamePanel == null && (state.Held & Buttons.Peek) != 0 && MateThere;
+            if ((pushed & Buttons.Peek) != 0 && !MateThere)
+                Toast(_host.CanSee ? "Kein Mitspieler da." : "Gegeneinander schaut man sich nicht zu.", 2f);
             if ((reading || Peeking) && !_locked) CancelAll();
             _locked = reading || Peeking;
 
             if (_gamePanel == null && !_locked) Navigate(state, pushed, dt);
             var panel = GamePanel();
-            bool onGround = Pointing.Ground(state.Aim, _host.World.Terrain, out var ground);
+            bool onGround = Pointing.Ground(state.Aim, Scene.Terrain, out var ground);
             Vector3 cursor = onGround ? ground : state.Aim.GetPoint(View.Span * 0.6f);
             string hint = "";
             _ring.SetActive(onGround && !Peeking);
@@ -380,7 +390,7 @@ namespace Errlings.Play
         /// </summary>
         private void ShowMate()
         {
-            bool there = Mate != null && Mate.Active && _gamePanel == null;
+            bool there = MateThere && _gamePanel == null;
             Quaternion? facing = Gaze;
             GameObject[] theirs = null;
             if (Peeking)
@@ -397,7 +407,8 @@ namespace Errlings.Play
                 if (source != null && source == Mate._pointerOn) under = _mirrors[i].Copy?.gameObject;
             }
 
-            bool show = there && Mate._pointer.HasValue && (Peeking || Mate._pointerOn == null);
+            // Bei getrennten Welten ergibt sein Zeiger nur beim Zuschauen einen Sinn.
+            bool show = there && Mate._pointer.HasValue && (Peeking || !_host.Separate && Mate._pointerOn == null);
             _ghost.SetActive(show);
             if (!show) return;
             var at = Mate._pointer.Value;
@@ -468,8 +479,7 @@ namespace Errlings.Play
                 _lesson = null;
                 _lessonRevision = content?.revision ?? -1;
                 if (content != null)
-                    _lesson = new FloatingPanel(_root, Layer, content.Value.title, content.Value.body, content.Value.entries,
-                        together: content.Value.together);
+                    _lesson = new FloatingPanel(_root, Layer, content.Value.title, content.Value.body, content.Value.entries);
             }
             return _lesson;
         }
@@ -529,12 +539,12 @@ namespace Errlings.Play
                 View.Center += (right * stick.x + ahead * stick.y) * (View.Span * 0.6f * dt);
             }
             View.Span *= Mathf.Exp(-state.Wheel * 0.12f);
-            View.Clamp(_host.Sim.Map.Width, _host.Sim.Map.Height);
+            View.Clamp(Game.Map.Width, Game.Map.Height);
         }
 
         private void JumpToIdle()
         {
-            var list = _host.Sim.Errlings.FindAll(e => e.Faction == Faction && !e.IsChild && e.HeldBy < 0 &&
+            var list = Game.Errlings.FindAll(e => e.Faction == Faction && !e.IsChild && e.HeldBy < 0 &&
                 (e.Job.Kind == JobKind.Idle && e.Activity == null || e.Activity != null && e.Activity.IsDistraction));
             if (list.Count == 0) { Toast("Alle sind beschäftigt!", 2f); return; }
             var pick = list[_idleCursor++ % list.Count];
@@ -590,7 +600,7 @@ namespace Errlings.Play
 
         private string UseTool(Vector3 ground, Ray aim, bool down, bool up)
         {
-            var sim = _host.Sim;
+            var sim = Game;
             var spot = new Vec2(ground.x, ground.z);
             var errling = _held == 0 ? PickErrling(aim) : null;
             var building = sim.BuildingAt(spot);
@@ -612,8 +622,8 @@ namespace Errlings.Play
                         {
                             if (slept && Tool == Tool.Finger) Record(Deed.Woke);
                             if (errling.Faction == Faction) Record(Tool == Tool.Finger ? Deed.Poked : Deed.Threatened);
-                            if (Tool == Tool.Finger) _host.World.Tickle(errling.Id);
-                            _host.World.ShowIcon(Tool == Tool.Finger ? IconKind.Heart : IconKind.Alarm, errling.Position, 1.1f, 0.45f);
+                            if (Tool == Tool.Finger) Scene.Tickle(errling.Id);
+                            Scene.ShowIcon(Tool == Tool.Finger ? IconKind.Heart : IconKind.Alarm, errling.Position, 1.1f, 0.45f, layer: _host.CanSee ? 0 : Layer);
                         }
                     }
                     return errling.Faction == Faction ? $"{errling.Name} ({Traits.Name(errling.Feeling)})" : "Gegner";
@@ -628,10 +638,10 @@ namespace Errlings.Play
         {
             Errling best = null;
             float bestDist = Mathf.Max(0.42f, View.Span * 0.026f);
-            foreach (var e in _host.Sim.Errlings)
+            foreach (var e in Game.Errlings)
             {
                 if (e.Gone || e.HeldBy >= 0) continue;
-                var p = _host.World.Terrain.World(e.Position) + Vector3.up * (e.IsAsleep ? 0.15f : 0.35f);
+                var p = Scene.Terrain.World(e.Position) + Vector3.up * (e.IsAsleep ? 0.15f : 0.35f);
                 float d = Vector3.Cross(aim.direction.normalized, p - aim.origin).magnitude;
                 // eigene bevorzugen
                 if (e.Faction != Faction) d *= 1.3f;
@@ -642,13 +652,13 @@ namespace Errlings.Play
 
         private string UseHand(Vector3 ground, Vec2 spot, Errling errling, Building building, bool down, bool up)
         {
-            var sim = _host.Sim;
+            var sim = Game;
             if (_held != 0)
             {
                 var e = sim.FindErrling(_held);
                 if (e == null) { _held = 0; return ""; }
                 SetCursor(IconKind.Grab);
-                _host.World.HeldPositions[Player] = ground + Vector3.up * 0.9f;
+                Scene.HeldPositions[Player] = ground + Vector3.up * 0.9f;
                 var choice = DropRules.Evaluate(sim, e, spot);
                 if (up)
                 {
@@ -656,7 +666,7 @@ namespace Errlings.Play
                     {
                         _host.Sound.For(Player, Sound.Fall, 0.8f, e.Id);
                         if (e.Job.Kind == JobKind.Lumber) Record(Deed.PlacedLumberjack);
-                        _host.World.Dust(spot, 4, 0.2f);
+                        Scene.Dust(spot, 4, 0.2f);
                         _held = 0;
                     }
                     else { Refuse(spot); PutBack(); }
@@ -700,7 +710,7 @@ namespace Errlings.Play
 
         private string UseMark(Vec2 spot, Errling errling, bool down)
         {
-            var sim = _host.Sim;
+            var sim = Game;
             var own = sim.Marks.FindAll(m => m.Faction == Faction);
             // Auf einen Errling gezeigt, während eine Fahne steht: Er kommt als Verstärkung mit.
             if (own.Count > 0 && errling != null && errling.Faction == Faction && !errling.IsChild &&
@@ -714,7 +724,7 @@ namespace Errlings.Play
                 if (down && sim.Execute(new JoinRaid(Faction, errling.Id)))
                 {
                     Record(Deed.Reinforced);
-                    _host.World.ShowIcon(IconKind.Flag, errling.Position, 1.1f, 0.45f);
+                    Scene.ShowIcon(IconKind.Flag, errling.Position, 1.1f, 0.45f, layer: _host.CanSee ? 0 : Layer);
                     _host.Sound.For(Player, Sound.Chime);
                 }
                 return $"{errling.Name}: mitkommen!";
@@ -747,7 +757,7 @@ namespace Errlings.Play
 
         private void OpenBuildMenu()
         {
-            var sim = _host.Sim;
+            var sim = Game;
             var entries = new List<MenuEntry>();
             foreach (var type in BuildingCatalog.All)
             {
@@ -783,12 +793,12 @@ namespace Errlings.Play
                 if (down) OpenBuildMenu();
                 return "Trigger: Bauplan öffnen";
             }
-            var sim = _host.Sim;
+            var sim = Game;
             var type = BuildingCatalog.Get(_placing.Value);
             var origin = new Vec2(spot.X - type.Size / 2f + 0.5f, spot.Y - type.Size / 2f + 0.5f).ToCell();
             bool fits = sim.CanPlace(type.Kind, origin);
             var center = new Vec2(origin.X + type.Size / 2f, origin.Y + type.Size / 2f);
-            _preview.transform.position = _host.World.Terrain.World(center);
+            _preview.transform.position = Scene.Terrain.World(center);
             var block = new MaterialPropertyBlock();
             block.SetColor("_Tint", fits ? new Color(0.75f, 1f, 0.75f, 0.6f) : new Color(1f, 0.55f, 0.55f, 0.55f));
             _preview.GetComponent<MeshRenderer>().SetPropertyBlock(block);
@@ -804,7 +814,7 @@ namespace Errlings.Play
 
         private void OpenBuildingMenu(Building b)
         {
-            var sim = _host.Sim;
+            var sim = Game;
             var entries = new List<MenuEntry>();
             string body = Describe(b);
             if (b.Type.Kind == BuildingKind.TownHall && b.Level < 2)
@@ -827,7 +837,7 @@ namespace Errlings.Play
             entries.Add(new MenuEntry("Schließen", null));
             CloseMenu();
             _menu = new FloatingPanel(_root, Layer, b.Type.Name, body, entries);
-            _menuAt = _host.World.Terrain.World(b.Center) + Vector3.up * 1.2f;
+            _menuAt = Scene.Terrain.World(b.Center) + Vector3.up * 1.2f;
             Hover(_menu, _menuAt.Value, 0.95f);
         }
 
@@ -846,7 +856,8 @@ namespace Errlings.Play
                 if (down) _ropeFrom = building;
                 return "von: " + building.Type.Name;
             }
-            _ropeLine = _host.World.Rope(_host.World.Terrain.World(_ropeFrom.Door), ground);
+            _ropeLine = Scene.Rope(Scene.Terrain.World(_ropeFrom.Door), ground);
+            if (!_host.CanSee) FloatingPanel.SetLayer(_ropeLine, Layer);
             FloatingPanel.SetLayer(_ropeLine, Layer);
             if (building == null || building.Faction != Faction || building == _ropeFrom)
             {
@@ -855,7 +866,7 @@ namespace Errlings.Play
             }
             if (down)
             {
-                if (_host.Sim.Execute(new SetDeliveryRoute(Faction, _ropeFrom.Id, building.Id))) Record(Deed.Roped);
+                if (Game.Execute(new SetDeliveryRoute(Faction, _ropeFrom.Id, building.Id))) Record(Deed.Roped);
                 _host.Sound.For(Player, Sound.Chime);
                 _ropeFrom = null;
                 Object.Destroy(_ropeLine);
@@ -883,12 +894,12 @@ namespace Errlings.Play
             if (e.IsChild) text += "\nnoch ein Kind";
             if (e.Activity == null && e.Monotony > Balance.BoredAfterHours) text += "\nwill mal was anderes tun";
             if (e.RumorSeconds > 0) text += "\ngrübelt über ein Gerücht";
-            var complaint = _host.Sim.ComplaintOf(e);
+            var complaint = Game.ComplaintOf(e);
             if (complaint != null) text += "\n" + complaint;
             return text;
         }
 
-        private int Jobs(JobKind kind) => _host.Sim.Errlings.FindAll(e => e.Faction == Faction && e.Job.Kind == kind).Count;
+        private int Jobs(JobKind kind) => Game.Errlings.FindAll(e => e.Faction == Faction && e.Job.Kind == kind).Count;
 
         private string Describe(Building b)
         {
@@ -899,7 +910,7 @@ namespace Errlings.Play
             {
                 var kind = b.Type.Kind == BuildingKind.BrawlSchool ? JobKind.Train :
                            b.Type.Kind == BuildingKind.Watchtower ? JobKind.Guard : JobKind.Workshop;
-                text += $"\n{(kind == JobKind.Guard ? "Wache" : "Arbeiter")} {_host.Sim.CountJobs(b, kind)}/{b.Type.MaxWorkers}";
+                text += $"\n{(kind == JobKind.Guard ? "Wache" : "Arbeiter")} {Game.CountJobs(b, kind)}/{b.Type.MaxWorkers}";
             }
             if (b.Type.IsStorage)
             {
@@ -932,7 +943,7 @@ namespace Errlings.Play
 
         private string UseLens(Errling errling, Building building, bool down)
         {
-            var sim = _host.Sim;
+            var sim = Game;
             if (down) _lensTarget = errling != null ? errling.Id : 0;
             // Gezählt wird nur, worauf wirklich gezeigt wird, nicht die festgehaltene Karte.
             if (errling != null && errling.Faction == Faction) _pointedErrling = errling.Id;
@@ -942,7 +953,7 @@ namespace Errlings.Play
             {
                 Inspecting = shown.Faction == Faction;
                 Card(shown.Name, shown.Faction == Faction ? Describe(shown) : "gehört zum Gegner\nist " + Traits.Name(shown.Feeling),
-                    _host.World.Terrain.World(shown.Position) + Vector3.up * 1.6f);
+                    Scene.Terrain.World(shown.Position) + Vector3.up * 1.6f);
                 // Der Balken sitzt über der Karte, damit man sie dabei lesen kann.
                 bool wanted = errling != null && errling.Faction == Faction && LookGoal > 0 && LookedAtErrling < LookGoal;
                 _card.Progress(wanted ? LookedAtErrling / LookGoal : -1, "Weiter draufhalten");
@@ -950,7 +961,7 @@ namespace Errlings.Play
             }
             if (building != null)
                 Card(building.Type.Name, building.Faction == Faction ? Describe(building) : $"gehört zum Gegner\nZustand {100 * building.Health / building.Type.Health:0} %",
-                    _host.World.Terrain.World(building.Center) + Vector3.up * 1.5f);
+                    Scene.Terrain.World(building.Center) + Vector3.up * 1.5f);
             return "";
         }
 
@@ -971,7 +982,7 @@ namespace Errlings.Play
 
         private void ShowOverview()
         {
-            var sim = _host.Sim;
+            var sim = Game;
             var mine = sim.Errlings.FindAll(e => e.Faction == Faction);
             int idle = 0, asleep = 0, distracted = 0, unhappy = 0, fighters = 0;
             float mood = 0;
@@ -1024,7 +1035,8 @@ namespace Errlings.Play
             if (Peeking)
             {
                 _hint.Write($"Du siehst, was Spieler {Mate.Player + 1} sieht.");
-                _hint.Place(Shown.Center + near * Shown.Span * 0.43f + Vector3.up * Shown.Span * 0.17f, Shown.Span * 0.029f, Gaze);
+                // Hinten über dem Brett: Vorne liegt die Tafel des anderen.
+                _hint.Place(Shown.Center - near * Shown.Span * 0.25f + Vector3.up * Shown.Span * 0.13f, Shown.Span * 0.029f, Gaze);
             }
             else
             {
@@ -1041,7 +1053,7 @@ namespace Errlings.Play
             {
                 bool show = _menu == null && _carousel == null && _gamePanel == null && !Peeking;
                 _lesson.Root.SetActive(show);
-                _lesson.Highlight(_host.ReadingLeft);
+                _lesson.Highlight(_host.ReadingLeft(Player));
                 float small = View.Span * 0.027f;
                 var at = View.Center + near * View.Span * 0.34f + Vector3.up * (View.Span * 0.055f + _lesson.Height * small * 0.5f);
                 var t = _lesson.Root.transform;
@@ -1074,15 +1086,15 @@ namespace Errlings.Play
             // Offene Menüs sind groß: Die Ecksymbole machen ihnen Platz.
             bool show = _host.GamePanel(Player) == null && (Peeking ? Mate._menu : _menu) == null;
             _mode.SetActive(show);
-            _dial.SetActive(show && _host.Sim != null);
+            _dial.SetActive(show && Game != null);
             PlaceAtCorner(_mode.transform, 1);
             _mode.GetComponent<MeshRenderer>().sharedMaterial =
                 Sprites.IconMaterial((Peeking ? Mate.Turning : Turning) ? IconKind.StickTurn : IconKind.StickPan, true, 105);
-            if (_host.Sim == null) return;
+            if (Game == null) return;
 
             // Sonne bzw. Mond ziehen im Bogen von links nach rechts über das Zifferblatt.
             PlaceAtCorner(_dial.transform, -1);
-            float hour = _host.Sim.Hour;
+            float hour = Game.Hour;
             bool night = DayCycle.IsNight(hour) || hour >= DayCycle.Dawn;
             float gone = night ? (hour - DayCycle.Nightfall) / (DayCycle.Hours - DayCycle.Nightfall) : hour / DayCycle.Nightfall;
             float angle = Mathf.PI * (1f - Mathf.Clamp01(gone));
@@ -1145,7 +1157,7 @@ namespace Errlings.Play
 
         private string Status()
         {
-            var sim = _host.Sim;
+            var sim = Game;
             var mine = sim.Errlings.FindAll(e => e.Faction == Faction);
             int idle = mine.FindAll(e => !e.IsChild && e.Job.Kind == JobKind.Idle && e.Activity == null).Count;
             return $"{{Log}} {sim.StockOf(Faction, Good.Log)}   {{Plank}} {sim.StockOf(Faction, Good.Plank)}   " +

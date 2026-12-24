@@ -23,16 +23,40 @@ namespace Errlings.Audio
         private readonly GlassesMixer _glasses;
         private readonly AudioSource _source, _music;
         private readonly Dictionary<(Sound, int), AudioClip> _clips = new Dictionary<(Sound, int), AudioClip>();
-        /// <summary>Wann aus einem verstopften Haus wieder gemeckert wird (je Gebäude-Id).</summary>
-        private readonly Dictionary<int, float> _moanIn = new Dictionary<int, float>();
         public readonly Listener[] Listeners = new Listener[2];
-        private float _scan, _work, _scuffle;
-        private bool _night;
-        private readonly Dictionary<int, float> _rumbleIn = new Dictionary<int, float>();
+        private float _scan;
+
+        /// <summary>Was je Welt gemerkt wird.</summary>
+        private sealed class Ambience
+        {
+            public float Work, Scuffle;
+            public bool Night;
+            /// <summary>Wann aus einem verstopften Haus wieder gemeckert bzw. gegrollt wird (je Gebäude-Id).</summary>
+            public readonly Dictionary<int, float> Moan = new Dictionary<int, float>(), Rumble = new Dictionary<int, float>();
+            /// <summary>Gähner mit Restzeit, damit abends nicht alle im selben Augenblick gähnen.</summary>
+            public readonly List<(float wait, Vec2 at, int voice)> Yawns = new List<(float, Vec2, int)>();
+        }
+
+        private readonly Dictionary<Simulation, Ambience> _worlds = new Dictionary<Simulation, Ambience>();
+        private Ambience _here = new Ambience();
+        private int _audience = 3;
+        private bool _versus;
+
+        /// <summary>Ab jetzt geht es um diese Welt und die Spieler darin (Bit je Spieler).</summary>
+        public void Focus(Simulation sim, int players, bool versus)
+        {
+            if (!_worlds.TryGetValue(sim, out _here)) _worlds[sim] = _here = new Ambience();
+            _audience = players;
+            _versus = versus;
+        }
+
+        public void Forget() => _worlds.Clear();
+
+        /// <summary>Die Spieler, denen die Partei hier gehört.</summary>
+        private int Owners(int faction) => _versus ? _audience & (1 << faction) : faction == 0 ? _audience : 0;
+
         /// <summary>Meldet jedes angeforderte Geräusch, auch stumm (für den Selbsttest).</summary>
         public System.Action<Sound> Requested;
-        /// <summary>Gähner mit Restzeit, damit abends nicht alle im selben Augenblick gähnen.</summary>
-        private readonly List<(float wait, Vec2 at, int voice)> _yawns = new List<(float, Vec2, int)>();
 
         public SoundDirector(bool mute, bool glasses, GameObject host)
         {
@@ -83,34 +107,39 @@ namespace Errlings.Audio
         }
 
         /// <summary>Geräusch an einem Ort der Welt.</summary>
-        public void At(Sound s, Vec2 at, float volume = 1f, int voice = 0)
+        public void At(Sound s, Vec2 at, float volume = 1f, int voice = 0) => At(_audience, s, at, volume, voice);
+
+        private void At(int players, Sound s, Vec2 at, float volume = 1f, int voice = 0)
         {
+            if (players == 0) return;
             Requested?.Invoke(s);
             if (_mute) return;
             if (UsesGlasses)
             {
                 for (int p = 0; p < 2; p++)
                 {
+                    if ((players & (1 << p)) == 0) continue;
                     float v = Loudness(p, at) * volume * Master;
                     if (v > 0.02f) _glasses.Play(Speaker(p), SoundBank.Get(s, voice), v);
                 }
                 return;
             }
-            float loud = Mathf.Max(Loudness(0, at), Loudness(1, at)) * volume * Master;
+            float loud = Mathf.Max((players & 1) != 0 ? Loudness(0, at) : 0, (players & 2) != 0 ? Loudness(1, at) : 0) * volume * Master;
             if (loud > 0.02f) _source.PlayOneShot(Clip(s, voice), loud);
         }
 
-        /// <summary>Bedienton oder Meldung für einen Spieler (-1 = beide).</summary>
+        /// <summary>Bedienton oder Meldung für einen Spieler (-1 = alle in dieser Welt).</summary>
         public void For(int player, Sound s, float volume = 1f, int voice = 0)
         {
             Requested?.Invoke(s);
             if (_mute) return;
             if (!UsesGlasses) { _source.PlayOneShot(Clip(s, voice), volume * Master); return; }
             for (int p = 0; p < 2; p++)
-                if (player < 0 || player == p) _glasses.Play(Speaker(p), SoundBank.Get(s, voice), volume * Master);
+                if (player < 0 ? (_audience & (1 << p)) != 0 : player == p) _glasses.Play(Speaker(p), SoundBank.Get(s, voice), volume * Master);
         }
 
-        public void Update(Simulation sim, bool playing, float dt)
+        /// <summary>Musik und Tongeräte; einmal je Bild.</summary>
+        public void Update(float dt)
         {
             if (_mute) return;
             if (_glasses != null)
@@ -120,19 +149,25 @@ namespace Errlings.Audio
                 for (int p = 0; p < 2; p++) _glasses.Music(p, SoundBank.Get(Sound.Music), MusicVolume * Master);
                 _music.volume = UsesGlasses ? 0 : MusicVolume;
             }
+        }
+
+        /// <summary>Geräusche der Welt, auf die <see cref="Focus"/> zeigt.</summary>
+        public void Ambient(Simulation sim, bool playing, float dt)
+        {
+            if (_mute) return;
             if (playing)
             {
                 Complain(sim, dt);
                 Rumble(sim, dt);
                 bool night = DayCycle.IsNight(sim.Hour);
-                if (_night && !night) For(-1, Sound.Morning);
-                _night = night;
+                if (_here.Night && !night) For(-1, Sound.Morning);
+                _here.Night = night;
                 Yawn(dt);
                 Scuffle(sim, dt);
             }
-            _work -= dt;
-            if (!playing || _work > 0) return;
-            _work = 0.16f;
+            _here.Work -= dt;
+            if (!playing || _here.Work > 0) return;
+            _here.Work = 0.16f;
             // Arbeitsgeräusche: ab und zu ein zufälliger fleißiger Errling.
             for (int i = 0; i < 4 && sim.Errlings.Count > 0; i++)
             {
@@ -156,16 +191,16 @@ namespace Errlings.Audio
         {
             foreach (var b in sim.Buildings)
             {
-                if (b.Faction != 0 || !b.Jammed) continue;
-                _moanIn.TryGetValue(b.Id, out float wait);
+                if (Owners(b.Faction) == 0 || !b.Jammed) continue;
+                _here.Moan.TryGetValue(b.Id, out float wait);
                 if ((wait -= dt) <= 0)
                 {
                     var worker = sim.Errlings.Find(e => !e.Gone && e.HeldBy < 0 && e.Activity == null &&
                                                         e.Job.Kind == JobKind.Workshop && e.Job.Building == b);
-                    if (worker != null) At(Sound.Moan, worker.Position, 0.9f, worker.Id);
+                    if (worker != null) At(Owners(b.Faction), Sound.Moan, worker.Position, 0.9f, worker.Id);
                     wait = Random.Range(5f, 8f);
                 }
-                _moanIn[b.Id] = wait;
+                _here.Moan[b.Id] = wait;
             }
         }
 
@@ -174,36 +209,42 @@ namespace Errlings.Audio
         {
             foreach (var b in sim.Buildings)
             {
-                if (b.Faction != 0 || b.StuckSeconds < Balance.StuckCloudSeconds) continue;
-                _rumbleIn.TryGetValue(b.Id, out float wait);
+                if (Owners(b.Faction) == 0 || b.StuckSeconds < Balance.StuckCloudSeconds) continue;
+                _here.Rumble.TryGetValue(b.Id, out float wait);
                 if ((wait -= dt) <= 0)
                 {
-                    At(Sound.Thunder, b.Center, 0.7f);
+                    At(Owners(b.Faction), Sound.Thunder, b.Center, 0.7f);
                     wait = Random.Range(12f, 18f);
                 }
-                _rumbleIn[b.Id] = wait;
+                _here.Rumble[b.Id] = wait;
             }
         }
 
         private void Yawn(float dt)
         {
-            for (int i = _yawns.Count - 1; i >= 0; i--)
+            for (int i = _here.Yawns.Count - 1; i >= 0; i--)
             {
-                var y = _yawns[i];
+                var y = _here.Yawns[i];
                 y.wait -= dt;
-                if (y.wait <= 0) { At(Sound.Yawn, y.at, 0.8f, y.voice); _yawns.RemoveAt(i); }
-                else _yawns[i] = y;
+                if (y.wait <= 0) { At(Sound.Yawn, y.at, 0.8f, y.voice); _here.Yawns.RemoveAt(i); }
+                else _here.Yawns[i] = y;
             }
         }
 
         private void Scuffle(Simulation sim, float dt)
         {
-            if ((_scuffle -= dt) > 0) return;
+            if ((_here.Scuffle -= dt) > 0) return;
             var brawlers = sim.Errlings.FindAll(e => e.Job is FightJob f && f.Scuffling);
             if (brawlers.Count == 0) return;
-            _scuffle = Random.Range(0.45f, 0.75f);
+            _here.Scuffle = Random.Range(0.45f, 0.75f);
             var one = brawlers[Random.Range(0, brawlers.Count)];
             At(Sound.Scuffle, one.Position, 0.9f, one.Id);
+        }
+
+        private void Tell(int players, Sound s, float volume = 1f)
+        {
+            for (int p = 0; p < 2; p++)
+                if ((players & (1 << p)) != 0) For(p, s, volume);
         }
 
         /// <summary>Meldungen der Simulation vertonen.</summary>
@@ -220,24 +261,28 @@ namespace Errlings.Audio
                 case SimEventKind.BuildingDestroyed: At(Sound.Crumble, ev.Position); break;
                 case SimEventKind.BuildingPlaced: At(Sound.Pop, ev.Position); break;
                 case SimEventKind.BuildingFinished:
-                case SimEventKind.Upgrade: if (ev.Faction == 0) For(-1, Sound.Bell); break;
-                case SimEventKind.Born: if (ev.Faction == 0) For(-1, Sound.Baby); break;
+                case SimEventKind.Upgrade: Tell(Owners(ev.Faction), Sound.Bell); break;
+                case SimEventKind.Born: Tell(Owners(ev.Faction), Sound.Baby); break;
                 case SimEventKind.Stork: At(Sound.Stork, ev.Position); break;
                 case SimEventKind.Throw: At(Sound.Throw, ev.Position); break;
                 case SimEventKind.Batter: At(Sound.Batter, ev.Target, 0.7f); break;
-                case SimEventKind.Yawn: _yawns.Add((Random.Range(0f, 2.5f), ev.Position, ev.SubjectId)); break;
+                case SimEventKind.Yawn: _here.Yawns.Add((Random.Range(0f, 2.5f), ev.Position, ev.SubjectId)); break;
                 case SimEventKind.Defeated: At(Sound.Grumble, ev.Position); break;
                 case SimEventKind.Hurt: At(Sound.Hit, ev.Position, 0.6f); break;
-                case SimEventKind.Trained: if (ev.Faction == 0) For(-1, Sound.Drill); break;
-                case SimEventKind.Repaired: if (ev.Faction == 0) For(-1, Sound.Mended); break;
-                case SimEventKind.Hungry: if (ev.Faction == 0) For(-1, Sound.Growl, 0.6f); break;
-                case SimEventKind.Unpaid: if (ev.Faction == 0) For(-1, Sound.NoPay); break;
-                case SimEventKind.PaySoon: if (ev.Faction == 0) For(-1, Sound.NoPay, 0.6f); break;
+                case SimEventKind.Trained: Tell(Owners(ev.Faction), Sound.Drill); break;
+                case SimEventKind.Repaired: Tell(Owners(ev.Faction), Sound.Mended); break;
+                case SimEventKind.Hungry: Tell(Owners(ev.Faction), Sound.Growl, 0.6f); break;
+                case SimEventKind.Unpaid: Tell(Owners(ev.Faction), Sound.NoPay); break;
+                case SimEventKind.PaySoon: Tell(Owners(ev.Faction), Sound.NoPay, 0.6f); break;
                 case SimEventKind.Produced:
-                case SimEventKind.Delivered: if (ev.Faction == 0) At(Sound.Done, ev.Position, 0.35f); break;
-                case SimEventKind.Gold: if (ev.Faction == 0) For(-1, Sound.Coin); break;
+                case SimEventKind.Delivered: At(Owners(ev.Faction), Sound.Done, ev.Position, 0.35f); break;
+                case SimEventKind.Gold: Tell(Owners(ev.Faction), Sound.Coin); break;
                 case SimEventKind.ShipHorn: At(Sound.Horn, ev.Position); break;
-                case SimEventKind.Victory: For(-1, ev.Faction == 0 ? Sound.Fanfare : Sound.Grumble); break;
+                case SimEventKind.Victory:
+                    if (!_versus) { For(-1, ev.Faction == 0 ? Sound.Fanfare : Sound.Grumble); break; }
+                    For(ev.Faction, Sound.Fanfare);
+                    For(1 - ev.Faction, Sound.Grumble);
+                    break;
             }
         }
     }

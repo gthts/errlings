@@ -189,7 +189,7 @@ namespace Errlings.Play
             yield return Click(P.ShownGamePanel.EntryPosition(1));
             Check(App.Phase == Phase.Setup, "Einmal-Spiel öffnet das Untermenü");
             yield return Shot("00-einmal");
-            yield return Click(P.ShownGamePanel.EntryPosition(4));
+            yield return Click(P.ShownGamePanel.EntryPosition(5));
             Check(App.Phase == Phase.Title, "Zurück führt zum Start");
             yield return Click(P.ShownGamePanel.EntryPosition(0));
             Check(App.Phase == Phase.Lessons, "Tutorial öffnet die Auswahl der Teile");
@@ -305,39 +305,23 @@ namespace Errlings.Play
             yield return Press(Buttons.StickPress);
             yield return Passed(6);
             P.View.Yaw = 0;
-            // Zu zweit, damit die nächste, gemeinsame Aufgabe beide Spielersymbole trägt.
-            App.Players[1].Input = mate;
-            yield return Frames(3);
             Put(sim, sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30).Cell.Center);
-            App.Players[1].Record(Deed.PlacedLumberjack);
             yield return Passed(7);
-            // Zu zweit kommen erst das Zuschauen mit X und die Tafel zum Absprechen.
-            Check(App.Tutorial.Index == 8, "X wird vor der ersten gemeinsamen Aufgabe geübt");
-            _wand.State.Held = mate.State.Held = Buttons.Peek;
-            yield return Frames(80);
-            _wand.State.Held = mate.State.Held = Buttons.None;
-            yield return Passed(8);
-            yield return Shot("t09-absprechen");
-            yield return Click(P.ShownLesson.EntryPosition(0));
-            yield return Passed(9);
-            yield return Shot("t09-gemeinsam");
-            App.Players[1].Input = null;
-            yield return Frames(3);
-            Put(sim, sim.Map.NearestNode(NodeKind.Rock, hall.Center, 40).Cell.Center); yield return Passed(10);
+            Put(sim, sim.Map.NearestNode(NodeKind.Rock, hall.Center, 40).Cell.Center); yield return Passed(8);
             // Von der Hand einen Schritt zurück: die Lupe; dann zwei Sekunden nichts tun.
             yield return Press(Buttons.ToolPrevious);
             yield return Shot("t10-werkzeug");
             Check(P.Tool == Tool.Hand, "Werkzeug gilt noch nicht sofort");
             yield return new WaitForSeconds(2.3f);
             Check(P.Tool == Tool.Lens, "nach zwei Sekunden Ruhe gilt die Lupe (" + P.Tool + ")");
-            yield return Passed(11);
+            yield return Passed(9);
             var seen = Worker(sim);
             P.View.Center = Ground(seen.Position); P.View.Span = 11;
             yield return Frames(3);
             Aim(Ground(seen.Position) + Vector3.up * 0.35f);
             yield return Frames(10);
             yield return Shot("t08-lupe");
-            Check(App.Tutorial.Index == 12, "Kurzes Zeigen genügt nicht");
+            Check(App.Tutorial.Index == 10, "Kurzes Zeigen genügt nicht");
             Check(P.ShownCard != null && P.ShownCard.Progressed > 0, "Fortschrittsbalken über der Karte");
             // Mit Mitspieler: Wer fertig ist, wird nicht weiter zum Hinsehen aufgefordert.
             App.Players[1].Input = mate;
@@ -345,46 +329,46 @@ namespace Errlings.Play
             // Dem Errling folgen, bis die fünf Sekunden um sind. Er bleibt dafür stehen: Schlendert er
             // davon oder an einem anderen vorbei, beginnt das Hinsehen von vorn.
             var stay = seen.Position;
-            for (float t = 0; t < 6f && App.Tutorial.Index == 12; t += Mathf.Min(Time.deltaTime, 0.1f)) // wie im Spiel gekappt
+            for (float t = 0; t < 6f && App.Tutorial.Index == 10; t += Mathf.Min(Time.deltaTime, 0.1f)) // wie im Spiel gekappt
             {
                 seen.Position = stay;
                 Aim(Ground(seen.Position) + Vector3.up * 0.35f);
                 yield return null;
             }
             yield return Frames(30);
-            Check(App.Tutorial.Index == 12 && P.LookGoal == 0 && (P.ShownCard == null || P.ShownCard.Progressed == 0),
+            Check(App.Tutorial.Index == 10 && P.LookGoal == 0 && (P.ShownCard == null || P.ShownCard.Progressed == 0),
                 "fertig: kein Balken mehr, während der andere noch dran ist");
             App.Players[1].Input = null;
-            yield return Passed(12);
-            field = Plan(sim, BuildingKind.Field); yield return Passed(13);
-            Put(sim, hall.Center); yield return Passed(14);
-            Put(sim, field.Center); yield return Passed(15);
-            Put(sim, field.Center); yield return Passed(16);
+            yield return Passed(10);
+            field = Plan(sim, BuildingKind.Field); yield return Passed(11);
+            Put(sim, hall.Center); yield return Passed(12);
+            Put(sim, field.Center); yield return Passed(13);
+            Put(sim, field.Center); yield return Passed(14);
             mill = Plan(sim, BuildingKind.Sawmill);
-            Put(sim, mill.Center); yield return Passed(17);
-            Put(sim, mill.Center); yield return Passed(18);
+            Put(sim, mill.Center); yield return Passed(15);
+            Put(sim, mill.Center); yield return Passed(16);
             bakery = Plan(sim, BuildingKind.Bakery);
             Put(sim, bakery.Center);
             yield return Frames(5);
             yield return Shot("t15-bauen");
-            yield return Passed(19);
-            Put(sim, bakery.Center); yield return Passed(20);
+            yield return Passed(17);
+            Put(sim, bakery.Center); yield return Passed(18);
             var dreamer = sim.Errlings.FirstOrDefault(e => e.Faction == 0 && e.Activity != null);
             Check(dreamer != null && sim.Execute(new PokeErrling(0, dreamer.Id)), "Tagträumer zum Kitzeln da");
             P.Record(Deed.Poked);
-            yield return Passed(21);
-            sim.Execute(new ThreatenErrling(0, sim.Errlings.First(e => e.Faction == 0).Id)); P.Record(Deed.Threatened); yield return Passed(22);
+            yield return Passed(19);
+            sim.Execute(new ThreatenErrling(0, sim.Errlings.First(e => e.Faction == 0).Id)); P.Record(Deed.Threatened); yield return Passed(20);
             // Alle an die Arbeit: Der nächste Schritt muss selbst für Untätige sorgen.
             foreach (var e in sim.Errlings.Where(e => e.Faction == 0 && !e.IsChild && e.Job.Kind == JobKind.Idle).ToList())
                 Put(sim, sim.Map.NearestNode(NodeKind.Tree, hall.Center, 30).Cell.Center);
             yield return Press(Buttons.Overview);
-            yield return Passed(23);
+            yield return Passed(21);
             yield return Press(Buttons.Cancel);
             int idle = sim.Errlings.Count(e => e.Faction == 0 && !e.IsChild && e.Job.Kind == JobKind.Idle && e.Activity == null);
             Check(idle >= 2, $"an der Stelle gibt es Untätige ({idle})");
             yield return Shot("t23-untaetige");
             yield return Press(Buttons.NextIdle);
-            yield return Passed(24);
+            yield return Passed(22);
             Check(sim.Errlings.All(e => !e.IsAsleep), "im Tutorial schläft niemand");
             yield return Frames(5);
             yield return Shot("t22-ende");
@@ -747,9 +731,83 @@ namespace Errlings.Play
             File.AppendAllText(Log, $"Vier Augenbilder, Dorf nah: {FourEyes():0.0} ms\n");
 
             yield return Feedback(App.Sim);
+            yield return SplitTutorial();
+            yield return VersusMatch();
 
             File.AppendAllText(Log, _failed == 0 ? "SELBSTTEST BESTANDEN\n" : $"{_failed} Fehler\n");
             Application.Quit(_failed);
+        }
+
+        /// <summary>Tutorial zu zweit: zwei Dörfer, jeder lernt für sich, der Blick des anderen zuerst.</summary>
+        private IEnumerator SplitTutorial()
+        {
+            var mate = new ScriptedInput { Eye = App.Screen.transform.position };
+            var other = App.Players[1];
+            _wand.State = new WandState { Connected = true };
+            other.Input = mate;
+            mate.Target = App.Screen.transform.position + App.Screen.transform.forward * 30;
+            yield return Frames(5);
+            App.StartTutorial(0);
+            yield return Frames(30);
+            Check(App.Separate && App.SimOf(0) != App.SimOf(1), "zwei getrennte Dörfer");
+            Check(App.WorldOf(1).Root.GetComponentsInChildren<MeshRenderer>().All(r => r.gameObject.layer == 11) &&
+                  (App.Screen.cullingMask & (1 << 11)) == 0, "das Dorf des anderen ist ohne X unsichtbar");
+            var first = App.SessionOf(0).Tutorial;
+            var second = App.SessionOf(1).Tutorial;
+            Check(first.Panel().body.Contains("eigenen Augen"), "zuerst wird der Blick des anderen vorgestellt");
+            yield return Shot("z01-augen");
+            int own = App.Screen.cullingMask;
+            _wand.State.Held = Buttons.Peek;
+            yield return Frames(20);
+            Check(P.Peeking && App.Screen.cullingMask != own, "X zeigt die Welt des anderen");
+            yield return Shot("z02-zuschauen");
+            for (float t = 0; t < 4f && first.Index == 0; t += Mathf.Min(Time.deltaTime, 0.1f)) yield return null;
+            _wand.State.Held = Buttons.None;
+            yield return new WaitForSeconds(2f);
+            Check(first.Index == 1 && second.Index == 0, $"jeder hat seinen eigenen Fortschritt ({first.Index}, {second.Index})");
+            var hall = App.SimOf(0).TownHall(0);
+            var tree = App.SimOf(0).Map.NearestNode(NodeKind.Tree, hall.Center, 30).Cell.Center;
+            int before = App.SimOf(1).Errlings.Count(e => e.Job.Kind == JobKind.Lumber);
+            Put(App.SimOf(0), tree);
+            Check(App.SimOf(1).Errlings.Count(e => e.Job.Kind == JobKind.Lumber) == before, "das Dorf des anderen bleibt unberührt");
+            other.Input = null;
+            yield return Frames(3);
+        }
+
+        /// <summary>Spieler gegen Spieler: zwei Parteien, kein Computer, kein Zuschauen.</summary>
+        private IEnumerator VersusMatch()
+        {
+            var mate = new ScriptedInput { Eye = App.Screen.transform.position };
+            var other = App.Players[1];
+            other.Input = mate;
+            mate.Target = App.Screen.transform.position + App.Screen.transform.forward * 30;
+            App.NewLandscape(7);
+            yield return Frames(3);
+            App.StartMatch(Difficulty.Mittel, true);
+            yield return Frames(30);
+            var sim = App.Sim;
+            Check(!App.Separate && App.FactionOf(0) == 0 && App.FactionOf(1) == 1, "jeder führt sein Volk");
+            Check((other.View.Center - Ground(sim.TownHall(1).Center)).magnitude < 4f, "Spieler 2 beginnt bei seinem Rathaus");
+            _wand.State.Held = Buttons.Peek;
+            yield return Frames(20);
+            Check(!P.Peeking, "Gegeneinander schaut man sich nicht zu");
+            _wand.State.Held = Buttons.None;
+            int theirs = sim.Errlings.Count(e => e.Faction == 1 && e.Job.Kind != JobKind.Idle);
+            App.Advance(20f);
+            Check(sim.Errlings.Count(e => e.Faction == 1 && e.Job.Kind != JobKind.Idle) == theirs, "kein Computer spielt mit");
+            yield return Frames(10);
+            yield return Shot("z03-gegeneinander");
+            Check(App.World.Root.GetComponentsInChildren<MeshRenderer>(true).Any(r => r.gameObject.layer == App.Players[1].Layer),
+                  "Hinweise des Gegners liegen auf seiner Ebene");
+            // Verloren ist, wer weder Häuser noch Errlinge hat.
+            foreach (var b in sim.Buildings.Where(b => b.Faction == 1 && b.Type.Kind != BuildingKind.Harbor).ToList()) sim.DamageBuilding(b, 100000);
+            foreach (var e in sim.Errlings.Where(e => e.Faction == 1).ToList()) sim.DamageErrling(e, 100000);
+            App.Advance(3f);
+            yield return Frames(20);
+            Check(App.Phase == Phase.Over && App.GamePanel(0).Value.title == "Gewonnen!" &&
+                  App.GamePanel(1).Value.title == "Verloren ...", $"Sieg und Niederlage je Spieler ({App.Phase})");
+            yield return Shot("z04-ende");
+            other.Input = null;
         }
 
         /// <summary>Rückmeldungen: Töne (nur angefordert, der Test ist stumm), Wegweiser, Schilder.</summary>

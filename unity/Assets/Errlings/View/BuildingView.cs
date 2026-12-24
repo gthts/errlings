@@ -126,6 +126,10 @@ namespace Errlings.View
         /// <summary>Besetzter Turm: zeigt, wie schnell die Wache wirft (null = kein Turm oder leer).</summary>
         public IconKind? Throwing;
 
+        /// <summary>Gehört einem Spieler; SecretLayer verbirgt Vertrauliches vor dem anderen (0 = nicht nötig).</summary>
+        public bool Own;
+        public int SecretLayer;
+
         public void Update(float time)
         {
             var b = Building;
@@ -158,7 +162,7 @@ namespace Errlings.View
             else if (b.StuckSeconds >= Balance.StuckCloudSeconds) text = IconText.Replace(b.Problem);
             else if (b.SinceHit < 4f) text = $"{Mathf.CeilToInt(100 * b.Health / b.Type.Health)} %";
             // Angeschlagene Häuser zeigen, was die Reparatur braucht.
-            else if (b.IsDamaged && b.Faction == 0)
+            else if (b.IsDamaged && Own)
             {
                 text = $"{Mathf.CeilToInt(100 * b.Health / b.Type.Health)} %";
                 if (!b.HasRepairMaterials)
@@ -170,10 +174,10 @@ namespace Errlings.View
                 }
             }
             // Schule und Turm zeigen ihren Vorrat.
-            else if (b.Type.Supplies.Total > 0 && b.Faction == 0)
+            else if (b.Type.Supplies.Total > 0 && Own)
                 foreach (var (good, _) in b.Type.Supplies.Items()) text += $"{IconText.Of(good)}{b.Inputs[good]}  ";
             // Eigene Lager zeigen, wie voll sie sind.
-            else if (b.Type.IsStorage && b.Faction == 0)
+            else if (b.Type.IsStorage && Own)
             {
                 text = $"{{Store}} {b.Stored.Total}/{b.Type.StorageCapacity}";
                 string full = "";
@@ -186,10 +190,17 @@ namespace Errlings.View
             _label.Write(text, b.SinceHit < 4f ? Style.Bad * 0.8f : Style.Ink);
             _labelRoot.localPosition = new Vector3(0, Top + (done ? 0.85f : 0.2f), 0);
 
-            bool cloudy = b.StuckSeconds >= Balance.StuckCloudSeconds && b.Faction == 0;
+            bool cloudy = b.StuckSeconds >= Balance.StuckCloudSeconds && Own;
             _cloud.SetActive(cloudy);
             if (cloudy) _cloud.transform.localPosition = new Vector3(Mathf.Sin(time * 1.3f) * 0.15f, Top + 1.4f, 0);
             _missing.SetActive(Unstaffed);
+            if (SecretLayer != 0)
+            {
+                // Den Zustand nach einem Treffer darf auch der Angreifer sehen.
+                int label = b.SinceHit < 4f ? 0 : SecretLayer;
+                foreach (var t in _labelRoot.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = label;
+                _cloud.layer = _missing.layer = SecretLayer;
+            }
             _throw.SetActive(Throwing.HasValue);
             if (Throwing.HasValue)
             {

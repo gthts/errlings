@@ -27,7 +27,7 @@ namespace Errlings.Play
     /// </summary>
     public sealed class FloatingPanel
     {
-        private const float Line = 1.0f, Row = 1.55f, Gap = 1.1f, MinWidth = 11f, Badges = 1.5f;
+        private const float Line = 1.0f, Row = 1.55f, Gap = 1.1f, MinWidth = 11f;
         private GameObject _frame;
         private static Material _frameMaterial;
 
@@ -39,9 +39,8 @@ namespace Errlings.Play
         public float Width { get; }
 
         /// <param name="second">Zweite Textspalte rechts neben dem Text.</param>
-        /// <param name="together">Zeigt beide Spielersymbole: Einer von beiden soll es tun, sprecht euch ab.</param>
         public FloatingPanel(Transform parent, int layer, string title, string body, List<MenuEntry> entries = null,
-            float alpha = 1f, string second = null, bool together = false)
+            float alpha = 1f, string second = null)
         {
             _entries = entries ?? new List<MenuEntry>();
             Root = new GameObject("tafel " + title);
@@ -49,7 +48,7 @@ namespace Errlings.Play
             int lines = string.IsNullOrEmpty(body) ? 0 : body.Split('\n').Length;
             if (second != null) lines = Mathf.Max(lines, second.Split('\n').Length);
             int apart = _entries.FindAll(e => e.Apart).Count;
-            Height = 2.1f + lines * Line + _entries.Count * Row + apart * Gap + 0.5f + (together ? Badges : 0);
+            Height = 2.1f + lines * Line + _entries.Count * Row + apart * Gap + 0.5f;
 
             float widest = 0;
             Transform Write(string text, float size, Color color, float extra = 0)
@@ -64,15 +63,6 @@ namespace Errlings.Play
             float y = Height / 2 - 1.1f;
             Write(title, 1.15f, Style.Ink).localPosition = new Vector3(0, y, 0);
             y -= 1.0f;
-            if (together)
-            {
-                var one = Sprites.Icon(IconKind.PlayerOne, Root.transform, 1.25f, true, 110);
-                one.transform.localPosition = new Vector3(-1.7f, y, 0);
-                var two = Sprites.Icon(IconKind.PlayerTwo, Root.transform, 1.25f, true, 110);
-                two.transform.localPosition = new Vector3(1.7f, y, 0);
-                Write("oder", 0.7f, Style.Ink).localPosition = new Vector3(0, y, 0);
-                y -= Badges;
-            }
             if (lines > 0)
             {
                 // Zwei Spalten: beide so breit wie die breitere, dazwischen etwas Luft.

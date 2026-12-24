@@ -7,8 +7,8 @@ namespace Errlings.Play
 {
     /// <summary>
     /// Führt Schritt für Schritt durch ein Thema. Jeder Schritt wartet, bis einer der Spieler ihn ausgeführt
-    /// hat (reine Erklärungen: „Weiter“). Bedienschritte muss jeder mitspielende Spieler selbst ausführen,
-    /// Bauaufgaben zählen gemeinsam. Überspringen geht immer. Die Lektionen der drei Teile stehen in
+    /// hat (reine Erklärungen: „Weiter“). Zu zweit hat jeder sein eigenes Tutorial in seiner
+    /// eigenen Welt; teilen sich doch zwei eine Welt, führt jeder die Bedienschritte selbst aus. Überspringen geht immer. Die Lektionen der drei Teile stehen in
     /// den Dateien Tutorial.*.cs.
     /// </summary>
     public sealed partial class Tutorial
@@ -38,8 +38,6 @@ namespace Errlings.Play
             public Action Skip;
             /// <summary>Nur sinnvoll mit zwei Spielern; allein wird der Schritt ausgelassen.</summary>
             public bool Pairs;
-            /// <summary>Zeigt die beiden Spielersymbole, um sie zu erklären.</summary>
-            public bool Symbols;
         }
 
         private readonly Simulation _sim;
@@ -53,22 +51,26 @@ namespace Errlings.Play
         /// <summary>Wer den laufenden Bedienschritt schon geschafft hat.</summary>
         private readonly bool[] _passed = new bool[2];
         private int _revision;
+        /// <summary>Spielt noch jemand mit (in seiner eigenen Welt)?</summary>
+        private readonly bool _pairs;
 
         public int Chapter { get; }
         public int Index { get; private set; }
         public int Count => _steps.Count;
 
-        public Tutorial(int chapter, Simulation sim, PlayerController[] players, Action finish, Action<int> next)
+        public Tutorial(int chapter, Simulation sim, PlayerController[] players, Action finish, Action<int> next, bool pairs)
         {
             Chapter = chapter;
             _sim = sim;
             _players = players;
             _finish = finish;
             _continue = next;
+            _pairs = pairs;
             if (chapter == 0) Basics();
             else if (chapter == 1) Trading();
             else if (chapter == 2) Fighting();
             else Moods();
+            if (!_pairs) _steps.RemoveAll(s => s.Pairs);
             Enter();
         }
 
@@ -163,11 +165,8 @@ namespace Errlings.Play
         {
             if (Index + 1 >= _steps.Count) { _finish(); return; }
             Index++;
-            while (_steps[Index].Pairs && !Two && Index + 1 < _steps.Count) Index++;
             Enter();
         }
-
-        private bool Two => _players[0].Active && _players[1].Active;
 
         private void SkipStep()
         {
@@ -196,7 +195,7 @@ namespace Errlings.Play
             return true;
         }
 
-        public (string title, string body, List<MenuEntry> entries, int revision, bool together) Panel(int player)
+        public (string title, string body, List<MenuEntry> entries, int revision) Panel()
         {
             var step = _steps[Index];
             var entries = new List<MenuEntry>();
@@ -210,13 +209,7 @@ namespace Errlings.Play
                 else entries.Add(new MenuEntry("Überspringen", SkipStep));
             }
             string title = _praise > 0 ? "Prima!" : $"{Index + 1}/{_steps.Count}  {step.Title}";
-            string body = step.Text;
-            if (_praise <= 0 && Two && step.Each != null)
-            {
-                if (_passed[player]) { title = "Prima!"; body = "Jetzt noch der andere Spieler."; }
-                else title += "  (jeder)";
-            }
-            return (title, body, entries, _revision, _praise <= 0 && Two && step.Each == null && (step.Done != null || step.Symbols));
+            return (title, step.Text, entries, _revision);
         }
     }
 }
