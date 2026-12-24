@@ -18,7 +18,7 @@
 `Connected, Aim (Ray in Welt), Trigger 0..1, Stick, Wheel (nur Maus), Held (Buttons-Flags, darunter ToolPrevious, ToolNext, StickPress)`. Umsetzungen: Wand (`TiltFiveRig`),
 `MouseInput`, `SelfTest.ScriptedInput`.
 
-## Spielablauf → Spieler (`IPlayHost`)
+## Spielablauf → Spieler (`IPlayHost` = `IPlayWorlds` + `IPlayPanels` + Alarme, Ton, Pause)
 
 `Sim, World, Sound, Playing, GamePanel(spieler), LessonPanel(spieler), PanelRevision, TogglePause(), Reading,
 ReadingLeft`. `Reading` sperrt alle Handlungen der Spieler (neue Tutorialtafel).

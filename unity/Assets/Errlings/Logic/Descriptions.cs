@@ -1,0 +1,130 @@
+using System;
+using Errlings.Sim;
+
+namespace Errlings.Logic
+{
+    /// <summary>Alle Texte, die den Zustand der Welt beschreiben (Lupe, Menüs, Übersicht, Kopfzeile).</summary>
+    public static class Descriptions
+    {
+        public static string Bar(float fraction)
+        {
+            int n = Math.Max(0, Math.Min(8, (int)Math.Round(fraction * 8)));
+            return new string('■', n) + new string('□', 8 - n);
+        }
+
+        public static string Describe(Simulation sim, Errling e)
+        {
+            var doing = e.Activity != null ? e.Activity.Label : e.Job.Label;
+            var text = $"Wesen: {Traits.Name(e.Trait)}\nist {Traits.Name(e.Feeling)}\nLaune  {Bar(e.Mood / 100f)}\n" +
+                       $"Kraft   {Bar(1f - e.Tiredness / Balance.WorkHoursUntilTired)}\n{doing}";
+            if (e.IsFighter) text += $"\nRaufbold, Sold für {Math.Max(0.1f, e.PaidSeconds / 60f):0.0} min";
+            if (e.Job is FightJob fight && fight.Mark != null && e.RationSeconds <= 0) text += "\nohne Proviant: halbe Kraft";
+            if (e.IsChild) text += "\nnoch ein Kind";
+            if (e.Activity == null && e.Monotony > Balance.BoredAfterHours) text += "\nwill mal was anderes tun";
+            if (e.RumorSeconds > 0) text += "\ngrübelt über ein Gerücht";
+            var complaint = sim.ComplaintOf(e);
+            if (complaint != null) text += "\n" + complaint;
+            return text;
+        }
+
+        private static int Jobs(Simulation sim, int faction, JobKind kind) => sim.Errlings.FindAll(e => e.Faction == faction && e.Job.Kind == kind).Count;
+
+        public static string Describe(Simulation sim, Building b)
+        {
+            var text = b.Type.Description;
+            if (!b.IsComplete) text += $"\nim Bau: {b.Progress * 100:0} %";
+            else if (b.Type.Beds > 0) text += $"\n{b.Type.Beds} Betten";
+            if (b.Type.MaxWorkers > 0 && b.IsComplete)
+            {
+                var kind = b.Type.Kind == BuildingKind.BrawlSchool ? JobKind.Train :
+                           b.Type.Kind == BuildingKind.Watchtower ? JobKind.Guard : JobKind.Workshop;
+                text += $"\n{(kind == JobKind.Guard ? "Wache" : "Arbeiter")} {sim.CountJobs(b, kind)}/{b.Type.MaxWorkers}";
+            }
+            if (b.Type.IsStorage)
+            {
+                text += $"\nBoten im Dorf: {Jobs(sim, b.Faction, JobKind.Carrier)}";
+                text += $"\nLager {b.Stored.Total}/{b.Type.StorageCapacity}";
+                if (b.Type.PerGoodCapacity > 0) text += $"\nje Ware höchstens {b.Type.PerGoodCapacity}";
+                foreach (var (good, n) in b.Stored.Items()) text += $"\n{GoodTokens.Of(good)} {Goods.Name(good)}: {n}";
+            }
+            if (b.Type.Kind == BuildingKind.BrawlSchool)
+            {
+                text += "\nAusbildung je:";
+                foreach (var (good, n) in TrainJob.Cost.Items()) text += $" {n} {GoodTokens.Of(good)}";
+                text += "\nSold: 1 {Gold} je Tag";
+            }
+            if (b.Type.Kind == BuildingKind.Watchtower) text += $"\n1 {{Stone}} = {Balance.ThrowsPerStone} Würfe";
+            if (b.IsComplete && b.Type.Supplies.Total > 0)
+            {
+                text += "\nVorrat:";
+                foreach (var (good, _) in b.Type.Supplies.Items()) text += $" {b.Inputs[good]} {GoodTokens.Of(good)}";
+            }
+            if (b.IsDamaged)
+            {
+                text += $"\nbeschädigt: {100 * b.Health / b.Type.Health:0} %\nReparatur:";
+                foreach (var g in Goods.All)
+                    if (b.RepairNeed(g) > 0) text += $" {b.RepairNeed(g)} {GoodTokens.Of(g)}";
+            }
+            if (b.Problem != null) text += "\n" + GoodTokens.Replace(b.Problem);
+            return text;
+        }
+
+        /// <summary>Zeile im Baumenü: Name und Kosten, oder was noch fehlt.</summary>
+        public static string BuildEntry(Simulation sim, int faction, BuildingType type)
+        {
+            string text = type.Name + "   ";
+            if (sim.IsUnlocked(type.Kind, faction))
+                foreach (var (good, n) in type.Cost.Items()) text += $"{n} {GoodTokens.Of(good)}  ";
+            else
+                text += type.RequiredTownHallLevel > 1 ? "(Rathaus aufwerten)" : $"(erst {BuildingCatalog.Get(type.RequiredBuilding.Value).Name})";
+            return text;
+        }
+
+        /// <summary>„Unser Volk“: links die Errlinge, rechts Arbeit und Zeichenerklärung.</summary>
+        public static (string people, string work) Overview(Simulation sim, int faction)
+        {
+            var mine = sim.Errlings.FindAll(e => e.Faction == faction);
+            int idle = 0, asleep = 0, distracted = 0, unhappy = 0, fighters = 0;
+            float mood = 0;
+            foreach (var e in mine)
+            {
+                mood += e.Mood;
+                if (e.IsAsleep) asleep++;
+                else if (e.Activity != null && e.Activity.IsDistraction) distracted++;
+                else if (e.Job.Kind == JobKind.Idle && !e.IsChild) idle++;
+                if (e.Mood < 45) unhappy++;
+                if (e.IsFighter) fighters++;
+            }
+            int enemy = sim.Errlings.FindAll(e => e.Faction != faction).Count;
+            string people = $"Errlinge: {mine.Count}\nRaufbolde: {fighters}\nohne Arbeit: {idle}\nabgelenkt: {distracted}\n" +
+                            $"schlafen: {asleep}\nschlecht gelaunt: {unhappy}\nLaune  {Bar(mine.Count > 0 ? mood / mine.Count / 100f : 0)}\n" +
+                            $"Essen im Vorrat: {sim.FoodStock(faction)}\nGegner: {enemy}";
+            string work = $"Boten {Jobs(sim, faction, JobKind.Carrier)} · Bau {Jobs(sim, faction, JobKind.Build)}\nHolz {Jobs(sim, faction, JobKind.Lumber)} · Stein {Jobs(sim, faction, JobKind.Mine)}\n \n" +
+                          "{Log} Stämme  {Plank} Bretter\n{Stone} Steine  {Grain} Korn\n{Bread} Brot  {Fish} Fisch\n" +
+                          "{Smoked} Räucherfisch  {Gold} Gold\n{Food} Essen  {Person} Errlinge\n{Idle} ohne Arbeit  {Store} Lager";
+            return (people, work);
+        }
+
+        /// <summary>Belegter und gesamter Lagerplatz aller eigenen Lager.</summary>
+        private static string StoreUse(Simulation sim, int faction)
+        {
+            int used = 0, room = 0;
+            foreach (var b in sim.Buildings)
+                if (b.Faction == faction && b.IsComplete && b.Type.IsStorage)
+                {
+                    used += b.Stored.Total;
+                    room += b.Type.StorageCapacity;
+                }
+            return $"{{Store}} {used}/{room}";
+        }
+
+        public static string Status(Simulation sim, int faction)
+        {
+            var mine = sim.Errlings.FindAll(e => e.Faction == faction);
+            int idle = mine.FindAll(e => !e.IsChild && e.Job.Kind == JobKind.Idle && e.Activity == null).Count;
+            return $"{{Log}} {sim.StockOf(faction, Good.Log)}   {{Plank}} {sim.StockOf(faction, Good.Plank)}   " +
+                   $"{{Stone}} {sim.StockOf(faction, Good.Stone)}   {{Gold}} {sim.StockOf(faction, Good.Gold)}\n" +
+                   $"{{Food}} {sim.FoodStock(faction)}   {{Person}} {mine.Count}   {{Idle}} {idle}   {StoreUse(sim, faction)}";
+        }
+    }
+}

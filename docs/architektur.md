@@ -5,6 +5,7 @@
 ```
 Editor/   Build-Skript
 Play/     Spielablauf, Spieler (Werkzeuge, Tafeln), Ratgeber (`Advisor`), Selbsttest
+Logic/    Texte und Zählungen der Darstellung, ohne Unity          per Unittest geprüft
 View/     Darstellung: Gelände, Modelle, Figuren, Symbole, Stil      liest Sim
 Audio/    Klänge, Mischung je Brille                                 liest Sim-Meldungen
 Platform/ Eingabe (Wand, Maus), Tilt-Five-Brillen
@@ -23,7 +24,7 @@ von außen; `View` und `Audio` lesen nur. Dadurch laufen Tests und Balancing ohn
 | `Economy` | `Good`/`GoodsBag`, `BuildingType`+`BuildingCatalog`, `Building` |
 | `Characters` | `Errling` (nur Zustand), `Trait`, `Feeling`, Namen |
 | `Jobs` | `Job`-Hierarchie (was er tun soll), `Activity`-Hierarchie (was ihn davon abhält) |
-| `Systems` | Laune/Müdigkeit/Ablenkung, Tiere, Klemmer, Nachwuchs, Wachturm, Sieg |
+| `Systems` | Weltregeln im Takt (`ISimSystem`): Raufen, Klemmer, Nachwuchs, Sold, Sieg, Wachturm; Laune je Errling, Tiere |
 | `Commands` | `ICommand`-Klassen, `DropRules` |
 | `AI` | `AiController`, `AiProfile` |
 
@@ -42,6 +43,22 @@ Neuer Job: Unterklasse von `Job`, Zuordnung in `DropRules`, Werkzeug/Animation i
 
 `GameApp.Update`: `AiController.Tick` → `Simulation.Advance` → Meldungen verteilen → beide `PlayerController`
 (Eingabe → Befehle) → Brettlage je Brille → `WorldView` → `SoundDirector`.
+
+## Aufteilung nach Verantwortungen
+
+| Klasse | Eine Aufgabe |
+|---|---|
+| `PlayerController` | Eingabe eines Spielers lesen, Ansicht führen, Tafeln halten, an Werkzeug und Anzeigen weiterreichen |
+| `Play/Tools/*` | je Werkzeug eine `PlayerTool`-Klasse; sie sehen den Spieler nur als `IToolUser` |
+| `Play/Hud/*` | Werkzeugkarussell, Lupenkarte, Wegweiser, Ecksymbole, Anzeige des Mitspielers |
+| `Logic/Descriptions`, `Logic/LookTracker` | Beschreibungstexte; wie lange hingesehen wird |
+| `GameApp` | Takt, Kameras, Brillen, Partie beginnen |
+| `GameMenus` | Start-, Einrichtungs-, Pause- und Endtafel (über `IGameFlow`) |
+| `TutorialDirector` | ein oder zwei Übungsdörfer, spätes Dazukommen, Kapitelwechsel (über `ITutorialStage`) |
+| `EventPresenter` | Simulationsmeldungen zu Symbolen, Tönen und Warnungen |
+
+Neues Werkzeug: Wert in `Tool`, Symbol in `Tools.Icon`, Unterklasse von `PlayerTool`, ein Eintrag in der
+Werkzeugtabelle des `PlayerController`. Neue Weltregel: Klasse mit `ISimSystem`, in `Simulation` einreihen.
 
 ## Darstellung
 

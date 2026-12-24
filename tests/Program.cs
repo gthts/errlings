@@ -27,6 +27,8 @@ internal static class Program
         Run("Computer jagt Versprengte und holt Verstärkung", Hunt);
         Run("Partie KI gegen KI läuft", Match);
         Run("Fertiggestellte Häuser sind heil", Finished);
+        Run("Hinsehen wird gezählt", LogikTests.Looking);
+        Run("Beschreibungstexte", LogikTests.Texts);
         Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;

@@ -5,7 +5,7 @@ $csc = Join-Path $root '..\werkzeuge\roslyn\tasks\net472\csc.exe'
 $fw = (Get-ChildItem 'C:\Program Files\dotnet\shared\Microsoft.NETCore.App' -Directory | Where-Object Name -like '8.*' | Select-Object -Last 1).FullName
 $out = Join-Path $root 'tests\out'
 New-Item -ItemType Directory -Force $out | Out-Null
-$sources = @(Get-ChildItem (Join-Path $root 'unity\Assets\Errlings\Sim') -Recurse -Filter *.cs) + @(Get-ChildItem (Join-Path $root 'tests') -Filter *.cs)
+$sources = @(Get-ChildItem (Join-Path $root 'unity\Assets\Errlings\Sim'), (Join-Path $root 'unity\Assets\Errlings\Logic') -Recurse -Filter *.cs) + @(Get-ChildItem (Join-Path $root 'tests') -Filter *.cs)
 $refs = Get-ChildItem $fw -Filter *.dll | Where-Object { $_.Name -match '^(System\.Private\.CoreLib|System\.Runtime|System\.Console|System\.Collections|System\.Linq|netstandard)\.dll$' }
 $arguments = @('-noconfig', '-nologo', '-nostdlib', '-optimize', '-debug:portable', '-langversion:9', '-target:exe', "-out:$out\ErrlingsTests.dll")
 $arguments += $refs | ForEach-Object { "-reference:$($_.FullName)" }
