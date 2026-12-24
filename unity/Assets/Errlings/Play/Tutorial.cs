@@ -81,6 +81,24 @@ namespace Errlings.Play
             return step;
         }
 
+        private static Step With(Step step, Action instead)
+        {
+            step.Skip = instead;
+            return step;
+        }
+
+        private void Each(Action<PlayerController> act)
+        {
+            foreach (var p in _players) act(p);
+        }
+
+        /// <summary>Erledigt die laufende Aufgabe anstelle des Spielers, ohne weiterzublättern.</summary>
+        public void DoItForThem() => _steps[Index].Skip?.Invoke();
+
+        /// <summary>Ist der Stand der Welt so, wie die laufende Aufgabe ihn verlangt? (für Tests)</summary>
+        public bool Fulfilled => _steps[Index].Each != null || (_steps[Index].Done?.Invoke() ?? true);
+        public string StepTitle => _steps[Index].Title;
+
         private Step Personal(string title, string text, Func<PlayerController, bool> each)
         {
             var step = Add(title, text);
@@ -169,7 +187,11 @@ namespace Errlings.Play
 
         private void SkipStep()
         {
-            _steps[Index].Skip?.Invoke();
+            if (_steps[Index].Skip != null)
+            {
+                DoItForThem();
+                Each(p => p.Toast("Übersprungen: Das habe ich für dich erledigt.", 3f));
+            }
             Next();
         }
 

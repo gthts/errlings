@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Linq;
 using Errlings.Sim;
@@ -26,6 +26,8 @@ internal static class Program
         Run("Wecken hält vor, Nachtangriff nur auf Schwer", NightRaid);
         Run("Computer jagt Versprengte und holt Verstärkung", Hunt);
         Run("Partie KI gegen KI läuft", Match);
+        Run("Fertiggestellte Häuser sind heil", Finished);
+        Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
     }
@@ -74,6 +76,20 @@ internal static class Program
                 }
                 Check(path.Find(sim.TownHall(0).Door, sim.TownHall(1).Door) != null, $"Völker getrennt ({size}, {seed})");
             }
+    }
+
+    private static void Finished()
+    {
+        var sim = NewSim();
+        foreach (var kind in new[] { BuildingKind.Field, BuildingKind.Sawmill })
+        {
+            var hall = sim.TownHall(0).Origin;
+            var spot = sim.Map.FindNear(new Cell(hall.X, hall.Y - 5), 16, c => sim.CanPlace(kind, c));
+            var site = sim.AddBuilding(kind, 0, spot.Value, complete: false);
+            sim.FinishBuilding(site);
+            Check(site.IsComplete && !site.IsDamaged, "nach dem Fertigstellen beschädigt: " + kind);
+            Check(DropRules.Evaluate(sim, sim.Errlings[0], site.Center).Job.Kind == JobKind.Workshop, "keine Arbeit: " + kind);
+        }
     }
 
     private static void Drops()

@@ -34,41 +34,42 @@ namespace Errlings.Play
                 p => p.StickPanned > 3f);
             Personal("Karte ziehen", "Zeigt mit der Hand auf eine freie Stelle,\nhaltet den Trigger und zieht.",
                 p => p.Dragged > 3f);
-            Personal("Stick umschalten", "Drückt auf den Stick. Das Zeichen in der\nEcke rechts wird zum Kreispfeil.",
-                p => p.Turning);
+            With(Personal("Stick umschalten", "Drückt auf den Stick. Das Zeichen in der\nEcke rechts wird zum Kreispfeil.",
+                p => p.Turning), () => Each(p => p.SetTurning(true)));
             Personal("Näher und weiter", "Stick nach oben holt euch heran,\nnach unten hebt euch in die Höhe.",
                 p => Mathf.Abs(Mathf.Log(p.View.Span / _spans[p.Player])) > 0.25f);
             Personal("Drehen", "Stick nach links oder rechts\ndreht die Karte.",
                 p => Mathf.Abs(Mathf.DeltaAngle(p.View.Yaw, _yaws[p.Player])) > 30f);
-            Personal("Zurück zum Verschieben", "Drückt noch einmal auf den Stick.",
-                p => !p.Turning);
-            Personal("Holz", "Greift einen Errling (Trigger halten)\nund setzt ihn auf einen Baum.",
-                p => (p.Deeds & Deed.PlacedLumberjack) != 0);
+            With(Personal("Zurück zum Verschieben", "Drückt noch einmal auf den Stick.",
+                p => !p.Turning), () => Each(p => p.SetTurning(false)));
+            With(Personal("Holz", "Greift einen Errling (Trigger halten)\nund setzt ihn auf einen Baum.",
+                p => (p.Deeds & Deed.PlacedLumberjack) != 0), () => Gather(JobKind.Lumber, NodeKind.Tree));
             var idle = Personal("Untätige finden", "Wer soll als Nächstes ran? Drückt Y: Die Ansicht springt zu\neinem, der nichts tut. Noch einmal Y zeigt den\nnächsten.",
                 p => (p.Deeds & Deed.FoundIdle) != 0);
             idle.Enter = () => LeaveIdle(2);
             // Gibt der andere ihnen inzwischen Arbeit, muss trotzdem jemand zu finden sein.
             idle.Keep = () => { if (Waiting(p => true)) LeaveIdle(1); };
-            Add("Steine", "Setzt einen zweiten Errling\nauf einen grauen Felsen.", () => Working(JobKind.Mine));
-            Personal("Werkzeug wählen", "Tasten 1 und 2 blättern durch die\nWerkzeuge. Bleibt bei der Lupe stehen,\nnach zwei Sekunden habt ihr sie.",
-                p => p.Tool == Tool.Lens);
+            With(Add("Steine", "Setzt einen zweiten Errling\nauf einen grauen Felsen.", () => Working(JobKind.Mine)), () => Gather(JobKind.Mine, NodeKind.Rock));
+            With(Personal("Werkzeug wählen", "Tasten 1 und 2 blättern durch die\nWerkzeuge. Bleibt bei der Lupe stehen,\nnach zwei Sekunden habt ihr sie.",
+                p => p.Tool == Tool.Lens), () => Each(p => p.SelectTool(Tool.Lens)));
             Personal("Nachsehen", "Zeigt fünf Sekunden lang mit der Lupe\nauf denselben Errling. Sein Haar verrät\ndie Laune: hängt es, ist er unzufrieden.",
                 p => p.LookedAtErrling >= LookSeconds).Keep = AskToLook;
-            Add("Ein Feld planen", "Wählt das Werkzeug Bauplan,\ndann „Feld“, und setzt es\nauf eine freie Wiese.",
-                () => Has(BuildingKind.Field, false));
-            Add("Material holen", "Eine Baustelle braucht Material.\nSetzt einen Errling auf das Rathaus:\nEr wird Bote und trägt Waren.\nMehrere Boten tragen mehr.",
-                () => Working(JobKind.Carrier) || Has(BuildingKind.Field, true));
-            Add("Bauen", "Setzt einen Errling (Hand-Werkzeug)\nauf die Baustelle, bis das Feld fertig ist.\nZu zweit geht es schneller: Setzt ruhig\nnoch einen dazu.",
-                () => Has(BuildingKind.Field, true));
-            Add("Korn", "Setzt einen Errling auf das Feld.\nEr baut Getreide an.", () => WorksAt(BuildingKind.Field));
-            Add("Sägewerk", "Plant ein Sägewerk und baut es.\nDer Bote bringt das Material,\nein Errling auf der Baustelle baut.",
-                () => Has(BuildingKind.Sawmill, true));
-            Add("Bretter", "Setzt einen Errling ins Sägewerk.\nDer Bote bringt ihm Stämme.", () => WorksAt(BuildingKind.Sawmill));
-            Add("Bäckerei", "Jetzt könnt ihr eine Bäckerei\nplanen und bauen.", () => Has(BuildingKind.Bakery, true));
-            Add("Brot", "Setzt einen Errling in die Bäckerei.\nAus Korn wird Brot: Damit ist der\nKreislauf geschlossen!",
-                () => WorksAt(BuildingKind.Bakery));
+            With(Add("Ein Feld planen", "Wählt das Werkzeug Bauplan,\ndann „Feld“, und setzt es\nauf eine freie Wiese.",
+                () => Has(BuildingKind.Field, false)), () => Plot(BuildingKind.Field));
+            With(Add("Material holen", "Eine Baustelle braucht Material.\nSetzt einen Errling auf das Rathaus:\nEr wird Bote und trägt Waren.\nMehrere Boten tragen mehr.",
+                () => Working(JobKind.Carrier) || Has(BuildingKind.Field, true)), () => Fetch());
+            With(Add("Bauen", "Setzt einen Errling (Hand-Werkzeug)\nauf die Baustelle, bis das Feld fertig ist.\nZu zweit geht es schneller: Setzt ruhig\nnoch einen dazu.",
+                () => Has(BuildingKind.Field, true)), () => Ensure(BuildingKind.Field));
+            With(Add("Korn", "Setzt einen Errling auf das Feld.\nEr baut Getreide an.", () => WorksAt(BuildingKind.Field)), () => Staff(BuildingKind.Field));
+            With(Add("Sägewerk", "Plant ein Sägewerk und baut es.\nDer Bote bringt das Material,\nein Errling auf der Baustelle baut.",
+                () => Has(BuildingKind.Sawmill, true)), () => Ensure(BuildingKind.Sawmill));
+            With(Add("Bretter", "Setzt einen Errling ins Sägewerk.\nDer Bote bringt ihm Stämme.", () => WorksAt(BuildingKind.Sawmill)), () => Staff(BuildingKind.Sawmill));
+            With(Add("Bäckerei", "Jetzt könnt ihr eine Bäckerei\nplanen und bauen.", () => Has(BuildingKind.Bakery, true)), () => Ensure(BuildingKind.Bakery));
+            With(Add("Brot", "Setzt einen Errling in die Bäckerei.\nAus Korn wird Brot: Damit ist der\nKreislauf geschlossen!",
+                () => WorksAt(BuildingKind.Bakery)), () => Staff(BuildingKind.Bakery));
             var dream = Personal("Abgelenkt!", "Ein Errling träumt vor sich hin.\nWählt den Zeigefinger und kitzelt ihn.\nY bringt euch hin.",
                 p => (p.Deeds & Deed.Poked) != 0);
+            dream.Skip = () => Settle(_sim.Errlings.Find(e => e.Faction == 0 && e.Activity is DaydreamActivity));
             dream.Enter = Distract;
             // Die Tagträumerei vergeht von selbst: dann träumt der Nächste.
             dream.Keep = () =>

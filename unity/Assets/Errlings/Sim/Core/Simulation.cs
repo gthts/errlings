@@ -328,6 +328,9 @@ namespace Errlings.Sim
 
         public void FinishBuilding(Building b)
         {
+            // Was noch fehlt, bringt auch den Zustand mit: ein fertiges Haus ist heil.
+            b.Health = Math.Min(b.Type.Health,
+                b.Health + Math.Max(0f, 1f - b.Progress) * b.Type.Health * (1f - Balance.BuildHealthStart));
             b.Progress = 1f;
             // Restmaterial wird verbaut.
             foreach (var (good, n) in b.Type.Cost.Items()) b.Materials.TryRemove(good, n);

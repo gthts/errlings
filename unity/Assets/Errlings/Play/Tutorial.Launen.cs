@@ -21,6 +21,7 @@ namespace Errlings.Play
 
             var bored = Add("Immer dasselbe", "Einer hat seine Arbeit satt, seine Laune\nsinkt. Gebt ihm eine andere: Greift ihn\nund setzt ihn woanders hin.",
                 () => _bored.Job.Kind != _boredJob && _bored.Job.Kind != JobKind.Idle);
+            bored.Skip = () => Reassign(_bored, _boredJob == JobKind.Mine ? NodeKind.Tree : NodeKind.Rock);
             bored.Enter = () =>
             {
                 _bored = Worker(JobKind.Lumber);
@@ -32,6 +33,7 @@ namespace Errlings.Play
 
             var gossip = Personal("Tratsch", "Zwei halten ein Schwätzchen. Kitzelt\neinen von ihnen mit dem Zeigefinger,\ndann geht es an die Arbeit zurück.",
                 p => (p.Deeds & Deed.Poked) != 0);
+            gossip.Skip = () => { foreach (var e in _sim.Errlings) if (e.Activity is GossipActivity) e.Activity = null; };
             gossip.Enter = Chat;
             gossip.Keep = () =>
             {
@@ -40,6 +42,7 @@ namespace Errlings.Play
 
             var lost = Add("Vergesslich", "Nach einer Ablenkung wissen sie oft\nnicht mehr, was sie taten. Ein rotes X\nzeigt Häuser ohne Arbeiter, Y springt zu\nden Untätigen. Gebt beiden wieder Arbeit.",
                 () => _strays.TrueForAll(e => e.Job.Kind != JobKind.Idle));
+            lost.Skip = () => { foreach (var e in _strays) Reassign(e, NodeKind.Tree); };
             lost.Enter = () =>
             {
                 _strays = new List<Errling> { Worker(JobKind.Workshop), Worker(JobKind.Mine) };
@@ -49,6 +52,7 @@ namespace Errlings.Play
 
             var sad = Add("Trübsal", "Einer ist traurig, sein Haar hängt.\nKitzeln hebt die Laune. Aber nicht\ndauernd, sonst nervt es.",
                 () => _sad.Mood >= 42);
+            sad.Skip = () => _sad.Mood = 60;
             sad.Enter = () =>
             {
                 _sad = Worker(JobKind.Carrier);
@@ -70,6 +74,7 @@ namespace Errlings.Play
 
             var wake = Add("Wecken", "Wenn es eilt, könnt ihr wecken: einen\nSchläfer kitzeln oder hochheben. Das\nverdirbt aber die Laune.",
                 () => Any(p => (p.Deeds & Deed.Woke) != 0));
+            wake.Skip = () => { Settle(_sim.Errlings.Find(e => e.Faction == 0 && e.IsAsleep)); Each(p => p.Record(Deed.Woke)); };
             wake.Keep = () =>
             {
                 if (!_sim.Errlings.Exists(e => e.Faction == 0 && e.Activity is SleepActivity)) Tire(2);

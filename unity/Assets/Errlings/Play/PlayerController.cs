@@ -69,6 +69,8 @@ namespace Errlings.Play
         public Quaternion Look = Quaternion.identity;
         /// <summary>Stick dreht und zoomt statt zu verschieben (umschalten durch Stick-Druck).</summary>
         public bool Turning { get; private set; }
+        /// <summary>Für übersprungene Tutorial-Aufgaben.</summary>
+        public void SetTurning(bool turning) => Turning = turning;
         /// <summary>Zeigt die Lupe gerade auf einen eigenen Errling?</summary>
         public bool Inspecting { get; private set; }
         /// <summary>Sekunden, die die Lupe schon auf demselben eigenen Errling liegt.</summary>
@@ -110,6 +112,7 @@ namespace Errlings.Play
         private float _peekTime;
         private float _menuSize = 0.95f, _menuTall = 12f;
         public Tool Tool { get; private set; } = Tool.Hand;
+        public void SelectTool(Tool tool) => Tool = tool;
 
         private readonly IPlayHost _host;
         private readonly Transform _root;

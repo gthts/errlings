@@ -751,6 +751,7 @@ namespace Errlings.Play
             yield return Feedback(App.Sim);
             yield return SplitTutorial();
             yield return VersusMatch();
+            yield return SkipThrough();
 
             File.AppendAllText(Log, _failed == 0 ? "SELBSTTEST BESTANDEN\n" : $"{_failed} Fehler\n");
             Application.Quit(_failed);
@@ -838,6 +839,31 @@ namespace Errlings.Play
                   App.GamePanel(1).Value.title == "Verloren ...", $"Sieg und Niederlage je Spieler ({App.Phase})");
             yield return Shot("z04-ende");
             other.Input = null;
+        }
+
+        /// <summary>Alles überspringen: Danach muss jedes Mal der verlangte Stand da sein.</summary>
+        private IEnumerator SkipThrough()
+        {
+            _wand.State = new WandState { Connected = true };
+            App.Players[1].Input = null;
+            for (int chapter = 0; chapter < Tutorial.Chapters.Length; chapter++)
+            {
+                App.StartTutorial(chapter);
+                yield return Frames(3);
+                var lessons = App.Tutorial;
+                while (lessons.Index + 1 < lessons.Count)
+                {
+                    lessons.DoItForThem();
+                    App.Advance(1f);
+                    // Feierabend: Das Einschlafen dauert von selbst.
+                    for (int i = 0; i < 300 && !lessons.Fulfilled && lessons.StepTitle == "Feierabend"; i++) App.Advance(1f);
+                    Check(lessons.Fulfilled, $"Teil {chapter + 1}, übersprungen ist erledigt: {lessons.StepTitle}");
+                    if (chapter == 0 && lessons.StepTitle == "Holz")
+                        Check(App.Sim.Errlings.Any(e => e.Faction == 0 && e.Job.Kind == JobKind.Lumber), "Holzfäller nach Überspringen");
+                    lessons.Next();
+                    yield return null;
+                }
+            }
         }
 
         /// <summary>Rückmeldungen: Töne (nur angefordert, der Test ist stumm), Wegweiser, Schilder.</summary>

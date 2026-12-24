@@ -67,6 +67,7 @@ namespace Errlings.Play
 
             var unmark = Personal("Marke entfernen", "Zeigt mit dem Fahnen-Werkzeug auf eine\nMarke und drückt: Sie verschwindet, die\nRaufbolde gehen zurück an die Arbeit.\nIst keine da, setzt erst eine.",
                 p => (p.Deeds & Deed.Unmarked) != 0);
+            unmark.Skip = () => { foreach (var m in _sim.Marks.FindAll(m => m.Faction == 0)) _sim.RemoveMark(m); };
             unmark.Enter = () => Show(_sim.Marks.Find(m => m.Faction == 0)?.Position ?? _sim.TownHall(0).Center, 16);
 
             var attack = Add("Gegenbesuch", "Die Roten haben ein Haus zu nah gebaut.\nSetzt eine Fahne daran. Hinsetzen könnt\nihr dort niemanden.",
@@ -77,10 +78,12 @@ namespace Errlings.Play
                 _outpost = Scenario.Outpost(_sim);
                 Show(_outpost.Center, 16);
             };
-            attack.Skip = () => _sim.RemoveBuilding(_outpost);
+            // Wie gefordert: eine Fahne ans Haus. Eingerissen wird erst später.
+            attack.Skip = () => _sim.Execute(new PlaceRaidMark(0, _sim.ApproachPoint(_outpost, _sim.TownHall(0).Center)));
 
             var more = Personal("Verstärkung", "Wenige brauchen lange. Tippt mit dem\nFahnen-Werkzeug auf weitere Errlinge:\nSie laufen mit. Y hilft, Untätige zu\nfinden.",
                 p => (p.Deeds & Deed.Reinforced) != 0);
+            more.Skip = () => { var helper = Worker(JobKind.Idle); if (helper != null) _sim.Execute(new JoinRaid(0, helper.Id)); };
             more.Enter = () => Show(_sim.TownHall(0).Center, 18);
 
             var fall = Add("Bis es fällt", "Jeder Helfer zählt, Raufbolde aber\nviel mehr: Sie werfen doppelt so oft\nund härter. Bildet für große Angriffe\nmehr in der Raufschule aus.",

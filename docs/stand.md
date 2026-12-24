@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 29
+
+„Überspringen“ erledigt die Aufgabe selbst (Gebäude, Arbeit, Waren, Werkzeugwahl), damit spätere Aufgaben
+nichts vermissen (`Tutorial.Ueberspringen.cs`).
+
 ## Prototyp 28
 
 Fehler behoben: Zu zweit konnte das Tutorial in **einem** Dorf landen, wenn beim Start der Wand des zweiten noch
