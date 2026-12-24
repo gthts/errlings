@@ -279,22 +279,11 @@ namespace Errlings.Play
             yield return Shot("t01b-rahmen");
             yield return Click(P.ShownLesson.EntryPosition(0));
             yield return Passed(1);
-            // Bedienschritte gelten je Spieler: erst wenn beide verschoben haben, geht es weiter.
-            var mate = new ScriptedInput { Eye = App.Screen.transform.position };
-            App.Players[1].Input = mate;
             yield return Frames(5);
             yield return Read();
             _wand.State.Stick = new Vector2(0, 1);
-            yield return Frames(90);
-            _wand.State.Stick = Vector2.zero;
-            yield return Frames(120);
-            Check(App.Tutorial.Index == 2, "Ein Spieler allein genügt nicht");
-            yield return Shot("t02-zweiter");
-            mate.State.Stick = new Vector2(0, 1);
             yield return Passed(2);
-            mate.State.Stick = Vector2.zero;
-            App.Players[1].Input = null;
-            yield return Frames(5);
+            _wand.State.Stick = Vector2.zero;
             var from = P.View.Center;
             _wand.State.Stick = new Vector2(0, 1);
             yield return Frames(30);
@@ -353,9 +342,6 @@ namespace Errlings.Play
             yield return Shot("t08-lupe");
             Check(App.Tutorial.Index == 12, "Kurzes Zeigen genügt nicht");
             Check(P.ShownCard != null && P.ShownCard.Progressed > 0, "Fortschrittsbalken über der Karte");
-            // Mit Mitspieler: Wer fertig ist, wird nicht weiter zum Hinsehen aufgefordert.
-            App.Players[1].Input = mate;
-            yield return Frames(3);
             // Dem Errling folgen, bis die fünf Sekunden um sind. Er bleibt dafür stehen: Schlendert er
             // davon oder an einem anderen vorbei, beginnt das Hinsehen von vorn.
             var stay = seen.Position;
@@ -367,8 +353,7 @@ namespace Errlings.Play
             }
             yield return Frames(30);
             Check(App.Tutorial.Index == 12 && P.LookGoal == 0 && (P.ShownCard == null || P.ShownCard.Progressed == 0),
-                "fertig: kein Balken mehr, während der andere noch dran ist");
-            App.Players[1].Input = null;
+                "erfüllt: kein Balken mehr");
             yield return Passed(12);
             field = Plan(sim, BuildingKind.Field); yield return Passed(13);
             Put(sim, hall.Center); yield return Passed(14);
@@ -777,7 +762,19 @@ namespace Errlings.Play
             var mate = new ScriptedInput { Eye = App.Screen.transform.position };
             var other = App.Players[1];
             _wand.State = new WandState { Connected = true };
+            // Erst allein beginnen, dann kommt der zweite dazu: Er darf nicht im selben Dorf landen.
+            other.Input = null;
+            yield return Frames(3);
+            App.StartTutorial(0);
+            yield return Frames(10);
+            var alone = App.SimOf(0);
+            var lesson = App.SessionOf(0).Tutorial;
+            Check(!App.Separate, "allein: ein Dorf");
             other.Input = mate;
+            yield return Frames(10);
+            Check(App.Separate && App.SimOf(0) == alone && App.SimOf(1) != alone && App.SessionOf(0).Tutorial == lesson,
+                "wer dazukommt, bekommt ein eigenes Dorf; der erste macht weiter");
+            Check(App.SessionOf(1).Tutorial.Panel().body.Contains("eigenen Augen"), "dem Neuen wird zuerst das X gezeigt");
             mate.Target = App.Screen.transform.position + App.Screen.transform.forward * 30;
             yield return Frames(5);
             App.StartTutorial(0);

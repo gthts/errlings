@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 28
+
+Fehler behoben: Zu zweit konnte das Tutorial in **einem** Dorf landen, wenn beim Start der Wand des zweiten noch
+nicht erfasst war. Jetzt genügt die Brille, und wer später dazukommt, bekommt nachträglich sein eigenes Dorf.
+
 ## Prototyp 27
 
 „Untätige finden“ direkt nach „Holz“; Lesepause 3,5 s; Tutorial nennt mehrere Boten, Bauleute und Reparierende.

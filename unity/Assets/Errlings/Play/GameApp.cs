@@ -38,6 +38,7 @@ namespace Errlings.Play
         public IReadOnlyList<Alert> Alerts(int player) => _notices[player].Alerts;
         private readonly Notices[] _notices = { new Notices(), new Notices() };
         private bool _wantVersus;
+        private int _soloPlayer;
         public SoundDirector Sound { get; private set; }
         public bool Playing => Phase == Phase.Playing;
         public Phase Phase { get; private set; }
@@ -108,16 +109,38 @@ namespace Errlings.Play
         /// </summary>
         public void StartTutorial(int chapter)
         {
-            bool two = Players[0].Active && Players[1].Active;
             NewLandscape(7, MapSize.Klein, true);
-            if (two)
+            _soloPlayer = !Present(0) && Present(1) ? 1 : 0;
+            Phase = Phase.Playing;
+            if (Present(0) && Present(1))
             {
                 _sessions.Add(Create(7, MapSize.Klein, true));
                 for (int p = 0; p < 2; p++) _sessions[p].Players = 1 << p;
             }
-            Phase = Phase.Playing;
             for (int i = 0; i < _sessions.Count; i++) Teach(i, chapter);
             PanelRevision++;
+            Debug.Log($"Tutorial {chapter + 1}: {(Separate ? "zwei Dörfer" : "ein Dorf")}");
+        }
+
+        /// <summary>
+        /// Ist jemand an diesem Platz? Die Brille genügt: Der Wand gilt erst, wenn er einmal erfasst wurde, und
+        /// das kann beim Zweiten dauern.
+        /// </summary>
+        private bool Present(int player) => Players[player].Active || _rig != null && _rig.Connected(player);
+
+        /// <summary>Kommt während des Tutorials der zweite Spieler dazu, bekommt er sein eigenes Dorf.</summary>
+        private void Join()
+        {
+            if (Separate || Phase != Phase.Playing || Tutorial == null || !Present(0) || !Present(1)) return;
+            int newcomer = 1 - _soloPlayer;
+            // Spieler 1 gehört immer die erste Welt: Kommt er erst jetzt, rückt die vorhandene nach hinten.
+            var own = Create(7, MapSize.Klein, true);
+            if (newcomer == 1) _sessions.Add(own);
+            else _sessions.Insert(0, own);
+            for (int p = 0; p < 2; p++) _sessions[p].Players = 1 << p;
+            Teach(newcomer, _sessions[1 - newcomer].Tutorial.Chapter);
+            Players[_soloPlayer].Toast("Der zweite Spieler ist da und hat sein eigenes Dorf. Mit X schaut ihr euch zu.", 8f);
+            Debug.Log("Tutorial: zweiter Spieler dazugekommen, zwei Dörfer");
         }
 
         /// <summary>Richtet in einer Welt das Dorf eines Kapitels ein und beginnt die Lektionen.</summary>
@@ -128,9 +151,13 @@ namespace Errlings.Play
             if (chapter == 2) Scenario.Stronghold(s.Sim);
             if (chapter == 3) Scenario.Homestead(s.Sim);
             var hall = s.Sim.TownHall(0).Center;
-            var here = Separate ? new[] { Players[index] } : Players;
-            foreach (var p in here) p.Reset(new Vec2(hall.X, hall.Y - 1));
-            s.Tutorial = new Tutorial(chapter, s.Sim, here, () => Leave(index), next => Continue(index, next), Separate);
+            var learner = Players[Separate ? index : _soloPlayer];
+            if (Separate) learner.Reset(new Vec2(hall.X, hall.Y - 1));
+            else foreach (var p in Players) p.Reset(new Vec2(hall.X, hall.Y - 1));
+            // Jedes Tutorial hat genau einen Lernenden.
+            // Die Welt kann ihren Platz noch wechseln (später Dazugekommene): erst beim Aufruf nachschlagen.
+            s.Tutorial = new Tutorial(chapter, s.Sim, new[] { learner }, () => Leave(_sessions.IndexOf(s)),
+                next => Continue(_sessions.IndexOf(s), next), Separate);
         }
 
         /// <summary>Nur die eigene Welt wechselt das Kapitel; der andere bleibt, wo er ist.</summary>
@@ -150,7 +177,8 @@ namespace Errlings.Play
         private void Leave(int index)
         {
             _sessions[index].Tutorial = null;
-            if (_sessions.TrueForAll(s => s.Tutorial == null)) ShowTitle();
+            // Auf eine Brille, die niemand benutzt, wird nicht gewartet.
+            if (!Separate || _sessions[1 - index].Tutorial == null || !Players[1 - index].Active) ShowTitle();
             else Players[index].Toast("Fertig! Mit X kannst du dem anderen helfen.", 8f);
         }
 
@@ -300,7 +328,7 @@ namespace Errlings.Play
                     setup.Add(new MenuEntry("Neue Landschaft", () => NewLandscape(UnityEngine.Random.Range(1, 100000))));
                     setup.Add(new MenuEntry("Los geht's!", () =>
                     {
-                        if (_wantVersus && !(Players[0].Active && Players[1].Active))
+                        if (_wantVersus && !(Present(0) && Present(1)))
                             Players[player].Toast("Gegeneinander braucht zwei Brillen.", 5f);
                         else StartMatch(_settings.Difficulty, _wantVersus);
                     }, true, IconKind.Hand) { Apart = true });
@@ -370,6 +398,7 @@ namespace Errlings.Play
             }
             if (!anyWand) Players[0].Shown.ApplyTo(Screen);
 
+            Join();
             ApplyMasks();
 
             Measure();
