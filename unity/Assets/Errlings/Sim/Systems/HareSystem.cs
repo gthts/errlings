@@ -15,6 +15,9 @@ namespace Errlings.Sim
         public bool Moving, Gone;
         public bool Fleeing => Scared > 0;
         internal Vec2? Goal;
+        /// <summary>Gefundener Weg in Richtung eines Feldes, sonst null.</summary>
+        internal List<Vec2> Way;
+        internal int Step;
         internal float Pause, Scared, Stay, Full, Nibble;
 
         public Hare(int id, Vec2 position) { Id = id; Position = position; }
@@ -127,16 +130,18 @@ namespace Errlings.Sim
 
             if (h.Pause > 0 && h.Scared <= 0) { h.Pause -= dt; return; }
             if (h.Goal == null) h.Goal = NextGoal(sim, h);
+            if (h.Scared > 0 || h.Field != null) h.Way = null;
             var to = h.Goal.Value - h.Position;
             float speed = h.Scared > 0 ? Balance.HareFleeSpeed : Balance.HareSpeed;
             if (to.Length <= speed * dt)
             {
                 h.Goal = null;
-                if (h.Scared <= 0) h.Pause = sim.Rng.Range(1.5f, 5f);
+                // Unterwegs auf einem Weg wird nicht bei jedem Schritt gemümmelt.
+                if (h.Scared <= 0 && (h.Way == null || h.Step >= h.Way.Count)) h.Pause = sim.Rng.Range(1.5f, 5f);
                 return;
             }
             var next = h.Position + to * (speed * dt / to.Length);
-            if (!Open(sim, next)) { h.Goal = null; h.Pause = 0.5f; return; }
+            if (!Open(sim, next)) { h.Goal = null; h.Way = null; h.Pause = 0.5f; return; }
             h.Position = next;
             h.Facing = to;
             h.Moving = true;
@@ -149,16 +154,32 @@ namespace Errlings.Sim
                 float half = h.Field.Type.Size * 0.4f;
                 return h.Field.Center + new Vec2(sim.Rng.Range(-half, half), sim.Rng.Range(-half, half));
             }
-            // Manchmal zieht es sie dorthin, wo es nach Korn riecht.
+            if (h.Full > 0) h.Way = null;
+            if (h.Way != null && h.Step < h.Way.Count) return h.Way[h.Step++];
+            h.Way = null;
+            // Oft zieht es sie dorthin, wo es nach Korn riecht: ein Stück des Wegs um Wasser und Fels herum.
             if (h.Full <= 0 && sim.Rng.Chance(Balance.HareCurious))
-                foreach (var b in sim.Buildings)
-                    if (Tempting(b) && Vec2.Distance(b.Center, h.Position) < 18f)
-                    {
-                        var way = b.Center - h.Position;
-                        if (way.Length > 4f) way = way * (4f / way.Length);
-                        return h.Position + way;
-                    }
+            {
+                h.Way = WayToField(sim, h);
+                h.Step = 0;
+                if (h.Way != null) return h.Way[h.Step++];
+            }
             return h.Position + new Vec2(sim.Rng.Range(-4f, 4f), sim.Rng.Range(-4f, 4f));
+        }
+
+        /// <summary>Die nächsten Schritte zum nächstgelegenen erreichbaren Feld oder null.</summary>
+        private static List<Vec2> WayToField(Simulation sim, Hare h)
+        {
+            var fields = sim.Buildings.FindAll(Tempting);
+            fields.Sort((a, b) => Vec2.Distance(a.Center, h.Position).CompareTo(Vec2.Distance(b.Center, h.Position)));
+            foreach (var field in fields)
+            {
+                var way = sim.FindWay(h.Position, field.Center);
+                if (way == null) continue;
+                if (way.Count > Balance.HareLeg) way.RemoveRange(Balance.HareLeg, way.Count - Balance.HareLeg);
+                return way;
+            }
+            return null;
         }
 
         /// <summary>Jagt einen Hasen ein Stück davon.</summary>

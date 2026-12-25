@@ -179,6 +179,9 @@ namespace Errlings.Sim
                     guard.Building.Guarded = true;
         }
 
+        /// <summary>Wegpunkte um Wasser und Häuser herum oder null, wenn nicht erreichbar.</summary>
+        public List<Vec2> FindWay(Vec2 from, Vec2 to) => _paths.Find(from, to);
+
         // ---- Errlinge -----------------------------------------------------------
 
         public Errling AddErrling(int faction, Vec2 position)

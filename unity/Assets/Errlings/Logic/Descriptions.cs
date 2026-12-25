@@ -152,6 +152,21 @@ namespace Errlings.Logic
             return $"{{Store}} {used}/{room}";
         }
 
+        /// <summary>
+        /// Anteil von Volk 0 an der gemeinsamen Stärke (0 bis 1, grob): jeder Errling zählt 1, jedes fertige
+        /// Haus 2, jeder Raufbold zusätzlich 3.
+        /// </summary>
+        public static float PowerShare(Simulation sim)
+        {
+            var power = new float[2];
+            foreach (var e in sim.Errlings)
+                if (!e.Gone) power[e.Faction] += e.IsFighter ? 4 : 1;
+            foreach (var b in sim.Buildings)
+                if (!b.Destroyed && b.IsComplete && b.Type.Kind != BuildingKind.Harbor) power[b.Faction] += 2;
+            float total = power[0] + power[1];
+            return total <= 0 ? 0.5f : power[0] / total;
+        }
+
         public static string Status(Simulation sim, int faction)
         {
             var mine = sim.Errlings.FindAll(e => e.Faction == faction);

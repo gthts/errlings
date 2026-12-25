@@ -1,5 +1,12 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 42
+
+Kaningos suchen sich jetzt den Weg zu Feldern (vorher auf kleinen Karten oft an Landengen gescheitert: im Test 11,
+jetzt 16 von 16 Karten mit Besuch). Über gegnerischen Häusern stehen keine Schilder mehr, auch keine
+Schadensanzeige. Unter der Warenleiste zeigt ein Balken grob das Kräfteverhältnis, blau links gegen rot rechts
+(Errling 1, fertiges Haus 2, Raufbold zusätzlich 3).
+
 ## Prototyp 41
 
 Unter der Tagesuhr steht „Tag n“ (nicht im Tutorial, dort steht die Zeit). Hohe Tafeln, vor allem die des Rathauses,

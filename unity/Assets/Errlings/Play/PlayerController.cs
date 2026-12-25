@@ -89,6 +89,8 @@ namespace Errlings.Play
         private readonly GameObject _cursor, _ring;
         private readonly MeshRenderer _cursorIcon;
         private readonly Note _hint, _hud, _toast;
+        private readonly PowerBar _power;
+        public PowerBar Power => _power;
 
         // Bausteine
         private readonly Dictionary<Tool, PlayerTool> _tools;
@@ -131,6 +133,7 @@ namespace Errlings.Play
 
             _hint = new Note(_root, "hinweis", Sprites.PlaceAlpha);
             _hud = new Note(_root, "anzeige");
+            _power = new PowerBar(_root, Layer);
             _toast = new Note(_root, "meldung");
             _alerts = new AlertPointers(_root, Layer);
             _corners = new CornerDisplay(_root, Layer);
@@ -422,6 +425,10 @@ namespace Errlings.Play
             t.localScale = Vector3.one * unit;
         }
 
+        /// <summary>Platz der Warenleiste: vorn am Brett, so hoch, dass der Kräftebalken darunter passt.</summary>
+        private Vector3 HudAt => Shown.Center + Near() * Shown.Span * 0.43f + Vector3.up * Shown.Span * 0.03f +
+                                 Gaze * Vector3.up * (Shown.Span * 0.029f * 0.8f);
+
         /// <summary>
         /// Schiebt eine Tafel so, dass sie oben und unten nicht aus dem Bild ragt, und verkleinert sie, wenn sie
         /// dafür zu hoch ist. Maßstab ist, wie weit vom Auge aus das Brett nach hinten und vorn zu sehen ist.
@@ -433,7 +440,7 @@ namespace Errlings.Play
             // Höhe im Bild: Abstand zur Blickachse je Entfernung.
             float Seen(Vector3 p) => Vector3.Dot(p - Eye, up) / Mathf.Max(0.01f, Vector3.Dot(p - Eye, ahead));
             var near = Near();
-            float top = Seen(View.Center - near * (View.Span * 0.4f)), bottom = Seen(View.Center + near * (View.Span * 0.35f));   // darunter liegt die Warenleiste
+            float top = Seen(View.Center - near * (View.Span * 0.4f)), bottom = Seen(HudAt + gaze * Vector3.up * (Shown.Span * 0.029f * 1.4f));   // darunter liegt die Warenleiste
             float depth = Mathf.Max(0.01f, Vector3.Dot(position - Eye, ahead));
             float middle = Vector3.Dot(position - Eye, up);
             unit = Mathf.Min(unit, (top - bottom) * depth / height);
@@ -591,7 +598,12 @@ namespace Errlings.Play
             float text = Shown.Span * 0.029f;
             var seen = Peeking ? Mate.Game : Game;
             _hud.Write(_host.GamePanel(Player) == null ? Descriptions.Status(seen, Peeking ? Mate.Faction : Faction) : "");
-            _hud.Place(Shown.Center + near * Shown.Span * 0.43f + Vector3.up * Shown.Span * 0.03f, text, Gaze);
+            var barAt = HudAt;
+            _hud.Place(barAt, text, Gaze);
+            // Kräfteverhältnis darunter; im Tutorial gibt es keinen Wettstreit.
+            bool contest = _host.GamePanel(Player) == null && !seen.Settings.Calm;
+            _power.Show(contest ? Descriptions.PowerShare(seen) : (float?)null,
+                barAt - Gaze * Vector3.up * (text * 1.7f), text, Gaze);
 
             if (_lesson != null)
             {

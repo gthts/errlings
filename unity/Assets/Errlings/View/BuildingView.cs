@@ -192,6 +192,8 @@ namespace Errlings.View
                         if (b.Stored[g] >= b.Type.PerGoodCapacity) full += IconText.Of(g);
                 if (full.Length > 0) text += "\nvoll: " + full;
             }
+            // Über gegnerischen Häusern steht nichts: Das ist sein Geheimnis.
+            if (!Own) text = "";
             text = text.TrimEnd();
             _label.Write(text, b.SinceHit < 4f ? Style.Bad * 0.8f : Style.Ink);
             _labelRoot.localPosition = new Vector3(0, Top + (done ? 0.85f : 0.2f), 0);
@@ -202,9 +204,7 @@ namespace Errlings.View
             _missing.SetActive(Unstaffed);
             if (SecretLayer != 0)
             {
-                // Den Zustand nach einem Treffer darf auch der Angreifer sehen.
-                int label = b.SinceHit < 4f ? 0 : SecretLayer;
-                foreach (var t in _labelRoot.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = label;
+                foreach (var t in _labelRoot.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = SecretLayer;
                 _cloud.layer = _missing.layer = SecretLayer;
             }
             _throw.SetActive(Throwing.HasValue);
@@ -278,7 +278,7 @@ namespace Errlings.View
                         c.transform.localScale = Vector3.one * 0.8f;
                     }
                     // Auf Baustellen nennt schon das Bauschild die Mengen.
-                    if (!Building.IsComplete) { row++; continue; }
+                    if (!Building.IsComplete || !Own) { row++; continue; }
                     var tag = new GameObject("zahl");
                     tag.transform.SetParent(holder, false);
                     // Über Dachhöhe, sonst schneidet das Schild ins Haus.
@@ -287,6 +287,9 @@ namespace Errlings.View
                     int limit = holder == _outputs ? type.OutputCapacity : type.InputCapacity;
                     new IconSign(tag.transform, 0.22f).Write($"{n}/{limit} {IconText.Of(good)}", Style.Ink);
                     tag.GetComponent<Billboard>().TextHeight = 0.22f;
+                    // Zu zweit am Brett sieht nur der Besitzer die Mengen.
+                    if (SecretLayer != 0)
+                        foreach (var t in tag.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = SecretLayer;
                 }
                 row++;
             }

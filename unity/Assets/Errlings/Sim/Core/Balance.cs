@@ -53,7 +53,9 @@ namespace Errlings.Sim
         public const float HareSpeed = 0.55f, HareFleeSpeed = 2.6f;
         public const float HareSmellRange = 4f;
         /// <summary>Anteil der Wege, die in Richtung eines Feldes führen.</summary>
-        public const float HareCurious = 0.3f;
+        public const float HareCurious = 0.55f;
+        /// <summary>So viele Schritte geht er einem gefundenen Weg nach, bevor er neu überlegt.</summary>
+        public const int HareLeg = 8;
         public const float HareStayMin = 60f, HareStayMax = 130f;
         /// <summary>So lange lässt ein satter oder verjagter Hase Felder links liegen.</summary>
         public const float HareFullSeconds = 60f;

@@ -181,3 +181,8 @@ hinteren Brettecke zeigt Sonne bzw. Mond. Die Färbung setzt der globale Shaderw
 - **Wecken** hält 40 Sekunden vor, dann darf der Geweckte wieder ins Bett.
 - **Nachtangriff** (nur „Schwer“): nach der Schonzeit, wenn wache gegnerische Raufbolde plus dreifach gezählte
   Turmwachen höchstens halb so viele sind wie die eigene Truppe; die weckt der Gegner dafür einzeln.
+
+## Kräftebalken und Geheimnisse
+
+Unter der Warenleiste vergleicht ein Balken grob beide Völker (blau links, rot rechts): Errling 1, fertiges Gebäude
+ohne Hafen 2, Raufbold zusätzlich 3. Im Tutorial fehlt er. Schilder über Gebäuden sieht nur der Besitzer.

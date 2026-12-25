@@ -40,6 +40,7 @@ internal static class Program
         Run("Brauner Boden gibt halben Feldertrag", PoorSoil);
         Run("Boten beliefern Baustellen vor Werkstätten", SitesFirst);
         Run("Hasen-Kängurus fressen die Ernte, Wache und Zaun helfen", Hares);
+        Run("Kaningos finden auf kleinen Karten zu den Feldern", HaresFindFields);
         Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -210,6 +211,24 @@ internal static class Program
         var calm = new Simulation(new MatchSettings { Seed = 4, Calm = true });
         Run(calm, 900);
         Check(calm.Hares.Hares.Count == 0, "Hasen im Tutorial");
+    }
+
+    // Gemeldet: Auf kleinen Karten irrten sie umher und kamen nie an der Landenge vorbei.
+    private static void HaresFindFields()
+    {
+        int visited = 0;
+        const int maps = 16;
+        for (int seed = 1; seed <= maps; seed++)
+        {
+            var sim = new Simulation(new MatchSettings { Seed = seed, Size = MapSize.Klein });
+            var at = sim.Map.FindNear(sim.TownHall(0).Center.ToCell(), 16, c => sim.CanPlace(BuildingKind.Field, c)).Value;
+            var field = sim.AddBuilding(BuildingKind.Field, 0, at, true);
+            bool seen = false;
+            Run(sim, 900, s => seen |= field.Hares > 0);
+            if (seen) visited++;
+        }
+        Console.WriteLine($"      Kleine Karten mit Besuch am Feld: {visited} von {maps}");
+        Check(visited >= maps * 3 / 4, $"nur {visited} von {maps} Feldern besucht");
     }
 
     private static void Maps()

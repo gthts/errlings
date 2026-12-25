@@ -1008,6 +1008,9 @@ namespace Errlings.Play
             yield return Frames(20);
             yield return Shot("14-hasen");
 
+            Check(P.Power.Visible && Mathf.Abs(P.Power.Share - Errlings.Logic.Descriptions.PowerShare(sim)) < 0.05f,
+                $"Kräftebalken zeigt das Verhältnis ({P.Power.Share:0.00})");
+
             // Ganz nah am Rathaus: Seine hohe Tafel muss trotzdem ganz im Bild sein.
             P.SelectTool(Tool.Hand);
             P.View.Center = Ground(hall.Center);
@@ -1021,7 +1024,7 @@ namespace Errlings.Play
                 yield return Frames(10);
                 float upper = App.Screen.WorldToViewportPoint(card.Root.transform.TransformPoint(new Vector3(0, card.Height / 2, 0))).y;
                 float lower = App.Screen.WorldToViewportPoint(card.Root.transform.TransformPoint(new Vector3(0, -card.Height / 2, 0))).y;
-                Check(upper <= 1f && lower >= 0.188f, $"Rathaustafel ganz im Bild ({lower:0.00} bis {upper:0.00})");
+                Check(upper <= 1f && lower >= 0.23f, $"Rathaustafel ganz im Bild ({lower:0.00} bis {upper:0.00})");
                 yield return Shot("15-rathaus-nah");
             }
             App.Sound.Requested = null;
