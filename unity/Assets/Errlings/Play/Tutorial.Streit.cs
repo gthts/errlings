@@ -20,7 +20,7 @@ namespace Errlings.Play
                     foreach (var e in _sim.Errlings)
                         if (e.Faction == 0 && !e.IsChild && Fighters() < 2) e.IsFighter = true;
                 };
-            Add("Krieg kostet", "Raufbolde wollen jeden Tag 1 Gold Sold,\nsonst hören sie auf. Wer zur Fahne\nzieht, nimmt ein Brot mit. Schäden\nflickt man: Errlinge auf das Haus setzen,\nauch mehrere. Das Material bringt ein Bote.");
+            Add("Krieg kostet", "Raufbolde wollen jeden Tag 1 Gold Sold,\nsonst hören sie auf. Wer raufen\ngeht, nimmt ein Brot mit. Schäden\nflickt man: Errlinge auf das Haus setzen,\nauch mehrere. Das Material bringt ein Bote.");
             Add("Wachturm", "Baut einen Wachturm. Er wirft mit\nMatsch und Steinen, die ein Bote\nbringen muss.",
                 () => Has(BuildingKind.Watchtower, true)).Skip = () => Finish(BuildingKind.Watchtower);
             var watch = Add("Turmwache", "Ohne Wache wirft der Turm nicht. Setzt\neinen Errling hinein, am besten einen\nRaufbold: Er wirft doppelt so schnell\n(zwei Matschkugeln über dem Turm).",
@@ -90,6 +90,9 @@ namespace Errlings.Play
                 () => _outpost.Destroyed);
             fall.Enter = () => Show(_outpost.Center, 16);
             fall.Skip = () => _sim.RemoveBuilding(_outpost);
+
+            Add("Wer liegt vorn?", "Im Spiel steht unter den Vorräten ein\nBalken: Blau links, Rot rechts. Je länger\neine Farbe, desto stärker das Dorf. Es\nzählen Errlinge, Häuser und vor allem\nRaufbolde.").Enter = () => Show(_sim.TownHall(0).Center);
+            _powerFrom = _steps.Count - 1;
 
             Add("Gut gerauft!", "Im Spiel gewinnt, wer beim anderen alle\nHäuser und Errlinge vertreibt. Vergesst\ndie Marken nicht wieder. Viel Glück!").Enter = () =>
             {

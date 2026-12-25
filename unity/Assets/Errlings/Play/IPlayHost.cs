@@ -31,6 +31,8 @@ namespace Errlings.Play
         /// Eine neue Tafel will gelesen werden: Solange bewirken die Spieler nichts. Übriger Anteil, 0 bis 1.
         /// </summary>
         float ReadingLeft(int player);
+        /// <summary>Will das Tutorial dieses Spielers den Kräftebalken zeigen?</summary>
+        bool ShowsPowerBar(int player);
     }
 
     /// <summary>Alles, was ein <see cref="PlayerController"/> vom Spiel braucht.</summary>

@@ -91,10 +91,13 @@ namespace Errlings.Logic
             }
             if (b.Type.IsStorage)
             {
+                // Knapp halten: Je kürzer die Tafel, desto größer ihre Schrift.
                 text += $"\nBoten im Dorf: {Jobs(sim, b.Faction, JobKind.Carrier)}";
                 text += $"\nLager {b.Stored.Total}/{b.Type.StorageCapacity}";
-                if (b.Type.PerGoodCapacity > 0) text += $"\nje Ware höchstens {b.Type.PerGoodCapacity}";
-                foreach (var (good, n) in b.Stored.Items()) text += $"\n{GoodTokens.Of(good)} {Goods.Name(good)}: {n}";
+                if (b.Type.PerGoodCapacity > 0) text += $" (je Ware {b.Type.PerGoodCapacity})";
+                int column = 0;
+                foreach (var (good, n) in b.Stored.Items())
+                    text += (column++ % 3 == 0 ? "\n" : "   ") + $"{GoodTokens.Of(good)} {n}";
             }
             if (b.Type.Kind == BuildingKind.BrawlSchool)
             {

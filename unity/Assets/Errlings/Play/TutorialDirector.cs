@@ -89,6 +89,7 @@ namespace Errlings.Play
             // Die Welt kann ihren Platz noch wechseln (später Dazugekommene): erst beim Aufruf nachschlagen.
             s.Tutorial = new Tutorial(chapter, s.Sim, new[] { learner }, () => Leave(_sessions.IndexOf(s)),
                 next => Continue(_sessions.IndexOf(s), next), _sessions.Count > 1);
+            s.Tutorial.OtherBusy = () => OtherBusy(_sessions.IndexOf(s));
         }
 
         /// <summary>Nur die eigene Welt wechselt das Kapitel; der andere bleibt, wo er ist.</summary>
@@ -104,13 +105,19 @@ namespace Errlings.Play
             Teach(index, chapter);
         }
 
-        /// <summary>Wer aufhört, darf weiterspielen und helfen, bis auch der andere fertig ist.</summary>
+        /// <summary>
+        /// Lernt der andere noch? Die Brille genügt: Ein abgelegter Controller bricht sein Tutorial nicht ab.
+        /// </summary>
+        private bool OtherBusy(int index) =>
+            _sessions.Count > 1 && _sessions[1 - index].Tutorial != null && _stage.Present(1 - index);
+
+        /// <summary>Wer fertig ist, schaut zu, bis auch der andere fertig ist.</summary>
         private void Leave(int index)
         {
             _sessions[index].Tutorial = null;
-            // Auf eine Brille, die niemand benutzt, wird nicht gewartet.
-            if (_sessions.Count == 1 || _sessions[1 - index].Tutorial == null || !_players[1 - index].Active) _stage.ShowTitle();
-            else _players[index].Toast("Fertig! Mit X kannst du dem anderen helfen.", 8f);
+            if (!OtherBusy(index)) { _stage.ShowTitle(); return; }
+            _players[index].Spectating = true;
+            _players[index].Toast("Fertig! Du schaust jetzt dem anderen zu. X halten zeigt dein Dorf.", 8f);
         }
     }
 }

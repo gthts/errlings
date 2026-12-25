@@ -49,7 +49,7 @@ internal static class LogikTests
         var e = sim.Errlings[0];
         Check(Descriptions.Describe(sim, e).StartsWith("Wesen: " + Traits.Name(e.Trait) + "\nist "), "Errling");
         var hall = Descriptions.Describe(sim, sim.TownHall(0));
-        Check(hall.Contains("Boten im Dorf: 0") && hall.Contains("{Log} Stämme: 16"), "Rathaus: " + hall);
+        Check(hall.Contains("Boten im Dorf: 0") && hall.Contains("{Log} 16   "), "Rathaus: " + hall);
         Check(Descriptions.Describe(sim, Raise(sim, BuildingKind.Sawmill, false)).Contains("im Bau: 0 %"), "Baustelle");
         var home = Descriptions.Describe(sim, Raise(sim, BuildingKind.House, true));
         Check(home.Contains("Nachwuchs unterwegs"), "Wohnhaus: " + home);

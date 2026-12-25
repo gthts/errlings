@@ -32,6 +32,7 @@ namespace Errlings.Audio
             public float Work, Scuffle;
             public bool Night;
             /// <summary>Wann aus einem verstopften Haus wieder gemeckert bzw. gegrollt wird (je Gebäude-Id).</summary>
+            public float MoanGap;
             public readonly Dictionary<int, float> Moan = new Dictionary<int, float>(), Rumble = new Dictionary<int, float>();
             /// <summary>Gähner mit Restzeit, damit abends nicht alle im selben Augenblick gähnen.</summary>
             public readonly List<(float wait, Vec2 at, int voice)> Yawns = new List<(float, Vec2, int)>();
@@ -186,19 +187,24 @@ namespace Errlings.Audio
             }
         }
 
-        /// <summary>Wer wegen Warenstau nicht weiterarbeiten kann, meckert alle paar Sekunden.</summary>
+        /// <summary>
+        /// Wer wegen Warenstau nicht weiterarbeiten kann, meckert ab und zu: je Haus alle halbe Minute, und auch
+        /// bei vielen klemmenden Häusern nie öfter als alle zwölf Sekunden.
+        /// </summary>
         private void Complain(Simulation sim, float dt)
         {
+            _here.MoanGap -= dt;
             foreach (var b in sim.Buildings)
             {
                 if (Owners(b.Faction) == 0 || !b.Jammed) continue;
                 _here.Moan.TryGetValue(b.Id, out float wait);
-                if ((wait -= dt) <= 0)
+                if ((wait -= dt) <= 0 && _here.MoanGap <= 0)
                 {
+                    _here.MoanGap = 12f;
                     var worker = sim.Errlings.Find(e => !e.Gone && e.HeldBy < 0 && e.Activity == null &&
                                                         e.Job.Kind == JobKind.Workshop && e.Job.Building == b);
                     if (worker != null) At(Owners(b.Faction), Sound.Moan, worker.Position, 0.9f, worker.Id);
-                    wait = Random.Range(5f, 8f);
+                    wait = Random.Range(25f, 40f);
                 }
                 _here.Moan[b.Id] = wait;
             }

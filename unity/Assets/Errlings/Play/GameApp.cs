@@ -209,6 +209,8 @@ namespace Errlings.Play
         /// <summary>Lesepause in der ersten Welt (für Tests).</summary>
         public bool Reading => ReadingLeft(0) > 0;
 
+        public bool ShowsPowerBar(int player) => SessionOf(player)?.Tutorial?.ShowsPowerBar == true;
+
         public float ReadingLeft(int player)
         {
             var lessons = SessionOf(player)?.Tutorial;

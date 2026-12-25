@@ -74,6 +74,8 @@ namespace Errlings.Play
         public PlayerController Mate;
         /// <summary>Hält X: Das eigene Brett zeigt, was der andere sieht.</summary>
         public bool Peeking { get; private set; }
+        /// <summary>Fertig mit dem Tutorial: schaut von selbst beim anderen zu, X zeigt dann das eigene Dorf.</summary>
+        public bool Spectating;
         /// <summary>Der Ausschnitt, den dieser Spieler gerade sieht.</summary>
         public PlayerView Shown => Peeking ? Mate.View : View;
         /// <summary>Wo der Zeiger steht und was er zeigt, für den Mitspieler.</summary>
@@ -165,6 +167,7 @@ namespace Errlings.Play
             CancelAll();
             Tool = Tool.Hand;
             Turning = false;
+            Spectating = false;
             LookGoal = 0;
             _look.Clear();
             View.Center = new Vector3(home.X, 0, home.Y);
@@ -235,7 +238,7 @@ namespace Errlings.Play
 
             // Während eine neue Tutorialtafel gelesen wird oder man beim anderen zuschaut, wird nichts bewirkt.
             bool reading = _host.ReadingLeft(Player) > 0 && _gamePanel == null;
-            Peeking = !reading && _gamePanel == null && (state.Held & Buttons.Peek) != 0 && MateThere;
+            Peeking = !reading && _gamePanel == null && ((state.Held & Buttons.Peek) != 0) != Spectating && MateThere;
             if ((pushed & Buttons.Peek) != 0 && !MateThere)
                 Toast(_host.CanSee ? "Kein Mitspieler da." : "Gegeneinander schaut man sich nicht zu.", 2f);
             if ((reading || Peeking) && !_locked) CancelAll();
@@ -584,7 +587,7 @@ namespace Errlings.Play
             var near = Near();
             if (Peeking)
             {
-                _hint.Write($"Du siehst, was Spieler {Mate.Player + 1} sieht.");
+                _hint.Write($"Du siehst, was Spieler {Mate.Player + 1} sieht." + (Spectating ? "\nX halten: dein Dorf." : ""));
                 // Hinten über dem Brett: Vorne liegt die Tafel des anderen.
                 _hint.Place(Shown.Center - near * Shown.Span * 0.25f + Vector3.up * Shown.Span * 0.13f, Shown.Span * 0.029f, Gaze);
             }
@@ -601,8 +604,11 @@ namespace Errlings.Play
             var barAt = HudAt;
             _hud.Place(barAt, text, Gaze);
             // Kräfteverhältnis darunter; im Tutorial gibt es keinen Wettstreit.
-            bool contest = _host.GamePanel(Player) == null && !seen.Settings.Calm;
-            _power.Show(contest ? Descriptions.PowerShare(seen) : (float?)null,
+            bool contest = _host.GamePanel(Player) == null &&
+                           (!seen.Settings.Calm || _host.ShowsPowerBar(Peeking ? Mate.Player : Player));
+            // Der Balken ist blau gegen rot; im Dorf des zweiten Spielers trägt Volk 0 Rot.
+            float share = contest ? Descriptions.PowerShare(seen) : 0;
+            _power.Show(contest ? (seen.Settings.OtherSide ? 1f - share : share) : (float?)null,
                 barAt - Gaze * Vector3.up * (text * 1.7f), text, Gaze);
 
             if (_lesson != null)

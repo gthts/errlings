@@ -17,7 +17,7 @@ namespace Errlings.Play
                 "Abgelenkt! Schnell mit dem Zeigefinger kitzeln, dann arbeitet er weiter."),
             ((s, f) => s.Errlings.Exists(e => e.Faction == f && e.IsAsleep), "Errlinge schlafen nach langer Arbeit. Das ist normal."),
             ((s, f) => s.Errlings.Exists(e => e.Faction == f && e.Mood < 45),
-                "Hängende Haare heißen schlechte Laune: kitzeln oder andere Arbeit geben."),
+                "Gelbe Haare heißen schlechte Laune: kitzeln oder andere Arbeit geben."),
             ((s, f) => s.Buildings.Exists(b => b.Faction == f && b.StuckSeconds > Balance.StuckCloudSeconds),
                 "Gewitterwolke: Mit der Lupe nachsehen, was dem Haus fehlt."),
             ((s, f) => s.Time > 420 && s.TownHall(f)?.Level == 1,

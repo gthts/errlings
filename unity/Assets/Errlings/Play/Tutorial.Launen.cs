@@ -50,7 +50,7 @@ namespace Errlings.Play
                 Show(_strays[0].Position, 16);
             };
 
-            var sad = Add("Trübsal", "Einer ist traurig, sein Haar hängt.\nKitzeln hebt die Laune. Aber nicht\ndauernd, sonst nervt es.",
+            var sad = Add("Trübsal", "Einer ist traurig, sein Haar ist gelb.\nKitzeln hebt die Laune. Aber nicht\ndauernd, sonst nervt es.",
                 () => _sad.Mood >= 42);
             sad.Skip = () => _sad.Mood = 60;
             sad.Enter = () =>

@@ -517,6 +517,10 @@ namespace Errlings.Play
             }
             yield return Passed(11);
             yield return Frames(5);
+            Check(App.Tutorial.StepTitle == "Wer liegt vorn?" && P.Power.Visible, "der Kräftebalken wird erklärt und gezeigt");
+            yield return Shot("v09-balken");
+            yield return Click(P.ShownLesson.EntryPosition(0));
+            yield return Read();
             yield return Click(P.ShownLesson.EntryPosition(0));
             Check(App.Tutorial != null && App.Tutorial.Chapter == 3, "weiter mit Teil 4");
         }
@@ -840,6 +844,16 @@ namespace Errlings.Play
                 }
                 Check(all, $"Teil {chapter + 1} im anderen Dorf erfüllbar:{open}");
             }
+            // Wer fertig ist, schaut von selbst zu; das Tutorial des anderen läuft weiter.
+            var still = App.SessionOf(0).Tutorial;
+            App.SessionOf(1).Tutorial.Next();
+            yield return Frames(10);
+            Check(App.Phase == Phase.Playing && App.SessionOf(0).Tutorial == still && other.Spectating && other.Peeking,
+                "nach dem Ende schaut man beim anderen zu");
+            mate.State.Held = Buttons.Peek;
+            yield return Frames(5);
+            Check(!other.Peeking, "X zeigt dem Zuschauer das eigene Dorf");
+            mate.State.Held = Buttons.None;
             other.Input = null;
             yield return Frames(3);
         }

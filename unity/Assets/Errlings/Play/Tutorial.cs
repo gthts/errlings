@@ -60,6 +60,12 @@ namespace Errlings.Play
         public int Index { get; private set; }
         public int Count => _steps.Count;
 
+        private int _powerFrom = int.MaxValue;
+        /// <summary>Ab der Erklärung zeigt auch das Tutorial den Kräftebalken.</summary>
+        public bool ShowsPowerBar => Index >= _powerFrom;
+        /// <summary>Lernt der andere noch in seinem eigenen Dorf? Dann schaut man nach dem Ende zu.</summary>
+        public Func<bool> OtherBusy;
+
         public Tutorial(int chapter, Simulation sim, PlayerController[] players, Action finish, Action<int> next, bool pairs)
         {
             Chapter = chapter;
@@ -226,7 +232,7 @@ namespace Errlings.Play
             bool last = Index + 1 == _steps.Count;
             if (last && Chapter + 1 < Chapters.Length)
                 entries.Add(new MenuEntry("Weiter mit Teil " + (Chapter + 2), () => _continue(Chapter + 1)));
-            if (last) entries.Add(new MenuEntry("Zum Start", _finish));
+            if (last) entries.Add(new MenuEntry(OtherBusy?.Invoke() == true ? "Zuschauen" : "Zum Start", _finish));
             else if (step.Done == null || Solved) entries.Add(new MenuEntry("Weiter", Next));
             else entries.Add(new MenuEntry("Überspringen", SkipStep));
             return ($"{Index + 1}/{_steps.Count}  {Neighbours(step.Title)}", Neighbours(step.Text), entries, _revision, Solved);

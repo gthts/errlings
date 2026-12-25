@@ -1,5 +1,13 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 45
+
+Unzufriedene erkennt man laut allen Texten am gelben Haar. „Krieg kostet“ nennt die Fahne nicht mehr vorab. Am Ende
+des Raufen-Tutorials wird der Kräftebalken erklärt und gezeigt. Wer das Tutorial zu zweit beendet, schaut dem anderen
+zu (X zeigt das eigene Dorf); ein abgelegter Controller bricht dessen Tutorial nicht mehr ab. Lagertafeln sind kürzer
+und damit größer. Meckern bei Warenstau: je Haus alle 25 bis 40 s, insgesamt höchstens alle 12 s. Kinder waren schon
+vorher vor Matsch sicher.
+
 ## Prototyp 44
 
 Warnungen: Sind weniger Portionen da als Errlinge, wird die Essenszahl rot und einmal „Das Essen wird knapp!“

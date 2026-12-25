@@ -5,7 +5,7 @@ namespace Errlings.View
 {
     /// <summary>
     /// Darstellung eines Errlings. Die Frisur ist zugleich Stimmungsbarometer: aufrecht und frischgrün
-    /// bei guter Laune, hängend und gelblich, wenn es ihm schlecht geht.
+    /// bei guter Laune, gelb, wenn es ihm schlecht geht.
     /// </summary>
     public sealed class ErrlingView
     {

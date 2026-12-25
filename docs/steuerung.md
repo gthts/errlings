@@ -54,3 +54,7 @@
 
 Folgenreiche Menüeinträge (bauen, aufwerten, abreißen, Lieferfaden lösen) führt erst 1 Sekunde gehaltener Trigger
 aus; ein grüner Balken füllt sich. Solche Einträge tragen links das Halte-Symbol (`IconKind.Hold`). Abrutschen oder Loslassen bricht ab (`MenuEntry.Hold`).
+
+## Nach dem Tutorial zu zweit
+
+Wer zuerst fertig ist, schaut von selbst beim anderen zu. X halten zeigt dann das eigene Dorf.

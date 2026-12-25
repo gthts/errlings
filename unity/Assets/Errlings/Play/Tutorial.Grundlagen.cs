@@ -52,7 +52,7 @@ namespace Errlings.Play
             With(Add("Steine", "Setzt einen zweiten Errling\nauf einen grauen Felsen.", () => Working(JobKind.Mine)), () => Gather(JobKind.Mine, NodeKind.Rock));
             With(Personal("Werkzeug wählen", "Tasten 1 und 2 blättern durch die\nWerkzeuge. Bleibt bei der Lupe stehen,\nnach zwei Sekunden habt ihr sie.",
                 p => p.Tool == Tool.Lens), () => Each(p => p.SelectTool(Tool.Lens)));
-            Personal("Nachsehen", "Zeigt fünf Sekunden lang mit der Lupe\nauf denselben Errling. Sein Haar verrät\ndie Laune: hängt es, ist er unzufrieden.",
+            Personal("Nachsehen", "Zeigt fünf Sekunden lang mit der Lupe\nauf denselben Errling. Gelbes Haar\nheißt: Er ist unzufrieden.",
                 p => p.LookedAtErrling >= LookSeconds).Keep = AskToLook;
             With(Add("Ein Feld planen", "Wählt das Werkzeug Bauplan,\ndann „Feld“, und setzt es\nauf eine freie Wiese.",
                 () => Has(BuildingKind.Field, false)), () => Plot(BuildingKind.Field));

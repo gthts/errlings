@@ -55,7 +55,7 @@ Wachturm brauchen Rathaus Stufe 2 (8 Bretter, 6 Steine, 6 Gold, also Hafen).
 - **Wesen** (je Errling eines): tierlieb, verrückt nach Tratsch, schreckhaft, verträumt, fleißig, Schlafmütze,
   Frühaufsteher, Naschkatze, kitzlig, sensibel.
 - **Laune** 0–100 bestimmt das Arbeitstempo (60–120 %). Die **Frisur** zeigt sie: aufrecht und grün = gut,
-  hängend und gelblich = schlecht.
+  gelb = schlecht.
 - **Müde** nach 8 Spielstunden (1 h = 25 s): heimgehen, essen, 3,5 h schlafen. Ausgeschlafen und gut gelaunt
   kehren sie meist zur Arbeit zurück.
 - **Langeweile** nach 4 h gleicher Arbeit kostet Laune; Auftrag wechseln hilft.
