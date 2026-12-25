@@ -109,6 +109,15 @@ namespace Errlings.Play
                 case SimEventKind.Hungry:
                     Note(IconKind.Food, 1.3f, 0.5f, 3f, "Jemand hat nichts zu essen!");
                     break;
+                case SimEventKind.FoodLow:
+                    Note(IconKind.Food, 1.5f, 0.7f, 4f, "Das Essen wird knapp!");
+                    break;
+                case SimEventKind.SiteStalled:
+                    var site = s.Sim.FindBuilding(ev.SubjectId)?.Type.Name;
+                    var good = (Good)(ev.Detail - 1);
+                    if (site == null) break;
+                    Note(IconText.Icon(good), 1.5f, 0.7f, 4f, $"Baustelle {site} steht still. Es fehlt: {Goods.Name(good)}");
+                    break;
                 case SimEventKind.Defeated:
                     world.Dust(ev.Position, 6, 0.3f);
                     Loss(own, "Ein Errling wurde vertrieben!", ev.Position, n =>

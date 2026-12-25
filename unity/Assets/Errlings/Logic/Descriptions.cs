@@ -186,9 +186,12 @@ namespace Errlings.Logic
         {
             var mine = sim.Errlings.FindAll(e => e.Faction == faction);
             int idle = mine.FindAll(e => !e.IsChild && e.Job.Kind == JobKind.Idle && e.Activity == null).Count;
+            // Weniger Portionen als Mäuler: Die Zahl wird rot.
+            int food = sim.FoodStock(faction);
+            var stock = !sim.Settings.Calm && food < mine.Count ? $"<color=#c4392f>{food}</color>" : food.ToString();
             return $"{{Log}} {sim.StockOf(faction, Good.Log)}   {{Plank}} {sim.StockOf(faction, Good.Plank)}   " +
                    $"{{Stone}} {sim.StockOf(faction, Good.Stone)}   {{Gold}} {sim.StockOf(faction, Good.Gold)}\n" +
-                   $"{{Food}} {sim.FoodStock(faction)}   {{Person}} {mine.Count}   {{Idle}} {idle}   {StoreUse(sim, faction)}";
+                   $"{{Food}} {stock}   {{Person}} {mine.Count}   {{Idle}} {idle}   {StoreUse(sim, faction)}";
         }
     }
 }

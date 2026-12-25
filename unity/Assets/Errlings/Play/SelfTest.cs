@@ -1027,6 +1027,14 @@ namespace Errlings.Play
                 Check(upper <= 1f && lower >= 0.23f, $"Rathaustafel ganz im Bild ({lower:0.00} bis {upper:0.00})");
                 yield return Shot("15-rathaus-nah");
             }
+
+            // Ohne Essen wird die Zahl in der Warenleiste rot.
+            foreach (var b in sim.Buildings)
+                if (b.Faction == 0)
+                    foreach (var g in Errlings.Sim.Goods.All)
+                        while (b.Stored.TryRemove(g) || b.Outputs.TryRemove(g)) { }
+            yield return Frames(90);
+            yield return Shot("16-essen-knapp");
             App.Sound.Requested = null;
         }
     }

@@ -1,5 +1,11 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 44
+
+Warnungen: Sind weniger Portionen da als Errlinge, wird die Essenszahl rot und einmal „Das Essen wird knapp!“
+gemeldet (erneut erst, wenn zwischendurch wieder Vorrat da war). Eine Baustelle, bei der 60 s lang kein Material
+ankommt, wird einmal gemeldet (höchstens eine Meldung je Minute). Im Tutorial schweigt beides.
+
 ## Prototyp 43
 
 Die Tafel eines fertigen Wohnhauses sagt, ob Nachwuchs unterwegs ist (in Prozent) oder was fehlt: freies Bett,

@@ -41,6 +41,7 @@ internal static class Program
         Run("Boten beliefern Baustellen vor Werkstätten", SitesFirst);
         Run("Hasen-Kängurus fressen die Ernte, Wache und Zaun helfen", Hares);
         Run("Kaningos finden auf kleinen Karten zu den Feldern", HaresFindFields);
+        Run("Warnung bei knappem Essen und stillstehender Baustelle", SupplyWarnings);
         Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -229,6 +230,32 @@ internal static class Program
         }
         Console.WriteLine($"      Kleine Karten mit Besuch am Feld: {visited} von {maps}");
         Check(visited >= maps * 3 / 4, $"nur {visited} von {maps} Feldern besucht");
+    }
+
+    private static void SupplyWarnings()
+    {
+        var sim = new Simulation(new MatchSettings { Seed = 3 });
+        var at = sim.Map.FindNear(sim.TownHall(0).Center.ToCell(), 16, c => sim.CanPlace(BuildingKind.House, c)).Value;
+        sim.AddBuilding(BuildingKind.House, 0, at, false);
+        // Alle Vorräte weg.
+        foreach (var b in sim.Buildings)
+            if (b.Faction == 0)
+                foreach (var g in Goods.All)
+                    while (b.Stored.TryRemove(g) || b.Outputs.TryRemove(g)) { }
+        int food = 0, stalled = 0;
+        Run(sim, 300, s =>
+        {
+            foreach (var ev in s.Events)
+            {
+                if (ev.Faction != 0) continue;
+                if (ev.Kind == SimEventKind.FoodLow) food++;
+                if (ev.Kind == SimEventKind.SiteStalled) stalled++;
+            }
+            s.Events.Clear();
+        });
+        Check(food == 1, $"Essenswarnung {food} mal statt einmal");
+        Check(stalled == 1, $"Baustellenwarnung {stalled} mal statt einmal");
+        Check(Errlings.Logic.Descriptions.Status(sim, 0).Contains("<color="), "Essenszahl ist nicht rot");
     }
 
     private static void Maps()

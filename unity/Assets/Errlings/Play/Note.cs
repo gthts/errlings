@@ -54,7 +54,7 @@ namespace Errlings.Play
             {
                 if (result.Length > 0) result.Append('\n');
                 // Passt die Zeile, bleiben ihre Abstände erhalten; Symbole zählen nur wie ein Zeichen.
-                if (Regex.Replace(line, @"\{\w+\}", "#").Length <= columns) { result.Append(line); continue; }
+                if (Regex.Replace(Regex.Replace(line, "<[^>]*>", ""), @"\{\w+\}", "#").Length <= columns) { result.Append(line); continue; }
                 int used = 0;
                 foreach (var word in line.Split(' '))
                 {

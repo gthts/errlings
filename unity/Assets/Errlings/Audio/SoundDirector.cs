@@ -271,6 +271,7 @@ namespace Errlings.Audio
                 case SimEventKind.Hurt: At(Sound.Hit, ev.Position, 0.6f); break;
                 case SimEventKind.Trained: Tell(Owners(ev.Faction), Sound.Drill); break;
                 case SimEventKind.Repaired: Tell(Owners(ev.Faction), Sound.Mended); break;
+                case SimEventKind.FoodLow:
                 case SimEventKind.Hungry: Tell(Owners(ev.Faction), Sound.Growl, 0.6f); break;
                 case SimEventKind.Unpaid: Tell(Owners(ev.Faction), Sound.NoPay); break;
                 case SimEventKind.PaySoon: Tell(Owners(ev.Faction), Sound.NoPay, 0.6f); break;

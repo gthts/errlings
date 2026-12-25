@@ -186,3 +186,8 @@ hinteren Brettecke zeigt Sonne bzw. Mond. Die Färbung setzt der globale Shaderw
 
 Unter der Warenleiste vergleicht ein Balken grob beide Völker (blau links, rot rechts): Errling 1, fertiges Gebäude
 ohne Hafen 2, Raufbold zusätzlich 3. Im Tutorial fehlt er. Schilder über Gebäuden sieht nur der Besitzer.
+
+## Warnungen
+
+Weniger Portionen als Errlinge: Die Essenszahl wird rot, dazu einmal „Das Essen wird knapp!“. Baustelle 60 s ohne
+neues Material: einmal „Baustelle … steht still. Es fehlt: …“ (höchstens eine je Minute). Nicht im Tutorial.

@@ -91,7 +91,7 @@ namespace Errlings.Sim
             Rng = new Rng(settings.Seed * 31 + 5);
             _paths = new Pathfinder(Map);
             var rules = new System.Collections.Generic.List<ISimSystem>
-                { new RaidSystem(), new StuckSystem(), Population, new PaySystem() };
+                { new RaidSystem(), new StuckSystem(), Population, new PaySystem(), new SupplyWarningSystem() };
             rules.Add(new DefeatSystem());
             rules.Add(new PracticeStoreSystem());
             _everySecond = rules.ToArray();

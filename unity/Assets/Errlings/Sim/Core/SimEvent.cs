@@ -3,7 +3,8 @@ namespace Errlings.Sim
     public enum SimEventKind
     {
         Harvested, Delivered, Produced, BuildingPlaced, BuildingFinished, BuildingDestroyed, TreeFelled, Splash, Gossip, Stork,
-        Giggle, Grumble, Scare, WakeUp, Born, Defeated, Throw, Trained, Gold, ShipHorn, Upgrade, Eat, Hungry, Victory, Batter, Yawn, Unpaid, Repaired, Hurt, Deserted, PaySoon
+        Giggle, Grumble, Scare, WakeUp, Born, Defeated, Throw, Trained, Gold, ShipHorn, Upgrade, Eat, Hungry, Victory, Batter, Yawn, Unpaid, Repaired, Hurt, Deserted, PaySoon,
+        FoodLow, SiteStalled
     }
 
     /// <summary>Flüchtige Meldung der Simulation an Darstellung und Ton.</summary>
