@@ -41,6 +41,29 @@ namespace Errlings.Logic
             }
             if (!b.IsComplete) text += $"\nim Bau: {b.Progress * 100:0} %";
             else if (b.Type.Beds > 0) text += $"\n{b.Type.Beds} Betten";
+            if (b.IsComplete && b.Type.Recipe != null)
+            {
+                var recipe = b.Type.Recipe;
+                string needs = "";
+                foreach (var (good, n) in recipe.Inputs.Items()) needs += $"{n} {GoodTokens.Of(good)} ";
+                text += needs.Length > 0 ? $"\n{needs}ergibt {recipe.Amount} {GoodTokens.Of(recipe.Output)}" : "";
+                foreach (var (good, _) in recipe.Inputs.Items())
+                    text += $"\nEingang: {b.Inputs[good]}/{b.Type.InputCapacity} {GoodTokens.Of(good)}";
+                text += $"\nAusgang: {b.Outputs[recipe.Output]}/{b.Type.OutputCapacity} {GoodTokens.Of(recipe.Output)}";
+            }
+            if (!b.IsComplete)
+            {
+                text += "\nMaterial:";
+                foreach (var (good, n) in b.Type.Cost.Items()) text += $" {b.Materials[good]}/{n} {GoodTokens.Of(good)}";
+            }
+            if (b.Type.Kind == BuildingKind.TownHall && b.Level < 2)
+            {
+                text += "\nAufwerten kostet:";
+                foreach (var (good, n) in UpgradeTownHall.Cost.Items()) text += $" {n} {GoodTokens.Of(good)}";
+            }
+            if (b.Type.Kind == BuildingKind.Field && b.IsComplete && !b.Fenced)
+                text += $"\nZaun kostet: {Balance.FencePlanks} {GoodTokens.Of(Good.Plank)}";
+            if (b.DeliveryTarget != null) text += "\nLieferfaden: " + b.DeliveryTarget.Type.Name;
             if (b.Type.MaxWorkers > 0 && b.IsComplete)
             {
                 var kind = b.Type.Kind == BuildingKind.BrawlSchool ? JobKind.Train :

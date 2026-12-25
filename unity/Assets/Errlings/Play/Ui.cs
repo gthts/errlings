@@ -91,12 +91,12 @@ namespace Errlings.Play
                 _rows.Add((y, mark.transform));
                 var color = entry.Enabled ? Style.Ink : new Color(0.55f, 0.5f, 0.55f);
                 // Was gehalten werden muss, trägt am linken Rand das Zeichen dafür.
-                var picture = entry.Icon ?? (entry.Hold ? IconKind.Hold : (IconKind?)null);
+                var picture = entry.Icon ?? (entry.Hold && entry.Enabled ? IconKind.Hold : (IconKind?)null);
                 Write(entry.Text, 0.85f, color, extra: picture.HasValue ? 2.8f : 0.6f)
                     .localPosition = new Vector3(picture.HasValue ? 0.7f : 0, y, 0);
                 if (picture.HasValue)
                 {
-                    var icon = Sprites.Icon(picture.Value, Root.transform, entry.Hold ? 1.55f : 1.3f, true, 110);
+                    var icon = Sprites.Icon(picture.Value, Root.transform, entry.Hold ? 1.5f : 1.3f, true, 110);
                     icon.transform.localPosition = new Vector3(0, y, 0);
                     icons.Add(icon.transform);
                 }
@@ -122,7 +122,7 @@ namespace Errlings.Play
                 Sprites.Resize(mark, Width * 0.92f, Row * 0.98f, 0.4f);
                 mark.gameObject.SetActive(false);
             }
-            foreach (var icon in icons) icon.localPosition = new Vector3(1.05f - Width / 2, icon.localPosition.y, 0);
+            foreach (var icon in icons) icon.localPosition = new Vector3(1.25f - Width / 2, icon.localPosition.y, 0);
             Sprites.Card(Root.transform, Width, Height, 0.9f, true, 100, alpha);
             SetLayer(Root, layer);
         }

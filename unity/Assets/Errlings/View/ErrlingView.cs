@@ -30,6 +30,7 @@ namespace Errlings.View
         /// <summary>Standplatz auf dem Turm oder null.</summary>
         public Vector3? Lookout;
         private bool _fighter;
+        private bool _closed;
 
         private readonly int _color;
 
@@ -84,10 +85,13 @@ namespace Errlings.View
                 ? target : Vector3.Lerp(_position, target, 1f - Mathf.Exp(-16f * dt));
             Root.transform.localPosition = _position;
 
-            if (e.IsFighter != _fighter)
+            // Wer schläft, macht die Augen zu; in der Hand sind sie wieder offen.
+            bool closed = e.IsAsleep && !held.HasValue;
+            if (e.IsFighter != _fighter || closed != _closed)
             {
                 _fighter = e.IsFighter;
-                _bodyMesh.sharedMesh = Models.ErrlingBody(_color, _fighter);
+                _closed = closed;
+                _bodyMesh.sharedMesh = Models.ErrlingBody(_color, _fighter, _closed);
             }
 
             float speed = e.Moving ? 11f : e.Working ? 8f : 2f;

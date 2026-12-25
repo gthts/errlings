@@ -72,14 +72,19 @@ namespace Errlings.View
 
         // ---- Errling ------------------------------------------------------------
 
-        public static Mesh ErrlingBody(int faction, bool fighter) => Get("body" + faction + fighter, b =>
+        public static Mesh ErrlingBody(int faction, bool fighter, bool asleep = false) => Get("body" + faction + fighter + asleep, b =>
         {
             b.Blob(V(0, 0.19f, 0), V(0.14f, 0.15f, 0.12f), Style.Faction[faction], 10, 6);   // Kittel
             b.Blob(V(0, 0.41f, 0), V(0.165f, 0.15f, 0.15f), Style.Skin, 12, 8);              // Kopf
             foreach (float s in new[] { -1f, 1f })
             {
-                b.Blob(V(0.062f * s, 0.43f, 0.13f), V(0.04f, 0.048f, 0.026f), Style.White, 8, 6);
-                b.Blob(V(0.058f * s, 0.425f, 0.155f), V(0.02f, 0.027f, 0.012f), Style.Ink, 6, 4);
+                if (asleep) // geschlossene Lider
+                    b.Blob(V(0.062f * s, 0.425f, 0.148f), V(0.038f, 0.008f, 0.012f), Style.Ink, 8, 4);
+                else
+                {
+                    b.Blob(V(0.062f * s, 0.43f, 0.13f), V(0.04f, 0.048f, 0.026f), Style.White, 8, 6);
+                    b.Blob(V(0.058f * s, 0.425f, 0.155f), V(0.02f, 0.027f, 0.012f), Style.Ink, 6, 4);
+                }
                 b.Blob(V(0.1f * s, 0.375f, 0.118f), V(0.028f, 0.017f, 0.012f), Style.Bad, 6, 4);  // Bäckchen
                 b.Blob(V(0.16f * s, 0.42f, 0f), V(0.03f, 0.05f, 0.035f), Style.Skin, 6, 4);       // Ohren
             }

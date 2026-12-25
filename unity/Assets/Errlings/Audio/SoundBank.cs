@@ -23,14 +23,34 @@ namespace Errlings.Audio
         public const int Rate = 44100;
         /// <summary>Stimmlagen je Laut.</summary>
         public const int Voices = 3;
+        /// <summary>Auf die Stimmlage addiert: ein Kind, das höher klingt.</summary>
+        public const int ChildVoice = 1000000;
+        private const float ChildPitch = 1.35f;
         private static readonly Dictionary<(Sound, int), float[]> Cache = new Dictionary<(Sound, int), float[]>();
 
         /// <param name="voice">Stimmlage, nur bei Errling-Stimmen von Belang.</param>
         public static float[] Get(Sound s, int voice = 0)
         {
-            voice = s >= Sound.Lift && s != Sound.Batter ? voice % Voices : 0;
-            if (!Cache.TryGetValue((s, voice), out var data)) Cache[(s, voice)] = data = Make(s, voice);
+            bool speaks = s >= Sound.Lift && s != Sound.Batter;
+            bool child = speaks && voice >= ChildVoice;
+            voice = speaks ? voice % ChildVoice % Voices : 0;
+            var key = (s, child ? voice + Voices : voice);
+            if (!Cache.TryGetValue(key, out var data))
+                Cache[key] = data = child ? Higher(Make(s, voice), ChildPitch) : Make(s, voice);
             return data;
+        }
+
+        /// <summary>Schneller abgespielt: höher und etwas kürzer.</summary>
+        private static float[] Higher(float[] data, float factor)
+        {
+            var d = new float[(int)((data.Length - 1) / factor)];
+            for (int i = 0; i < d.Length; i++)
+            {
+                float at = i * factor;
+                int n = (int)at;
+                d[i] = data[n] + (data[n + 1] - data[n]) * (at - n);
+            }
+            return d;
         }
 
         private static float[] Gen(float seconds, Func<float, float, float> f)

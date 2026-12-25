@@ -1,5 +1,11 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 39
+
+Die Lupe zeigt bei Gebäuden jetzt Rezept, Eingang, Ausgang, Baumaterial, Aufwertungs- und Zaunkosten und das Ziel
+des Lieferfadens. Schlafende Errlinge haben die Augen zu (vorher waren sie ins Kopfmodell eingebaut). Kinder
+klingen beim Hochheben und Fallenlassen höher.
+
 ## Prototyp 38
 
 Menüeinträge, für die der Trigger gehalten werden muss, tragen links das Halte-Symbol (Wand mit Trigger und

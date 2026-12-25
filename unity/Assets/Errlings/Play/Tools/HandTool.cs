@@ -42,7 +42,7 @@ namespace Errlings.Play
             {
                 e.HeldBy = -1;
                 e.Position = _heldFrom;
-                User.Sound.For(User.Player, Sound.Fall, 0.8f, e.Id);
+                User.Sound.For(User.Player, Sound.Fall, 0.8f, e.Id + (e.IsChild ? SoundBank.ChildVoice : 0));
             }
             _held = 0;
         }
@@ -66,7 +66,7 @@ namespace Errlings.Play
                 {
                     if (sim.Execute(new DropErrling(User.Faction, e.Id, spot)))
                     {
-                        User.Sound.For(User.Player, Sound.Fall, 0.8f, e.Id);
+                        User.Sound.For(User.Player, Sound.Fall, 0.8f, e.Id + (e.IsChild ? SoundBank.ChildVoice : 0));
                         if (e.Job.Kind == JobKind.Lumber) User.Record(Deed.PlacedLumberjack);
                         User.Scene.Dust(spot, 4, 0.2f);
                         _held = 0;
@@ -95,7 +95,7 @@ namespace Errlings.Play
                     if (sleeping) User.Record(Deed.Woke);
                     _held = errling.Id;
                     _heldFrom = errling.Position;
-                    User.Sound.For(User.Player, Sound.Lift, 0.8f, errling.Id);
+                    User.Sound.For(User.Player, Sound.Lift, 0.8f, errling.Id + (errling.IsChild ? SoundBank.ChildVoice : 0));
                     User.CloseMenu();
                 }
                 return errling.Name;

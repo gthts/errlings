@@ -20,9 +20,6 @@ namespace Errlings.Play
             string body = Descriptions.Describe(sim, b);
             if (b.Type.Kind == BuildingKind.TownHall && b.Level < 2)
             {
-                string cost = "";
-                foreach (var (good, n) in UpgradeTownHall.Cost.Items()) cost += $"{n} {GoodTokens.Of(good)}  ";
-                body += "\nAufwerten kostet: " + cost;
                 entries.Add(new MenuEntry("Rathaus aufwerten", () =>
                 {
                     if (!sim.Execute(new UpgradeTownHall(_user.Faction))) { _user.Refuse(); _user.Toast("Dafür fehlen noch Waren."); }
