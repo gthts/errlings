@@ -1007,6 +1007,23 @@ namespace Errlings.Play
             P.View.Span = 9;
             yield return Frames(20);
             yield return Shot("14-hasen");
+
+            // Ganz nah am Rathaus: Seine hohe Tafel muss trotzdem ganz im Bild sein.
+            P.SelectTool(Tool.Hand);
+            P.View.Center = Ground(hall.Center);
+            P.View.Span = 7;
+            yield return Frames(3);
+            yield return Click(Ground(hall.Center));
+            var card = P.ShownMenu;
+            Check(card != null, "Rathaustafel ist offen");
+            if (card != null)
+            {
+                yield return Frames(10);
+                float upper = App.Screen.WorldToViewportPoint(card.Root.transform.TransformPoint(new Vector3(0, card.Height / 2, 0))).y;
+                float lower = App.Screen.WorldToViewportPoint(card.Root.transform.TransformPoint(new Vector3(0, -card.Height / 2, 0))).y;
+                Check(upper <= 1f && lower >= 0.188f, $"Rathaustafel ganz im Bild ({lower:0.00} bis {upper:0.00})");
+                yield return Shot("15-rathaus-nah");
+            }
             App.Sound.Requested = null;
         }
     }

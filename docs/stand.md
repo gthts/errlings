@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 41
+
+Unter der Tagesuhr steht „Tag n“ (nicht im Tutorial, dort steht die Zeit). Hohe Tafeln, vor allem die des Rathauses,
+werden so verschoben und notfalls verkleinert, dass sie bei nahem Zoom nicht mehr oben aus dem Bild ragen.
+
 ## Prototyp 40
 
 Die Hasen-Kängurus heißen im Spiel „Kaningos“. Die Feldtafel zeigt „Bauern: n/2 (zu zweit doppelt so schnell)“ und

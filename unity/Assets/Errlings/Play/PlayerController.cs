@@ -417,9 +417,29 @@ namespace Errlings.Play
             above.z = View.Center.z + Mathf.Clamp(off.z, -limit, limit);
             var position = above + Vector3.up * (panel.Height * 0.24f * unit);
             var t = panel.Root.transform;
-            t.localScale = Vector3.one * unit;
-            t.position = position;
             t.rotation = Gaze;
+            t.position = Fit(position, panel.Height, ref unit);
+            t.localScale = Vector3.one * unit;
+        }
+
+        /// <summary>
+        /// Schiebt eine Tafel so, dass sie oben und unten nicht aus dem Bild ragt, und verkleinert sie, wenn sie
+        /// dafür zu hoch ist. Maßstab ist, wie weit vom Auge aus das Brett nach hinten und vorn zu sehen ist.
+        /// </summary>
+        private Vector3 Fit(Vector3 position, float height, ref float unit)
+        {
+            var gaze = Gaze;
+            Vector3 ahead = gaze * Vector3.forward, up = gaze * Vector3.up;
+            // Höhe im Bild: Abstand zur Blickachse je Entfernung.
+            float Seen(Vector3 p) => Vector3.Dot(p - Eye, up) / Mathf.Max(0.01f, Vector3.Dot(p - Eye, ahead));
+            var near = Near();
+            float top = Seen(View.Center - near * (View.Span * 0.4f)), bottom = Seen(View.Center + near * (View.Span * 0.35f));   // darunter liegt die Warenleiste
+            float depth = Mathf.Max(0.01f, Vector3.Dot(position - Eye, ahead));
+            float middle = Vector3.Dot(position - Eye, up);
+            unit = Mathf.Min(unit, (top - bottom) * depth / height);
+            float half = height * unit / 2f;
+            float fitted = Mathf.Clamp(middle, bottom * depth + half, Mathf.Max(bottom * depth + half, top * depth - half));
+            return position + up * (fitted - middle);
         }
 
         // ---- Ansicht ------------------------------------------------------------

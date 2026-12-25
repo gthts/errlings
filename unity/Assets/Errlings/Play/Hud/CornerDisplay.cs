@@ -15,7 +15,9 @@ namespace Errlings.Play
     /// </summary>
     public sealed class CornerDisplay
     {
-        private readonly GameObject _mode, _dial, _star;
+        private readonly GameObject _mode, _dial, _star, _day;
+        private readonly TextMesh _dayText;
+        private int _shownDay;
 
         public CornerDisplay(Transform root, int layer)
         {
@@ -23,6 +25,12 @@ namespace Errlings.Play
             FloatingPanel.SetLayer(_mode, layer);
             _dial = Sprites.Icon(IconKind.DialDay, root, 1f, true, 104);
             _star = Sprites.Icon(IconKind.Sun, _dial.transform, 0.52f, true, 106);
+            // Unter der Uhr: der wievielte Tag läuft.
+            _day = new GameObject("tag");
+            _day.transform.SetParent(_dial.transform, false);
+            _day.transform.localPosition = new Vector3(0, -0.72f, 0);
+            Sprites.Card(_day.transform, 1.25f, 0.42f, 0.16f, true, 104);
+            _dayText = Sprites.Label("", _day.transform, 0.28f, Style.Ink, true);
             FloatingPanel.SetLayer(_dial, layer);
         }
 
@@ -37,6 +45,9 @@ namespace Errlings.Play
 
             // Sonne bzw. Mond ziehen im Bogen von links nach rechts über das Zifferblatt.
             Place(_dial.transform, -1, shown, eye, near, gaze);
+            // Im Tutorial steht die Zeit still; dort wäre „Tag 1“ nur Ballast.
+            _day.SetActive(!sim.Settings.Calm);
+            if (_shownDay != sim.Day) _dayText.text = "Tag " + (_shownDay = sim.Day);
             float hour = sim.Hour;
             bool night = DayCycle.IsNight(hour) || hour >= DayCycle.Dawn;
             float gone = night ? (hour - DayCycle.Nightfall) / (DayCycle.Hours - DayCycle.Nightfall) : hour / DayCycle.Nightfall;

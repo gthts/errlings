@@ -57,6 +57,8 @@ namespace Errlings.Sim
         private float _clock;
         /// <summary>Tageszeit in Spielstunden, 0 bis <see cref="DayCycle.Hours"/>.</summary>
         public float Hour => (_day / Balance.SecondsPerGameHour + _clock) % DayCycle.Hours;
+        /// <summary>Der wievielte Tag läuft (der erste ist 1); ein neuer beginnt mit dem Morgen.</summary>
+        public int Day => (int)((_day / Balance.SecondsPerGameHour + _clock) / DayCycle.Hours) + 1;
         /// <summary>Verstrichene Tageszeit; steht in ruhigen Partien (Tutorial), dort bleibt es hell.</summary>
         private float _day;
         /// <summary>Stellt die Uhr vor, ohne dass sonst Zeit vergeht (Tutorial).</summary>
