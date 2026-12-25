@@ -5,7 +5,7 @@ namespace Errlings.View
     /// <summary>Pastellpalette und gemeinsame Materialien.</summary>
     public static class Style
     {
-        public static readonly Color Grass = Hex(0xB7D99A), Meadow = Hex(0xC9E09C), Hill = Hex(0xC9C6A5), Sand = Hex(0xEEDDB0),
+        public static readonly Color Grass = Hex(0xB7D99A), Meadow = Hex(0xC9E09C), Hill = Hex(0xCDB48A), Sand = Hex(0xEEDDB0),
             Water = Hex(0x9CCBE0), WaterDeep = Hex(0x8ABBD8), Trunk = Hex(0xB08A6E), Leaf = Hex(0x8FC48A), LeafLight = Hex(0xAED691),
             Pine = Hex(0x7DB39A), Rock = Hex(0xBFBFCB), Wall = Hex(0xF4E6CE), WallWarm = Hex(0xEFD3BC), Wood = Hex(0xC9A27E),
             WoodDark = Hex(0xA5806A), RoofRed = Hex(0xE5A29A), RoofBlue = Hex(0x9FB5DC), RoofStraw = Hex(0xE8CF8E),

@@ -62,8 +62,10 @@ namespace Errlings.Play
             bool fits = sim.CanPlace(type.Kind, origin);
             var center = new Vec2(origin.X + type.Size / 2f, origin.Y + type.Size / 2f);
             Preview.transform.position = User.Scene.Terrain.World(center);
+            bool poor = fits && sim.PoorSoil(type.Kind, origin);
             var block = new MaterialPropertyBlock();
-            block.SetColor("_Tint", fits ? new Color(0.75f, 1f, 0.75f, 0.6f) : new Color(1f, 0.55f, 0.55f, 0.55f));
+            block.SetColor("_Tint", !fits ? new Color(1f, 0.55f, 0.55f, 0.55f)
+                : poor ? new Color(1f, 0.82f, 0.35f, 0.65f) : new Color(0.75f, 1f, 0.75f, 0.6f));
             Preview.GetComponent<MeshRenderer>().SetPropertyBlock(block);
             if (down && sim.Execute(new PlaceBuilding(User.Faction, type.Kind, origin)))
             {
@@ -72,7 +74,7 @@ namespace Errlings.Play
                 return "";
             }
             if (down) User.Refuse(spot);
-            return fits ? type.Name + " hier planen" : "hier ist kein Platz";
+            return !fits ? "hier ist kein Platz" : poor ? "Feld: brauner Boden, halber Ertrag" : type.Name + " hier planen";
         }
     }
 }

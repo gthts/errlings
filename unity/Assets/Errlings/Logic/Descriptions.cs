@@ -32,6 +32,7 @@ namespace Errlings.Logic
         public static string Describe(Simulation sim, Building b)
         {
             var text = b.Type.Description;
+            if (b.Type.Kind == BuildingKind.Field) text = b.Poor ? "Korn, magerer Boden:\nhalber Ertrag" : "Ein Bauer erntet hier Korn";
             if (!b.IsComplete) text += $"\nim Bau: {b.Progress * 100:0} %";
             else if (b.Type.Beds > 0) text += $"\n{b.Type.Beds} Betten";
             if (b.Type.MaxWorkers > 0 && b.IsComplete)

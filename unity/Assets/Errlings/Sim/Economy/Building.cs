@@ -34,6 +34,8 @@ namespace Errlings.Sim
         /// <summary>Sekunden seit dem letzten Treffer (für Alarm und Anzeige).</summary>
         public float SinceHit = 999f;
         public bool Destroyed;
+        /// <summary>Feld auf magerem Boden: halber Ertrag.</summary>
+        public bool Poor;
 
         public Building(int id, BuildingType type, int faction, Cell origin, bool complete)
         {

@@ -83,7 +83,7 @@ namespace Errlings.Sim
         public WorkshopJob(Building target) : base(target) { }
         public override JobKind Kind => JobKind.Workshop;
         public override string Label =>
-            Target.Type.Kind == BuildingKind.Field ? "bestellt das Feld" : "arbeitet: " + Target.Type.Name;
+            Target.Type.Kind == BuildingKind.Field ? (Target.Poor ? "bestellt mageren Boden" : "bestellt das Feld") : "arbeitet: " + Target.Type.Name;
 
         protected override bool AtWork(Simulation sim, Errling e, float dt)
         {
@@ -97,7 +97,7 @@ namespace Errlings.Sim
                 Target.Production = 0;
             }
             e.Working = true;
-            Target.Production += dt * e.Efficiency / recipe.Seconds;
+            Target.Production += dt * e.Efficiency / (recipe.Seconds * (Target.Poor ? Balance.PoorSoilSlowdown : 1f));
             if (Target.Production >= 1f)
             {
                 Target.Production = -1f;

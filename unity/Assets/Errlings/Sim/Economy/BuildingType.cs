@@ -71,7 +71,7 @@ namespace Errlings.Sim
                 RepairBase = new GoodsBag((Good.Plank, 10), (Good.Stone, 10)) });
             Add(new BuildingType { Kind = BuildingKind.House, Name = "Wohnhaus", Description = "4 Betten, hier wächst Nachwuchs",
                 Cost = new GoodsBag((Good.Log, 4), (Good.Stone, 2)), Beds = 4, MaxBuilders = 2 });
-            Add(new BuildingType { Kind = BuildingKind.Field, Name = "Feld", Description = "Ein Bauer erntet hier Korn",
+            Add(new BuildingType { Kind = BuildingKind.Field, Name = "Feld", Description = "Korn; braun nur halb",
                 Cost = new GoodsBag((Good.Log, 1)), BuildSeconds = 16, MaxBuilders = 2, MaxWorkers = 2, Walkable = true, Health = 60,
                 Recipe = new Recipe(new GoodsBag(), Good.Grain, 2, 24), OutputCapacity = 8 });
             Add(new BuildingType { Kind = BuildingKind.LogPile, Name = "Holzstapel", Description = "Lagert Stämme nahe am Wald",

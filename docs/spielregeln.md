@@ -22,7 +22,7 @@ Das gegnerische Volk vertreiben: keine Errlinge mehr. Verlassene Häuser verfall
 
 ## Warenkreislauf
 
-Baum → Stamm → Sägewerk → Bretter. Feld → Korn → Bäckerei → Brot. Wasser → Fisch → Fischerhütte → Räucherfisch.
+Baum → Stamm → Sägewerk → Bretter. Feld → Korn → Bäckerei → Brot (auf braunem Hügelboden bringt ein Feld nur die Hälfte). Wasser → Fisch → Fischerhütte → Räucherfisch.
 Fels → Stein. Hafen: Waren → Gold. Essen wird beim Heimgehen aus den Vorräten genommen.
 
 **Boten** schließen den Kreislauf: Sie versorgen zuerst Baustellen, dann Werkstätten, und räumen volle Ausgänge ins

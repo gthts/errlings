@@ -1,5 +1,12 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 35
+
+Magerer Boden: Ein Feld, das überwiegend auf braunem Hügelboden liegt, bringt nur den halben Ertrag (48 statt 24 s
+je Ernte). Das Hügelland ist deutlicher braun gefärbt, der Bauplan wird dort gelb mit Hinweis, und der Computer
+legt Felder auf grünen Boden, solange welcher in Reichweite ist. Auf 20 Karten sind 16 % des Landes Hügel.
+Offen zur Diskussion: ob der Computer eine Fischerhütte bauen soll.
+
 ## Prototyp 34
 
 Korn-Überhang und Lagergrenze: Das Lagerhaus nimmt je Ware höchstens 40, ein Feld braucht je Ernte 24 statt 18 s.

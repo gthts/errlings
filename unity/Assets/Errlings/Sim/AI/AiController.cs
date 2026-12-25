@@ -154,7 +154,9 @@ namespace Errlings.Sim
                 var other = sim.Starts[1 - _faction];
                 center = new Cell(center.X + Math.Sign(other.X - center.X) * 5, center.Y + Math.Sign(other.Y - center.Y) * 5);
             }
-            return sim.Map.FindNear(center, 16, c => sim.CanPlace(kind, c) && sim.Map.IsWalkable(new Cell(c.X, c.Y - 1)));
+            bool Fits(Cell c) => sim.CanPlace(kind, c) && sim.Map.IsWalkable(new Cell(c.X, c.Y - 1));
+            // Felder kommen auf grünen Boden, solange welcher in der Nähe ist.
+            return sim.Map.FindNear(center, 16, c => Fits(c) && !sim.PoorSoil(kind, c)) ?? sim.Map.FindNear(center, 16, Fits);
         }
 
         /// <summary>Nimmt irgendein Lager diese Ware noch an?</summary>

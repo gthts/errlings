@@ -262,7 +262,7 @@ namespace Errlings.Sim
         public Building AddBuilding(BuildingKind kind, int faction, Cell origin, bool complete)
         {
             var type = BuildingCatalog.Get(kind);
-            var b = new Building(_nextBuildingId++, type, faction, origin, complete);
+            var b = new Building(_nextBuildingId++, type, faction, origin, complete) { Poor = PoorSoil(kind, origin) };
             Buildings.Add(b);
             for (int dx = 0; dx < type.Size; dx++)
             for (int dy = 0; dy < type.Size; dy++)
@@ -292,6 +292,20 @@ namespace Errlings.Sim
                 if (inside && (t.Terrain == TerrainKind.Water || t.Node != null)) return false;
             }
             return true;
+        }
+
+        /// <summary>Stünde dieses Gebäude als Feld überwiegend auf magerem Hügelboden?</summary>
+        public bool PoorSoil(BuildingKind kind, Cell origin)
+        {
+            if (kind != BuildingKind.Field) return false;
+            int size = BuildingCatalog.Get(kind).Size, hill = 0;
+            for (int dx = 0; dx < size; dx++)
+            for (int dy = 0; dy < size; dy++)
+            {
+                var c = new Cell(origin.X + dx, origin.Y + dy);
+                if (Map.InBounds(c) && Map[c].Terrain == TerrainKind.Hill) hill++;
+            }
+            return hill * 2 > size * size;
         }
 
         public bool IsUnlocked(BuildingKind kind, int faction)

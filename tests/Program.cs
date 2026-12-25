@@ -37,6 +37,7 @@ internal static class Program
         Run("Volles Lager blockiert niemanden", FullStore);
         Run("Lagerhaus hat eine Grenze je Ware", DepotLimit);
         Run("Computer baut Lager, wenn das Rathaus voll wird", AiStores);
+        Run("Brauner Boden gibt halben Feldertrag", PoorSoil);
         Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -65,6 +66,45 @@ internal static class Program
     {
         sim.Animals.Animals.Clear();
         foreach (var e in sim.Errlings) { e.ThreatSeconds = 5; e.Tiredness = 0; e.Mood = 80; }
+    }
+
+    private static void PoorSoil()
+    {
+        var sim = NewSim();
+        var at = sim.Map.FindNear(sim.TownHall(0).Center.ToCell(), 16, c => sim.CanPlace(BuildingKind.Field, c)).Value;
+        int size = BuildingCatalog.Get(BuildingKind.Field).Size;
+        for (int dx = 0; dx < size; dx++)
+        for (int dy = 0; dy < size; dy++) sim.Map[new Cell(at.X + dx, at.Y + dy)].Terrain = TerrainKind.Hill;
+        Check(sim.PoorSoil(BuildingKind.Field, at), "Hügelboden gilt nicht als mager");
+        Check(!sim.PoorSoil(BuildingKind.House, at), "nur Felder leiden unter magerem Boden");
+        Check(sim.AddBuilding(BuildingKind.Field, 0, at, true).Poor, "das Feld merkt sich den Boden nicht");
+
+        // Auf allen Karten: Der Computer legt Felder auf grünen Boden.
+        int fields = 0, poor = 0;
+        for (int seed = 1; seed <= 8; seed++)
+        {
+            var match = new Simulation(new MatchSettings { Seed = seed });
+            var ai = new[] { new AiController(0, Difficulty.Mittel), new AiController(1, Difficulty.Mittel) };
+            for (int step = 0; step < 9000; step++) { ai[0].Tick(match, 0.1f); ai[1].Tick(match, 0.1f); match.Advance(0.1f); match.Events.Clear(); }
+            foreach (var b in match.Buildings)
+                if (b.Type.Kind == BuildingKind.Field) { fields++; if (b.Poor) poor++; }
+        }
+        Check(poor * 10 <= fields, $"{poor} von {fields} Feldern auf magerem Boden");
+
+        int hill = 0, land = 0;
+        for (int seed = 1; seed <= 20; seed++)
+        {
+            var map = new Simulation(new MatchSettings { Seed = seed }).Map;
+            for (int x = 0; x < map.Width; x++)
+            for (int y = 0; y < map.Height; y++)
+            {
+                var t = map[new Cell(x, y)].Terrain;
+                if (t == TerrainKind.Water) continue;
+                land++;
+                if (t == TerrainKind.Hill) hill++;
+            }
+        }
+        Console.WriteLine($"      Hügelboden: {100 * hill / land} % des Landes; magere Felder: {poor} von {fields}");
     }
 
     private static void Maps()
