@@ -44,6 +44,8 @@ namespace Errlings.Sim
         /// <summary>Beschwerden je Errling (für die Lupe), verfallen nach kurzer Zeit.</summary>
         private readonly Dictionary<int, (string text, float until)> _complaints = new Dictionary<int, (string, float)>();
 
+        /// <summary>Nachwuchs beider Völker.</summary>
+        public readonly PopulationSystem Population = new PopulationSystem();
         public float Time { get; private set; }
         public readonly List<RaidMark> Marks = new List<RaidMark>();
         private int _markIds;
@@ -89,7 +91,7 @@ namespace Errlings.Sim
             Rng = new Rng(settings.Seed * 31 + 5);
             _paths = new Pathfinder(Map);
             var rules = new System.Collections.Generic.List<ISimSystem>
-                { new RaidSystem(), new StuckSystem(), new PopulationSystem(), new PaySystem() };
+                { new RaidSystem(), new StuckSystem(), Population, new PaySystem() };
             rules.Add(new DefeatSystem());
             rules.Add(new PracticeStoreSystem());
             _everySecond = rules.ToArray();

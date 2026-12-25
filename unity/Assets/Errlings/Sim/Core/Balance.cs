@@ -43,6 +43,8 @@ namespace Errlings.Sim
         /// <summary>Unter diesem Anteil der Lebenspunkte gilt ein Haus als beschädigt.</summary>
         public const float DamagedBelow = 0.9f;
         public const int FoodPerChild = 3;
+        /// <summary>So gut muss die Laune im Schnitt sein, damit Nachwuchs kommt.</summary>
+        public const int ChildMood = 50;
         /// <summary>Auf braunem Hügelboden dauert eine Ernte so viel länger: halber Ertrag.</summary>
         public const float PoorSoilSlowdown = 2f;
 

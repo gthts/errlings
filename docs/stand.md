@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 43
+
+Die Tafel eines fertigen Wohnhauses sagt, ob Nachwuchs unterwegs ist (in Prozent) oder was fehlt: freies Bett,
+Laune (mindestens 50 im Schnitt) oder Essen (Errlinge plus 3).
+
 ## Prototyp 42
 
 Kaningos suchen sich jetzt den Weg zu Feldern (vorher auf kleinen Karten oft an Landengen gescheitert: im Test 11,

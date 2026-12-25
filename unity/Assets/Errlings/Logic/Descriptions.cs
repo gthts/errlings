@@ -29,6 +29,20 @@ namespace Errlings.Logic
 
         private static int Jobs(Simulation sim, int faction, JobKind kind) => sim.Errlings.FindAll(e => e.Faction == faction && e.Job.Kind == kind).Count;
 
+        /// <summary>Kommt Nachwuchs, und wenn nein, woran liegt es?</summary>
+        public static string Children(Simulation sim, int faction)
+        {
+            var look = PopulationSystem.Look(sim, faction);
+            if (look.Possible) return $"Nachwuchs unterwegs: {sim.Population.Progress(faction) * 100:0} %";
+            var text = "Kein Nachwuchs:";
+            if (look.Crowded) return text + "\ndas Volk ist vollzählig";
+            if (look.People < 2) text += "\nzu wenige Errlinge";
+            if (look.NoBed) text += $"\nkein Bett frei ({look.People} von {look.Beds})";
+            if (look.BadMood) text += $"\nLaune zu schlecht ({look.Mood:0} von {Balance.ChildMood})";
+            if (look.Hungry) text += $"\nzu wenig {{Food}} Essen ({look.Food} von {look.FoodNeeded})";
+            return text;
+        }
+
         public static string Describe(Simulation sim, Building b)
         {
             var text = b.Type.Description;
@@ -40,6 +54,7 @@ namespace Errlings.Logic
             }
             if (!b.IsComplete) text += $"\nim Bau: {b.Progress * 100:0} %";
             else if (b.Type.Beds > 0) text += $"\n{b.Type.Beds} Betten";
+            if (b.IsComplete && b.Type.Kind == BuildingKind.House) text += "\n" + Children(sim, b.Faction);
             if (b.IsComplete && b.Type.Recipe != null)
             {
                 var recipe = b.Type.Recipe;
