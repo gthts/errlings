@@ -92,6 +92,10 @@ namespace Errlings.Play
         private readonly MeshRenderer _cursorIcon;
         private readonly Note _hint, _hud, _toast;
         private readonly PowerBar _power;
+        private readonly HoldBar _holdBar;
+        public HoldBar Hold => _holdBar;
+        private float _holding;
+        void IToolUser.Holding(float fraction) => _holding = fraction;
         public PowerBar Power => _power;
 
         // Bausteine
@@ -136,6 +140,7 @@ namespace Errlings.Play
             _hint = new Note(_root, "hinweis", Sprites.PlaceAlpha);
             _hud = new Note(_root, "anzeige");
             _power = new PowerBar(_root, Layer);
+            _holdBar = new HoldBar(_root, Layer);
             _toast = new Note(_root, "meldung");
             _alerts = new AlertPointers(_root, Layer);
             _corners = new CornerDisplay(_root, Layer);
@@ -229,6 +234,7 @@ namespace Errlings.Play
             _lens.BeginFrame();
             if (!Active) { _hand.PutBack(); _pressed = false; _previous = Buttons.None; Peeking = false; _presence.Pointer = null; return; }
             _look.Begin();
+            _holding = 0;
 
             bool wasPressed = _pressed;
             _pressed = state.Trigger > (_pressed ? ReleaseAt : PressAt);
@@ -303,7 +309,7 @@ namespace Errlings.Play
                     SetCursor(IconKind.Finger);
                 }
                 else if (!busy && onGround && _host.Playing)
-                    hint = UseTool(ground, state.Aim, down, up);
+                    hint = UseTool(ground, state.Aim, down, up, dt);
                 else SetCursor(Tools.Icon(Tool));
             }
             Place(cursor, hint, dt);
@@ -523,12 +529,12 @@ namespace Errlings.Play
             return true;
         }
 
-        private string UseTool(Vector3 ground, Ray ray, bool down, bool up)
+        private string UseTool(Vector3 ground, Ray ray, bool down, bool up, float dt)
         {
             var spot = new Vec2(ground.x, ground.z);
             var aim = new ToolAim
             {
-                Ground = ground, Ray = ray, Spot = spot, Down = down, Up = up,
+                Ground = ground, Ray = ray, Spot = spot, Down = down, Up = up, Held = _pressed, Dt = dt,
                 Errling = _hand.Holding ? null : PickErrling(ray),
                 Building = Game.BuildingAt(spot)
             };
@@ -583,6 +589,7 @@ namespace Errlings.Play
             _ring.transform.localScale = Vector3.one * unit * 0.8f;
 
             _card.Age(dt);
+            _holdBar.Show(_holding, cursor + Vector3.up * unit * 2.6f, Shown.Span * 0.022f, Gaze);
             bool covered = _menu != null || _picker.Open || _gamePanel != null;
             var near = Near();
             if (Peeking)

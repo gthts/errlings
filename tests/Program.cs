@@ -42,6 +42,8 @@ internal static class Program
         Run("Hasen-Kängurus fressen die Ernte, Wache und Zaun helfen", Hares);
         Run("Kaningos finden auf kleinen Karten zu den Feldern", HaresFindFields);
         Run("Warnung bei knappem Essen und stillstehender Baustelle", SupplyWarnings);
+        Run("Drohen: zurück an die Arbeit, Angst, Gruppe", Threats);
+        Run("Zaunbau sperrt keine Kaningos ein", FenceFreesHares);
         Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -256,6 +258,36 @@ internal static class Program
         Check(food == 1, $"Essenswarnung {food} mal statt einmal");
         Check(stalled == 1, $"Baustellenwarnung {stalled} mal statt einmal");
         Check(Errlings.Logic.Descriptions.Status(sim, 0).Contains("<color="), "Essenszahl ist nicht rot");
+    }
+
+    private static void Threats()
+    {
+        var sim = new Simulation(new MatchSettings { Seed = 3, Calm = true });
+        var e = sim.Errlings.Find(x => x.Faction == 0);
+        var tree = sim.Map.NearestNode(NodeKind.Tree, e.Position, 40).Cell.Center;
+        sim.SetJob(e, new LumberJob(tree));
+        sim.SetJob(e, new IdleJob());
+        Check(sim.Execute(new ThreatenErrling(0, e.Id)) && e.Job.Kind == JobKind.Lumber, "geht nicht zurück an die Arbeit");
+        sim.Execute(new ThreatenErrling(0, e.Id));
+        Check(e.IsWary(sim.Time), "nach zwei Drohungen nicht verschreckt");
+        sim.Execute(new ThreatenErrling(0, e.Id));
+        Check(e.FearSeconds > 0 && e.Job.Kind == JobKind.Idle && e.Activity is PanicActivity, "läuft nicht weg");
+        Check(!sim.Execute(new ThreatenErrling(0, e.Id)), "Verängstigten lässt sich noch drohen");
+        var other = sim.Errlings.Find(x => x.Faction == 0 && x != e);
+        other.ThreatSeconds = 0;
+        Check(sim.Execute(new ThreatenGroup(0, other.Position)) && other.ThreatSeconds > 100, "Gruppendrohung wirkt nicht");
+    }
+
+    private static void FenceFreesHares()
+    {
+        var sim = new Simulation(new MatchSettings { Seed = 3, Stocked = true });
+        var at = sim.Map.FindNear(sim.TownHall(0).Center.ToCell(), 16, c => sim.CanPlace(BuildingKind.Field, c)).Value;
+        var field = sim.AddBuilding(BuildingKind.Field, 0, at, true);
+        var hare = sim.Hares.Add(field.Center);
+        sim.TownHall(0).Stored.Add(Good.Plank, Balance.FencePlanks);
+        Check(sim.Execute(new BuildFence(0, field.Id)), "Zaun lässt sich nicht bauen");
+        Run(sim, 30, s => { });
+        Check(!field.Covers(hare.Position), "Kaningo sitzt noch im Zaun");
     }
 
     private static void Maps()

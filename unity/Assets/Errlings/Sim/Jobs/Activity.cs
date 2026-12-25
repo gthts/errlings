@@ -92,8 +92,8 @@ namespace Errlings.Sim
     {
         private readonly Vec2 _goal;
         private readonly string _label;
-        private float _left = 14f;
-        public PanicActivity(Vec2 goal, string label) { _goal = goal; _label = label; }
+        private float _left;
+        public PanicActivity(Vec2 goal, string label, float seconds = 14f) { _goal = goal; _label = label; _left = seconds; }
         public override string Label => _label;
         public override bool Tick(Simulation sim, Errling e, float dt)
         {

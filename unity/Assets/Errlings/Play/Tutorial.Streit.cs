@@ -50,7 +50,7 @@ namespace Errlings.Play
             };
             demo.Skip = () => { foreach (var e in _raiders) e.Gone = true; };
 
-            var raid = Add("Sie kommen!", "Wählt die Raufmarke (Fahne) und setzt\nsie zu den Roten. Eure Raufbolde laufen\nhin und raufen. Vertreibt alle drei!",
+            var raid = Add("Sie kommen!", "Haltet mit der Raufmarke (Fahne) den\nTrigger bei den Roten, bis sie steht.\nDie Raufbolde laufen hin. Vertreibt alle drei!",
                 () => _raiders.TrueForAll(e => e.Gone));
             raid.Enter = () =>
             {
@@ -65,12 +65,12 @@ namespace Errlings.Play
             };
             raid.Skip = () => { foreach (var e in _raiders) e.Gone = true; };
 
-            var unmark = Personal("Marke entfernen", "Zeigt mit dem Fahnen-Werkzeug auf eine\nMarke und drückt: Sie verschwindet, die\nRaufbolde gehen zurück an die Arbeit.\nIst keine da, setzt erst eine.",
+            var unmark = Personal("Marke entfernen", "Zeigt mit dem Fahnen-Werkzeug auf eine\nMarke und haltet: Sie verschwindet, die\nRaufbolde gehen zurück an die Arbeit.\nIst keine da, setzt erst eine.",
                 p => (p.Deeds & Deed.Unmarked) != 0);
             unmark.Skip = () => { foreach (var m in _sim.Marks.FindAll(m => m.Faction == 0)) _sim.RemoveMark(m); };
             unmark.Enter = () => Show(_sim.Marks.Find(m => m.Faction == 0)?.Position ?? _sim.TownHall(0).Center, 16);
 
-            var attack = Add("Gegenbesuch", "Die Roten haben ein Haus zu nah gebaut.\nSetzt eine Fahne daran. Hinsetzen könnt\nihr dort niemanden.",
+            var attack = Add("Gegenbesuch", "Die Roten haben ein Haus zu nah gebaut.\nHaltet eine Fahne daran. Hinsetzen könnt\nihr dort niemanden.",
                 () => _outpost.Destroyed || _sim.Marks.Exists(m => m.Faction == 0 && _outpost.DistanceTo(m.Position) <= RaidMark.Radius));
             attack.Enter = () =>
             {

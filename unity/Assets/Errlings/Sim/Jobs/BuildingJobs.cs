@@ -7,6 +7,9 @@ namespace Errlings.Sim
     {
         protected readonly Building Target;
         protected BuildingJob(Building target) { Target = target; }
+
+        /// <summary>Steht das Haus noch und ist der Platz frei?</summary>
+        protected bool Vacant(Simulation sim, int places) => !Target.Destroyed && sim.CountJobs(Target, Kind) < places;
         public override Building Building => Target;
 
         /// <summary>Stehplatz rund um bzw. auf dem Gebäude, je Errling verschieden.</summary>
@@ -34,6 +37,8 @@ namespace Errlings.Sim
     public sealed class BuildJob : BuildingJob
     {
         public BuildJob(Building target) : base(target) { }
+        public override Job Again(Simulation sim, Errling e) =>
+            (!Target.IsComplete || Target.IsDamaged) && Vacant(sim, Target.Type.MaxBuilders) ? new BuildJob(Target) : null;
         public override JobKind Kind => JobKind.Build;
         public override string Label => (Target.IsComplete ? "repariert: " : "baut: ") + Target.Type.Name;
 
@@ -69,6 +74,8 @@ namespace Errlings.Sim
     public sealed class GuardJob : BuildingJob
     {
         public GuardJob(Building target) : base(target) { }
+        public override Job Again(Simulation sim, Errling e) =>
+            Vacant(sim, Target.Type.MaxWorkers) ? new GuardJob(Target) : null;
         public override JobKind Kind => JobKind.Guard;
         public override string Label => "hält Wache";
 
@@ -83,6 +90,8 @@ namespace Errlings.Sim
     public sealed class WorkshopJob : BuildingJob
     {
         public WorkshopJob(Building target) : base(target) { }
+        public override Job Again(Simulation sim, Errling e) =>
+            Vacant(sim, Target.Type.MaxWorkers) ? new WorkshopJob(Target) : null;
         public override JobKind Kind => JobKind.Workshop;
         public override string Label =>
             _chasing ? "jagt Kaningos vom Feld" :
@@ -141,6 +150,8 @@ namespace Errlings.Sim
         private float _trained;
         private bool _paid;
         public TrainJob(Building target) : base(target) { }
+        public override Job Again(Simulation sim, Errling e) =>
+            !e.IsFighter && Vacant(sim, Target.Type.MaxWorkers) ? new TrainJob(Target) : null;
         public override JobKind Kind => JobKind.Train;
         public override string Label => "übt das Raufen";
 

@@ -14,6 +14,7 @@ namespace Errlings.Sim
         public override JobKind Kind => JobKind.Caravan;
         public override Building Building => _harbor;
         public override string Label => "führt eine Karawane";
+        public override Job Again(Simulation sim, Errling e) => _harbor.Destroyed ? null : new CaravanJob(_harbor);
         /// <summary>True, solange der Bollerwagen mitgezogen wird.</summary>
         public bool HasCart => _step == Step.Out || _step == Step.Wait;
 

@@ -8,6 +8,8 @@ namespace Errlings.Sim
             float hours = dt / Balance.SecondsPerGameHour;
             e.ThreatSeconds = System.Math.Max(0, e.ThreatSeconds - dt);
             e.RumorSeconds = System.Math.Max(0, e.RumorSeconds - dt);
+            e.FearSeconds = System.Math.Max(0, e.FearSeconds - dt);
+            e.CowedSeconds = System.Math.Max(0, e.CowedSeconds - dt);
             e.AwakeSeconds = System.Math.Max(0, e.AwakeSeconds - dt);
             e.PokeCooldown = System.Math.Max(0, e.PokeCooldown - dt);
             e.ChildSeconds = System.Math.Max(0, e.ChildSeconds - dt);

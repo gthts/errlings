@@ -1,5 +1,11 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 46
+
+Drohen ausgebaut: wirkt 120 s, schickt Untätige zurück an ihre letzte Arbeit, dritte Drohung binnen 5 Minuten schlägt
+in die Flucht, 1 s halten droht allen im Umkreis. Fahnen setzen und entfernen mit 2 s Halten. Beim Zaunbau sitzen
+keine Kaningos mehr in der Falle.
+
 ## Prototyp 45
 
 Unzufriedene erkennt man laut allen Texten am gelben Haar. „Krieg kostet“ nennt die Fahne nicht mehr vorab. Am Ende

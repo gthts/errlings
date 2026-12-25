@@ -76,7 +76,7 @@ namespace Errlings.Play
             {
                 if (Waiting(p => true) && !_sim.Errlings.Exists(e => e.Faction == 0 && e.Activity is DaydreamActivity)) Distract();
             };
-            Personal("Streng sein", "Mit der Faust droht ihr einem Errling.\nEr passt dann besser auf,\nist aber beleidigt.",
+            Personal("Streng sein", "Ein Tipp mit der Faust: Er schafft mehr\nund geht zurück an die Arbeit. Dreimal\nkurz nacheinander, und er läuft weg.",
                 p => (p.Deeds & Deed.Threatened) != 0);
             Personal("Überblick", "Taste B zeigt „Unser Volk“: wer was tut,\nLaune und Vorräte. Oben links zeigen\nSonne und Mond die Tageszeit.",
                 p => (p.Deeds & Deed.SawOverview) != 0);

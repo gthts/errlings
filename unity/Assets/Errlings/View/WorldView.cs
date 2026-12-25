@@ -226,6 +226,7 @@ namespace Errlings.View
                 v.Lookout = e.InTower && !held.HasValue ? Terrain.World(e.Job.Building.Center) + Vector3.up * TowerDeck : (Vector3?)null;
                 v.Own = Owned(e.Faction);
                 v.SecretLayer = SecretLayer(e.Faction);
+                v.Wary = Owned(e.Faction) && e.IsWary(_sim.Time);
                 var trouble = v.Own ? _sim.ComplaintOf(e) : null;
                 v.Trouble = trouble == null ? (IconKind?)null
                     : trouble.Contains("Proviant") ? IconKind.Bread

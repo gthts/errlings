@@ -61,7 +61,10 @@ Wachturm brauchen Rathaus Stufe 2 (8 Bretter, 6 Steine, 6 Gold, also Hafen).
 - **Langeweile** nach 4 h gleicher Arbeit kostet Laune; Auftrag wechseln hilft.
 - **Ablenkungen**: Tratsch (mit Gerücht als Nachwirkung), Storch/Schmetterling, Tagträume, Schreck.
 - **Stupsen**: Laune +12 (kitzlig +22), holt aus Ablenkungen zurück. Öfter als alle 20 s nervt. Weckt Schläfer.
-- **Drohen**: 60 s lang +40 % Tempo und keine Ablenkung, Laune −10 (sensibel −20); Schreckhafte nebenan fliehen.
+- **Drohen**: 120 s lang +40 % Tempo und keine Ablenkung, Laune −10 (sensibel −20); Schreckhafte nebenan fliehen.
+  Wer nichts zu tun hat oder davongelaufen ist, geht zurück an seine letzte Arbeit (falls es sie noch gibt); ein
+  Bedrohter läuft auch nicht aus klemmenden Häusern davon. Die dritte Drohung binnen 5 Minuten schlägt ihn für 60 s
+  in die Flucht (nach der zweiten zittert er). Trigger 1 s halten: droht allen im Umkreis von 2,5 Feldern.
 - **Wecken** kostet Laune und lässt sie müde.
 - **Schlafplätze**: Jeder geht zum nächsten Haus mit freiem Bett und legt sich an ein eigenes Plätzchen davor.
   Zu Spielbeginn sind alle unterschiedlich ausgeschlafen, damit nicht das ganze Volk auf einmal ausfällt.

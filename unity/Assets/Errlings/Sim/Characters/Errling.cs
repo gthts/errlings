@@ -78,6 +78,19 @@ namespace Errlings.Sim
         public float PokeCooldown;
         public float SinceHit = 999f;
         public int ScareCount;
+        /// <summary>Wann ihm zuletzt gedroht wurde.</summary>
+        internal readonly List<float> Frights = new List<float>();
+        /// <summary>Sekunden, die er noch vor Angst davonläuft.</summary>
+        public float FearSeconds;
+        /// <summary>Sekunden, in denen er sich nach einer Drohung nicht davonzulaufen traut.</summary>
+        public float CowedSeconds;
+        /// <summary>Die letzte Arbeit, zu der ihn eine Drohung zurückschickt.</summary>
+        internal Job LastJob;
+
+        /// <summary>Drohungen, die ihm noch in den Knochen stecken.</summary>
+        public int RecentFrights(float time) => Frights.FindAll(t => time - t < Balance.FrightWindow).Count;
+        /// <summary>Noch eine Drohung, und er läuft weg.</summary>
+        public bool IsWary(float time) => RecentFrights(time) >= Balance.FrightsToFlee - 1;
 
         public Good Carried;
         public int CarriedCount;

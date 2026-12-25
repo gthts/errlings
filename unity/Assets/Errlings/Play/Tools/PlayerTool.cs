@@ -26,6 +26,8 @@ namespace Errlings.Play
         void Refuse(Vec2? at = null);
         void Toast(string text, float seconds = 4f);
         void SetCursor(IconKind kind);
+        /// <summary>Ladebalken am Zeiger für das laufende Halten (0 bis 1); gilt nur für dieses Bild.</summary>
+        void Holding(float fraction);
         /// <summary>Menü öffnen; ohne Ankerpunkt schwebt es über der Kartenmitte.</summary>
         void ShowMenu(FloatingPanel panel, Vector3? at);
         void CloseMenu();
@@ -41,6 +43,9 @@ namespace Errlings.Play
         public Errling Errling;
         public Building Building;
         public bool Down, Up;
+        /// <summary>Der Trigger ist gezogen.</summary>
+        public bool Held;
+        public float Dt;
     }
 
     /// <summary>Ein Werkzeug. Neue Werkzeuge kommen als weitere Klasse dazu, ohne den Spieler zu ändern.</summary>

@@ -75,6 +75,7 @@ namespace Errlings.Sim
         private ResourceNode _tree;
         private Vec2 _anchor;
         public LumberJob(Vec2 anchor) { _anchor = anchor; }
+        public override Job Again(Simulation sim, Errling e) => new LumberJob(_anchor);
         public override JobKind Kind => JobKind.Lumber;
         public override string Label => "fällt Bäume";
         protected override Good Product => Good.Log;
@@ -101,6 +102,7 @@ namespace Errlings.Sim
         private ResourceNode _rock;
         private Vec2 _anchor;
         public MineJob(Vec2 anchor) { _anchor = anchor; }
+        public override Job Again(Simulation sim, Errling e) => new MineJob(_anchor);
         public override JobKind Kind => JobKind.Mine;
         public override string Label => "klopft Steine";
         protected override Good Product => Good.Stone;
@@ -133,6 +135,7 @@ namespace Errlings.Sim
         private readonly Vec2 _shore;
         public Vec2 Water { get; }
         public FishJob(Vec2 shore, Vec2 water) { _shore = shore; Water = water; }
+        public override Job Again(Simulation sim, Errling e) => new FishJob(_shore, Water);
         public override JobKind Kind => JobKind.Fish;
         public override string Label => "angelt";
         protected override Good Product => Good.Fish;

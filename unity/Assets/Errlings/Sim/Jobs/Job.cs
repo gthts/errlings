@@ -13,6 +13,8 @@ namespace Errlings.Sim
         /// <summary>Gebäude, zu dem der Auftrag gehört (für Belegungsgrenzen), sonst null.</summary>
         public virtual Building Building => null;
         public abstract bool Tick(Simulation sim, Errling e, float dt);
+        /// <summary>Derselbe Auftrag noch einmal, oder null, wenn er nicht mehr geht.</summary>
+        public virtual Job Again(Simulation sim, Errling e) => null;
         /// <summary>Wird gerufen, wenn der Errling den Auftrag verliert (Zusagen freigeben).</summary>
         public virtual void Abort(Simulation sim, Errling e) { }
     }

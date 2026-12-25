@@ -83,11 +83,20 @@ namespace Errlings.Sim
         public bool Execute(Simulation sim)
         {
             var e = sim.FindErrling(_errling);
-            if (e == null || e.Faction != _faction || e.HeldBy >= 0 || e.IsAsleep) return false;
+            if (e == null || e.Faction != _faction || e.HeldBy >= 0 || e.IsAsleep || e.FearSeconds > 0) return false;
             e.ChangeMood(e.Trait == Trait.Sensibel ? -20 : -10);
-            e.ThreatSeconds = Balance.ThreatSeconds;
+            e.Frights.RemoveAll(t => sim.Time - t >= Balance.FrightWindow);
+            e.Frights.Add(sim.Time);
+            if (e.Frights.Count >= Balance.FrightsToFlee) { Flee(sim, e); return true; }
+            e.ThreatSeconds = e.CowedSeconds = Balance.ThreatSeconds;
             e.RumorSeconds = 0;
-            if (e.Activity != null && e.Activity.IsDistraction) { e.Activity = null; e.Path = null; }
+            if (e.Activity != null && (e.Activity.IsDistraction || e.Activity is PanicActivity)) { e.Activity = null; e.Path = null; }
+            // Wer nichts zu tun hat, geht zurück an seine letzte Arbeit.
+            if (e.Job.Kind == JobKind.Idle && !e.IsChild)
+            {
+                var again = e.LastJob?.Again(sim, e);
+                if (again != null) sim.SetJob(e, again);
+            }
             sim.Emit(SimEventKind.Scare, e.Position, e.Faction, e.Id);
             // Schreckhafte in der Nähe nehmen Reißaus.
             foreach (var other in sim.Errlings)
@@ -95,6 +104,34 @@ namespace Errlings.Sim
                     Vec2.Distance(other.Position, e.Position) < 2.5f && (other != e || ++other.ScareCount % 2 == 0))
                     sim.Interrupt(other, new PanicActivity(other.Position + (other.Position - e.Position) * 2f + new Vec2(2, 1), "ist erschrocken"));
             return true;
+        }
+
+        private static void Flee(Simulation sim, Errling e)
+        {
+            e.Frights.Clear();
+            e.ThreatSeconds = e.CowedSeconds = 0;
+            e.FearSeconds = Balance.FleeSeconds;
+            var away = e.Position + new Vec2(sim.Rng.Range(-9f, 9f), sim.Rng.Range(-9f, 9f));
+            if (!sim.Map.InBounds(away.ToCell()) || !sim.Map.IsWalkable(away.ToCell())) away = e.Position;
+            sim.SetJob(e, new IdleJob());
+            sim.Interrupt(e, new PanicActivity(away, "läuft vor Angst davon", Balance.FleeSeconds));
+            sim.Emit(SimEventKind.Scare, e.Position, e.Faction, e.Id);
+        }
+    }
+
+    /// <summary>Allen eigenen Errlingen im Umkreis auf einmal drohen.</summary>
+    public sealed class ThreatenGroup : ICommand
+    {
+        private readonly int _faction;
+        private readonly Vec2 _centre;
+        public ThreatenGroup(int faction, Vec2 centre) { _faction = faction; _centre = centre; }
+        public bool Execute(Simulation sim)
+        {
+            bool any = false;
+            foreach (var e in sim.Errlings.FindAll(e => e.Faction == _faction && !e.IsChild && !e.Gone &&
+                                                        Vec2.Distance(e.Position, _centre) <= Balance.GroupThreatRadius))
+                any |= new ThreatenErrling(_faction, e.Id).Execute(sim);
+            return any;
         }
     }
 
@@ -238,7 +275,7 @@ namespace Errlings.Sim
             for (int i = 0; i < Balance.FencePlanks; i++) sim.TakeGood(_faction, Good.Plank);
             field.Fenced = true;
             foreach (var hare in sim.Hares.Hares)
-                if (hare.Field == field) sim.Hares.Scare(sim, hare, field.Center);
+                if (hare.Field == field || field.Covers(hare.Position)) sim.Hares.Scare(sim, hare, field.Center);
             return true;
         }
     }

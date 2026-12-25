@@ -10,7 +10,29 @@ namespace Errlings.Play
     /// <summary>Raufmarken setzen und entfernen, Errlinge als Verstärkung antippen.</summary>
     public sealed class MarkTool : PlayerTool
     {
+        /// <summary>Fahnen setzen und entfernen verlangt Halten: So entsteht keine, wenn man nur knapp danebentippt.</summary>
+        public const float HoldSeconds = 2f;
+
+        private bool _charging;
+        private float _held;
+        private Vec2 _start;
+
         public MarkTool(IToolUser user) : base(user) { }
+
+        public override void Cancel() => _charging = false;
+
+        /// <summary>True in dem Augenblick, in dem lange genug an derselben Stelle gehalten wurde.</summary>
+        private bool Held(in ToolAim aim)
+        {
+            if (aim.Down) { _charging = true; _held = 0; _start = aim.Spot; }
+            if (!_charging) return false;
+            if (!aim.Held || Vec2.Distance(aim.Spot, _start) > 1.2f) { _charging = false; return false; }
+            _held += aim.Dt;
+            User.Holding(_held / HoldSeconds);
+            if (_held < HoldSeconds) return false;
+            _charging = false;
+            return true;
+        }
 
         public override string Use(in ToolAim aim)
         {
@@ -23,6 +45,7 @@ namespace Errlings.Play
             if (own.Count > 0 && errling != null && errling.Faction == User.Faction && !errling.IsChild &&
                 errling.Job.Kind != JobKind.Fight)
             {
+                _charging = false;
                 if (errling.IsAsleep)
                 {
                     if (down) User.Refuse(errling.Position);
@@ -39,25 +62,29 @@ namespace Errlings.Play
             var at = own.Find(m => Vec2.Distance(m.Position, spot) < 1.5f);
             if (at != null)
             {
-                if (down && sim.Execute(new RemoveRaidMark(User.Faction, at.Id)))
+                if (Held(aim) && sim.Execute(new RemoveRaidMark(User.Faction, at.Id)))
                 {
                     User.Record(Deed.Unmarked);
                     User.Sound.For(User.Player, Sound.Click);
                 }
-                return "Marke entfernen";
+                return "Marke entfernen: halten";
             }
             if (own.Count >= RaidMark.PerFaction)
             {
+                _charging = false;
                 if (down) User.Refuse(spot);
                 return $"höchstens {RaidMark.PerFaction} Marken";
             }
-            if (down && sim.Execute(new PlaceRaidMark(User.Faction, spot)))
+            if (Held(aim))
             {
-                User.Record(Deed.Marked);
-                User.Sound.For(User.Player, Sound.Chime);
+                if (sim.Execute(new PlaceRaidMark(User.Faction, spot)))
+                {
+                    User.Record(Deed.Marked);
+                    User.Sound.For(User.Player, Sound.Chime);
+                }
+                else User.Refuse(spot);
             }
-            else if (down) User.Refuse(spot);
-            return "Raufmarke setzen";
+            return "Raufmarke setzen: halten";
         }
     }
 }

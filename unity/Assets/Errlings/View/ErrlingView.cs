@@ -73,6 +73,9 @@ namespace Errlings.View
             _fighter = e.IsFighter;
         }
 
+        /// <summary>Ihm wurde schon zweimal gedroht (setzt die Welt).</summary>
+        public bool Wary;
+
         /// <param name="groundY">Geländehöhe an der Zielposition.</param>
         /// <param name="held">Schwebende Position am Cursor oder null.</param>
         public void Update(float groundY, Vector3? held, float dt)
@@ -173,6 +176,9 @@ namespace Errlings.View
                 bodyPos.x += Mathf.Sin(e.SinceHit * 70f) * 0.07f * jolt;
                 bodyRot *= Quaternion.Euler(-28f * jolt, 0, 0);
             }
+
+            // Verschreckt: Noch eine Drohung, und er läuft weg. Bis dahin zittert er.
+            if (Wary && !asleep && !held.HasValue) bodyPos.x += Mathf.Sin(_phase * 3f + Time.time * 38f) * 0.012f;
 
             float size = e.IsChild ? 0.66f : 1f;
             Root.transform.localScale = Vector3.one * size * 1.15f;

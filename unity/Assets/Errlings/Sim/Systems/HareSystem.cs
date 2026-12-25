@@ -86,6 +86,13 @@ namespace Errlings.Sim
             return b == null || !b.Fenced;
         }
 
+        /// <summary>Wer beim Zaunbau drin saß, darf noch über die eigene Weide hinaus.</summary>
+        private static bool Leaving(Simulation sim, Vec2 from, Vec2 next)
+        {
+            var here = sim.Map[from.ToCell()].Building;
+            return here != null && here.Fenced && sim.Map[next.ToCell()].Building == here;
+        }
+
         private static bool Tempting(Building b) =>
             b.Type.Kind == BuildingKind.Field && b.IsComplete && !b.Destroyed && !b.Fenced && !b.Guarded;
 
@@ -141,7 +148,7 @@ namespace Errlings.Sim
                 return;
             }
             var next = h.Position + to * (speed * dt / to.Length);
-            if (!Open(sim, next)) { h.Goal = null; h.Way = null; h.Pause = 0.5f; return; }
+            if (!Open(sim, next) && !Leaving(sim, h.Position, next)) { h.Goal = null; h.Way = null; h.Pause = 0.5f; return; }
             h.Position = next;
             h.Facing = to;
             h.Moving = true;

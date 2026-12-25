@@ -20,6 +20,7 @@ namespace Errlings.Logic
             if (e.IsFighter) text += $"\nRaufbold, Sold für {Math.Max(0.1f, e.PaidSeconds / 60f):0.0} min";
             if (e.Job is FightJob fight && fight.Mark != null && e.RationSeconds <= 0) text += "\nohne Proviant: halbe Kraft";
             if (e.IsChild) text += "\nnoch ein Kind";
+            if (e.IsWary(sim.Time)) text += "\nverschreckt: nicht mehr drohen";
             if (e.Activity == null && e.Monotony > Balance.BoredAfterHours) text += "\nwill mal was anderes tun";
             if (e.RumorSeconds > 0) text += "\ngrübelt über ein Gerücht";
             var complaint = sim.ComplaintOf(e);

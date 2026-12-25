@@ -16,7 +16,14 @@ namespace Errlings.Sim
         public const float CarrySpeed = 1.4f;
         public const int CarryLoad = 3;
         public const float HungryMoodPenalty = 18f;
-        public const float ThreatSeconds = 60f;
+        public const float ThreatSeconds = 120f;
+        /// <summary>Die dritte Drohung innerhalb dieser Zeit schlägt ihn in die Flucht.</summary>
+        public const float FrightWindow = 300f;
+        public const int FrightsToFlee = 3;
+        /// <summary>So lange läuft er davon und lässt sich nichts mehr androhen.</summary>
+        public const float FleeSeconds = 60f;
+        /// <summary>Umkreis der Gruppendrohung.</summary>
+        public const float GroupThreatRadius = 2.5f;
         public const float RumorSeconds = 45f;
         /// <summary>Mittlere Sekunden zwischen spontanen Ablenkungen eines Errlings.</summary>
         public const float DistractionEverySeconds = 260f;

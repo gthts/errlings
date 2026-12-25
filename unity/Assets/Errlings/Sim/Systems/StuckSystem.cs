@@ -18,7 +18,8 @@ namespace Errlings.Sim
                 {
                     if (e.Gone || e.Job.Building != b || e.Activity != null) continue;
                     e.ChangeMood(-0.4f);
-                    if (b.StuckSeconds < Balance.StuckQuitSeconds) continue;
+                    // Wem gerade gedroht wurde, der traut sich nicht davon.
+                    if (b.StuckSeconds < Balance.StuckQuitSeconds || e.CowedSeconds > 0) continue;
                     var away = b.Door + new Vec2(sim.Rng.Range(-7f, 7f), sim.Rng.Range(-7f, 7f));
                     if (!sim.Map.IsWalkable(away.ToCell())) away = b.Door;
                     sim.SetJob(e, new IdleJob());

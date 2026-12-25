@@ -9,6 +9,8 @@ namespace Errlings.Sim
         private bool _right;
         private float _quiet;
         public FieldGuardJob(Building target) : base(target) { }
+        public override Job Again(Simulation sim, Errling e) =>
+            !Target.Fenced && Vacant(sim, 1) ? new FieldGuardJob(Target) : null;
         public override JobKind Kind => JobKind.FieldGuard;
         public override string Label => "wacht über das Feld";
         /// <summary>Steht er auf dem Feld und fuchtelt?</summary>

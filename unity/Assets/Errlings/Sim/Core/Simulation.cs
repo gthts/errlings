@@ -215,6 +215,8 @@ namespace Errlings.Sim
 
         public void SetJob(Errling e, Job job)
         {
+            // Gemerkt wird, was er zuletzt getan hat; Raufen ist kein Beruf.
+            if (e.Job.Kind != JobKind.Idle && e.Job.Kind != JobKind.Fight) e.LastJob = e.Job;
             e.Job.Abort(this, e);
             if (e.Job.Kind != job.Kind) e.Monotony = 0;
             e.Job = job;

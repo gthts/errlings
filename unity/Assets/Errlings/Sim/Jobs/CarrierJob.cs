@@ -17,6 +17,8 @@ namespace Errlings.Sim
         public CarrierJob(Building source) { _source = source; }
         public override JobKind Kind => JobKind.Carrier;
         public override Building Building => _source;
+        public override Job Again(Simulation sim, Errling e) =>
+            _source != null && _source.Destroyed ? null : new CarrierJob(_source);
         public override string Label => _source == null ? "bringt Waren" : "trägt aus: " + _source.Type.Name;
 
         public override bool Tick(Simulation sim, Errling e, float dt)
