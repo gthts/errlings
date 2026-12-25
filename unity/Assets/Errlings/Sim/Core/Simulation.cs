@@ -36,6 +36,7 @@ namespace Errlings.Sim
         public readonly List<Errling> Errlings = new List<Errling>();
         public readonly List<Building> Buildings = new List<Building>();
         public readonly AnimalSystem Animals = new AnimalSystem();
+        public readonly HareSystem Hares = new HareSystem();
         public readonly Cell[] Starts;
         public readonly Building[] Harbors = new Building[2];
         /// <summary>Meldungen seit dem letzten Abholen.</summary>
@@ -130,6 +131,8 @@ namespace Errlings.Sim
             Time += dt;
             if (!Settings.Calm) _day += dt;
             Animals.Tick(this, dt);
+            GuardFields();
+            Hares.Tick(this, dt);
 
             for (int i = 0; i < Errlings.Count; i++)
             {
@@ -162,6 +165,16 @@ namespace Errlings.Sim
             _towers.Tick(this, dt);
             Errlings.RemoveAll(e => e.Gone);
             Buildings.RemoveAll(b => b.Destroyed);
+        }
+
+        /// <summary>Welche Felder hat gerade eine wache Wache?</summary>
+        private void GuardFields()
+        {
+            foreach (var b in Buildings) b.Guarded = false;
+            foreach (var e in Errlings)
+                if (e.Job is FieldGuardJob guard && guard.OnDuty && e.Activity == null && e.HeldBy < 0 && !e.Gone &&
+                    guard.Building.Covers(e.Position, 0.3f))
+                    guard.Building.Guarded = true;
         }
 
         // ---- Errlinge -----------------------------------------------------------

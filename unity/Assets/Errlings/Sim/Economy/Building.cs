@@ -36,6 +36,12 @@ namespace Errlings.Sim
         public bool Destroyed;
         /// <summary>Feld auf magerem Boden: halber Ertrag.</summary>
         public bool Poor;
+        /// <summary>Feld mit Zaun: kein Hase kommt herein.</summary>
+        public bool Fenced;
+        /// <summary>Feld, über das gerade jemand wacht.</summary>
+        public bool Guarded;
+        /// <summary>So viele Hasen sitzen gerade auf dem Feld.</summary>
+        public int Hares;
 
         public Building(int id, BuildingType type, int faction, Cell origin, bool complete)
         {

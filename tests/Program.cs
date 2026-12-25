@@ -39,6 +39,7 @@ internal static class Program
         Run("Computer baut Lager, wenn das Rathaus voll wird", AiStores);
         Run("Brauner Boden gibt halben Feldertrag", PoorSoil);
         Run("Boten beliefern Baustellen vor Werkstätten", SitesFirst);
+        Run("Hasen-Kängurus fressen die Ernte, Wache und Zaun helfen", Hares);
         Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -132,6 +133,83 @@ internal static class Program
             Check(house.Materials[Good.Log] == 4,
                 $"Wohnhaus hat nach 2 min {house.Materials[Good.Log]} von 4 Stämmen (Faden: {line})");
         }
+    }
+
+    private static void Hares()
+    {
+        // Ein Feld mit Bauer, dazu die angegebene Zahl Hasen; Ergebnis: geerntetes Korn in 3 Minuten.
+        (int grain, Errling farmer, Building field, Simulation sim) Harvest(int hares, bool fence = false, bool guard = false, int visitEvery = 0)
+        {
+            var sim = NewSim();
+            var at = sim.Map.FindNear(sim.TownHall(0).Center.ToCell(), 16, c => sim.CanPlace(BuildingKind.Field, c)).Value;
+            var field = sim.AddBuilding(BuildingKind.Field, 0, at, true);
+            field.Poor = false;
+            var people = sim.Errlings.FindAll(e => e.Faction == 0);
+            foreach (var e in sim.Errlings) if (e != people[0] && e != people[1]) e.HeldBy = 99;
+            people[1].HeldBy = 99;
+            Send(sim, people[0], field.Center);
+            Check(people[0].Job.Kind == JobKind.Workshop, "kein Bauer");
+            if (fence)
+            {
+                sim.TownHall(0).Stored.Add(Good.Plank, Balance.FencePlanks);
+                int before = sim.StockOf(0, Good.Plank);
+                Check(sim.Execute(new BuildFence(0, field.Id)), "Zaun abgelehnt");
+                Check(before - sim.StockOf(0, Good.Plank) == Balance.FencePlanks, "Zaun kostet nicht seine Bretter");
+            }
+            if (guard)
+            {
+                people[1].HeldBy = -1;
+                people[1].IsFighter = true;
+                Send(sim, people[1], field.Center);
+                Check(people[1].Job.Kind == JobKind.FieldGuard, "Raufbold bewacht das Feld nicht");
+            }
+            int grain = 0;
+            for (int i = 0; i < hares; i++) sim.Hares.Add(field.Center + new Vec2(i * 0.3f - 0.3f, 0));
+            int second = 0;
+            Run(sim, 180, s =>   // bis kurz vor der Dämmerung
+            {
+                // Ruhe wie in Calm, nur die Laune bleibt, wie sie ist.
+                var moods = s.Errlings.ConvertAll(x => x.Mood);
+                Calm(s);
+                for (int i = 0; i < moods.Count && i < s.Errlings.Count; i++) s.Errlings[i].Mood = moods[i];
+                if (visitEvery > 0 && ++second % visitEvery == 0) s.Hares.Add(field.Center + new Vec2(2.5f, 0));
+                grain += field.Outputs[Good.Grain];
+                field.Outputs.TryRemove(Good.Grain, field.Outputs[Good.Grain]);
+                // Die Hasen bleiben für die Dauer der Messung hungrig.
+                foreach (var h in s.Hares.Hares) if (h.Field == field) h.Stay = 100;
+            });
+            return (grain, people[0], field, sim);
+        }
+
+        var none = Harvest(0);
+        var one = Harvest(1);
+        var three = Harvest(3);
+        var fenced = Harvest(3, fence: true);
+        var guarded = Harvest(3, guard: true);
+        Console.WriteLine($"      Korn in 3 min: ohne {none.grain}, 1 Hase {one.grain}, 3 Hasen {three.grain}, " +
+                          $"Zaun {fenced.grain}, Wache {guarded.grain}");
+        Check(one.grain < none.grain, "ein Hase frisst nichts");
+        Check(three.grain <= 2 && three.field.Hares == 3, "bei drei Hasen wird noch geerntet");
+        Check(three.farmer.Mood < none.farmer.Mood - 20, "das Hinterherrennen schlägt nicht auf die Laune");
+        Check(fenced.grain == none.grain && fenced.field.Hares == 0, "Zaun hält nicht dicht");
+        Check(guarded.grain >= none.grain - 4 && guarded.field.Hares == 0, "Wache vertreibt die Hasen nicht");
+
+        // Ohne Nachschub an Hasen wird der Wache langweilig.
+        var bored = Harvest(0, guard: true);
+        var busy = Harvest(0, guard: true, visitEvery: 30);
+        float Watch(Simulation sim) => sim.Errlings.Find(e => e.Job.Kind == JobKind.FieldGuard).Mood;
+        Check(Watch(bored.sim) < Watch(busy.sim) - 5, $"Wache ohne Hasen bleibt guter Dinge ({Watch(bored.sim)} / {Watch(busy.sim)})");
+
+        // Im laufenden Spiel kommen sie von selbst, aber nicht gleich am Anfang und nicht im Tutorial.
+        var match = new Simulation(new MatchSettings { Seed = 4 });
+        Run(match, Balance.HareFirstSeconds - 5);
+        Check(match.Hares.Hares.Count == 0, "schon am Anfang Hasen");
+        int most = 0;
+        Run(match, 900, s => most = Math.Max(most, s.Hares.Hares.Count));
+        Check(most >= 3, $"höchstens {most} Hasen unterwegs");
+        var calm = new Simulation(new MatchSettings { Seed = 4, Calm = true });
+        Run(calm, 900);
+        Check(calm.Hares.Hares.Count == 0, "Hasen im Tutorial");
     }
 
     private static void Maps()

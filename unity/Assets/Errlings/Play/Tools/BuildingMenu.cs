@@ -28,6 +28,11 @@ namespace Errlings.Play
                     if (!sim.Execute(new UpgradeTownHall(_user.Faction))) { _user.Refuse(); _user.Toast("Dafür fehlen noch Waren."); }
                 }, UpgradeTownHall.Affordable(sim, _user.Faction)));
             }
+            if (b.Type.Kind == BuildingKind.Field && b.IsComplete && !b.Fenced)
+                entries.Add(new MenuEntry($"Zaun bauen: {Balance.FencePlanks} {GoodTokens.Of(Good.Plank)}", () =>
+                {
+                    if (!sim.Execute(new BuildFence(_user.Faction, b.Id))) { _user.Refuse(); _user.Toast("Dafür fehlen noch Bretter."); }
+                }, BuildFence.Affordable(sim, _user.Faction)));
             if (b.DeliveryTarget != null)
                 entries.Add(new MenuEntry("Lieferfaden lösen", () => sim.Execute(new SetDeliveryRoute(_user.Faction, b.Id, 0))));
             if (b.Type.Kind != BuildingKind.TownHall && b.Type.Kind != BuildingKind.Harbor)

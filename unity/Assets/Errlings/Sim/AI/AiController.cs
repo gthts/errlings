@@ -70,6 +70,7 @@ namespace Errlings.Sim
             Attack(sim);
             Reinforce(sim);
             NightRaid(sim);
+            ProtectFields(sim);
             Assign(sim, hall);
             Care(sim);
         }
@@ -104,6 +105,24 @@ namespace Errlings.Sim
                     Do(sim, Profile.UsesThreats && e.Mood > 88 ? (ICommand)new ThreatenErrling(_faction, e.Id) : new PokeErrling(_faction, e.Id));
                 else if (e.Mood < 30 && e.Activity == null && e.Job.Kind != JobKind.Idle && e.PokeCooldown <= 0)
                     Do(sim, new PokeErrling(_faction, e.Id));
+            }
+        }
+
+        /// <summary>Sitzen Hasen auf einem eigenen Feld: Zaun bauen, sonst einen freien Raufbold hinstellen.</summary>
+        private void ProtectFields(Simulation sim)
+        {
+            foreach (var field in sim.Buildings)
+            {
+                if (_budget <= 0) return;
+                if (field.Faction != _faction || field.Type.Kind != BuildingKind.Field || field.Hares < 2) continue;
+                // Die Bretter für die Backstube gehen vor.
+                if (Count(sim, BuildingKind.Bakery) > 0 && BuildFence.Affordable(sim, _faction))
+                    Do(sim, new BuildFence(_faction, field.Id));
+                else if (sim.CountJobs(field, JobKind.FieldGuard) == 0)
+                {
+                    var fighter = Mine(sim, e => e.IsFighter && e.Job.Kind == JobKind.Idle && e.Activity == null);
+                    if (fighter.Count > 0) Move(sim, fighter[0], field.Center);
+                }
             }
         }
 
@@ -287,7 +306,7 @@ namespace Errlings.Sim
             {
                 if (sim.CountJobs(b, JobKind.Workshop) >= 1 || b.Jammed || !Supplied(sim, b)) continue;
                 if (b.Type.Kind == BuildingKind.Sawmill && sim.StockOf(_faction, Good.Plank) > 20) continue;
-                if (b.Type.Kind == BuildingKind.Field && sim.StockOf(_faction, Good.Grain) > 24) continue;
+                if (b.Type.Kind == BuildingKind.Field && (sim.StockOf(_faction, Good.Grain) > 24 || b.Hares >= Balance.HaresToRuin)) continue;
                 yield return b.Center;
             }
             if (carriers < 1 + mine.Count / 6) yield return hall.Center;

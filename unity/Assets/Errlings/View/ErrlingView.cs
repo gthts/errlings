@@ -148,6 +148,12 @@ namespace Errlings.View
                 if (e.Activity is GossipActivity) bodyRot = Quaternion.Euler(0, 0, Mathf.Sin(_phase * 3) * 8f);
                 if (e.Activity is DaydreamActivity) { bodyRot = Quaternion.Euler(-14f, 0, s * 5f); armL = 30; armR = -30; }
             }
+            // Die Feldwache breitet die Arme aus.
+            if (!held.HasValue && e.Activity == null && e.Job is FieldGuardJob guard && guard.OnDuty)
+            {
+                armL = -95f - s * 12f; armR = 95f - s * 12f;
+                swingL = swingR = 0f;
+            }
             if (e.Activity is PanicActivity) { armL = -140f + s * 20; armR = 140f - s * 20; bodyPos.x = Mathf.Sin(_phase * 9) * 0.015f; }
             if (Tickle > 0)
             {

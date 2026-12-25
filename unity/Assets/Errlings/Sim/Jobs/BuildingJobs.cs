@@ -1,3 +1,5 @@
+using System;
+
 namespace Errlings.Sim
 {
     /// <summary>Basis für Aufträge an einem Gebäude: hingehen und dort bleiben.</summary>
@@ -83,7 +85,29 @@ namespace Errlings.Sim
         public WorkshopJob(Building target) : base(target) { }
         public override JobKind Kind => JobKind.Workshop;
         public override string Label =>
+            _chasing ? "jagt Hasen vom Feld" :
             Target.Type.Kind == BuildingKind.Field ? (Target.Poor ? "bestellt mageren Boden" : "bestellt das Feld") : "arbeitet: " + Target.Type.Name;
+
+        private bool _chasing;
+
+        public override bool Tick(Simulation sim, Errling e, float dt)
+        {
+            _chasing = !Target.Destroyed && Target.Hares >= Balance.HaresToRuin && Target.Covers(e.Position, 0.3f);
+            if (!_chasing) return base.Tick(sim, e, dt);
+            // Zu viele Hasen: Der Bauer rennt nur noch dem nächsten hinterher und ärgert sich.
+            Hare nearest = null;
+            foreach (var h in sim.Hares.Hares)
+                if (h.Field == Target && h.OnField &&
+                    (nearest == null || Vec2.Distance(h.Position, e.Position) < Vec2.Distance(nearest.Position, e.Position))) nearest = h;
+            if (nearest != null)
+            {
+                sim.MoveTowards(e, nearest.Position, Balance.WalkSpeed, dt);
+                // Kurz vor dem Zupacken hüpft der Hase quer übers Feld.
+                if (Vec2.Distance(e.Position, nearest.Position) < 0.45f) nearest.Goal = null;
+            }
+            e.ChangeMood(-Balance.ChaseMoodPerSecond * dt);
+            return true;
+        }
 
         protected override bool AtWork(Simulation sim, Errling e, float dt)
         {
@@ -97,7 +121,8 @@ namespace Errlings.Sim
                 Target.Production = 0;
             }
             e.Working = true;
-            Target.Production += dt * e.Efficiency / (recipe.Seconds * (Target.Poor ? Balance.PoorSoilSlowdown : 1f));
+            Target.Production += dt * e.Efficiency / (recipe.Seconds * (Target.Poor ? Balance.PoorSoilSlowdown : 1f))
+                                * Math.Max(0f, 1f - Target.Hares / (float)Balance.HaresToRuin);
             if (Target.Production >= 1f)
             {
                 Target.Production = -1f;

@@ -193,6 +193,38 @@ namespace Errlings.View
                 b.Cylinder(V(0.19f * s - 0.02f, 0.11f, -0.04f), 0.11f, 0.11f, 0.04f, Style.WoodDark, 10, Quaternion.Euler(0, 0, -90));
         });
 
+        /// <summary>Lattenzaun rund um ein Feld (2×2 Felder).</summary>
+        public static Mesh Fence => Get("fence", b =>
+        {
+            for (int side = 0; side < 4; side++)
+            {
+                var q = Quaternion.Euler(0, side * 90f, 0);
+                for (int i = 0; i < 6; i++)
+                    b.Box(q * V(-0.98f + i * 0.392f, 0.17f, 0.98f), V(0.07f, 0.34f, 0.07f), Style.Wood);
+                foreach (float y in new[] { 0.12f, 0.26f })
+                    b.Box(q * V(0, y, 0.98f), side % 2 == 0 ? V(1.96f, 0.045f, 0.035f) : V(0.035f, 0.045f, 1.96f), Style.WoodDark);
+            }
+        });
+
+        /// <summary>Hasen-Känguru, Blick nach +Z: lange Ohren, große Hinterläufe, kräftiger Schwanz.</summary>
+        public static Mesh Hare => Get("hare", b =>
+        {
+            var fur = Color.Lerp(Style.Wood, Style.Wall, 0.35f);
+            b.Blob(V(0, 0.2f, -0.02f), V(0.13f, 0.16f, 0.15f), fur, 10, 6);
+            b.Blob(V(0, 0.17f, 0.07f), V(0.08f, 0.11f, 0.07f), Style.Paper, 8, 5);
+            b.Blob(V(0, 0.39f, 0.08f), V(0.09f, 0.085f, 0.095f), fur, 10, 6);
+            b.Blob(V(0, 0.36f, 0.17f), V(0.025f, 0.02f, 0.02f), Style.Bad, 6, 4);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                b.Blob(V(0.06f * s, 0.54f, 0.04f), V(0.028f, 0.11f, 0.022f), fur, 8, 5);
+                b.Blob(V(0.043f * s, 0.41f, 0.15f), V(0.016f, 0.02f, 0.012f), Style.Ink, 6, 4);
+                b.Blob(V(0.1f * s, 0.1f, -0.06f), V(0.055f, 0.09f, 0.09f), fur, 8, 5);
+                b.Blob(V(0.1f * s, 0.025f, 0.05f), V(0.04f, 0.025f, 0.11f), Style.WoodDark, 8, 4);
+                b.Blob(V(0.075f * s, 0.21f, 0.11f), V(0.025f, 0.05f, 0.03f), Style.WoodDark, 6, 4);
+            }
+            b.Cylinder(V(0, 0.09f, -0.13f), 0.055f, 0.015f, 0.26f, fur, 7, Quaternion.Euler(-105, 0, 0));
+        });
+
         public static Mesh StorkBody => Get("stork", b =>
         {
             b.Blob(V(0, 0, 0), V(0.14f, 0.12f, 0.3f), Style.White, 10, 6);

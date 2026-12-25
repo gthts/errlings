@@ -123,6 +123,7 @@ namespace Errlings.View
         }
 
         private readonly GameObject _missing;
+        private GameObject _fence;
         /// <summary>Niemand arbeitet oder baut hier: ein rotes X wippt über dem Haus.</summary>
         public bool Unstaffed;
         private readonly GameObject _throw;
@@ -143,6 +144,7 @@ namespace Errlings.View
             }
 
             bool done = b.IsComplete;
+            if (b.Fenced && _fence == null) _fence = MeshBuilder.Spawn("zaun", Models.Fence, Root.transform);
             _ghost.SetActive(!done);
             _solid.SetActive(done || b.Progress > 0.001f);
             float height = done ? 10000f : Root.transform.position.y + Mathf.Lerp(0.05f, Top, b.Progress);
@@ -163,6 +165,7 @@ namespace Errlings.View
                 }
             }
             else if (b.StuckSeconds >= Balance.StuckCloudSeconds) text = IconText.Replace(b.Problem);
+            else if (b.Hares >= Balance.HaresToRuin && Own) text = "Hasen! keine Ernte";
             else if (b.SinceHit < 4f) text = $"{Mathf.CeilToInt(100 * b.Health / b.Type.Health)} %";
             // Angeschlagene Häuser zeigen, was die Reparatur braucht.
             else if (b.IsDamaged && Own)

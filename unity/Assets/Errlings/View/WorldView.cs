@@ -104,6 +104,7 @@ namespace Errlings.View
             UpdateErrlings(dt);
             UpdateMarks();
             UpdateAnimals();
+            UpdateHares();
             UpdateEffects(dt);
             UpdateFish(dt);
             _ropeTimer -= dt;
@@ -271,6 +272,29 @@ namespace Errlings.View
                 if (pair.Key.Gone) _gone.Add(pair.Key);
             foreach (Animal a in _gone) { Object.Destroy(_animals[a].Go); _animals.Remove(a); }
             _gone.Clear();
+        }
+
+        private readonly Dictionary<Hare, Transform> _hares = new Dictionary<Hare, Transform>();
+        private readonly List<Hare> _goneHares = new List<Hare>();
+
+        private void UpdateHares()
+        {
+            foreach (var h in _sim.Hares.Hares)
+            {
+                if (!_hares.TryGetValue(h, out var t))
+                    _hares[h] = t = MeshBuilder.Spawn("hase", Models.Hare, Root.transform).transform;
+                float phase = Time.time + h.Id * 1.7f;
+                var at = Terrain.World(h.Position);
+                // Hoppeln beim Laufen, sonst mümmeln.
+                if (h.Moving) at.y += Mathf.Abs(Mathf.Sin(phase * (h.Fleeing ? 11f : 5.5f))) * (h.Fleeing ? 0.3f : 0.16f);
+                t.localPosition = at;
+                float nod = h.Moving ? 0 : Mathf.Max(0, Mathf.Sin(phase * 1.3f)) * (24f + Mathf.Sin(phase * 17f) * 5f);
+                t.localRotation = Quaternion.LookRotation(new Vector3(h.Facing.X, 0, h.Facing.Y)) * Quaternion.Euler(nod, 0, 0);
+            }
+            foreach (var pair in _hares)
+                if (pair.Key.Gone) _goneHares.Add(pair.Key);
+            foreach (var h in _goneHares) { Object.Destroy(_hares[h].gameObject); _hares.Remove(h); }
+            _goneHares.Clear();
         }
 
         // ---- Effekte ------------------------------------------------------------

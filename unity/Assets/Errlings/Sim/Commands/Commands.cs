@@ -221,6 +221,28 @@ namespace Errlings.Sim
         }
     }
 
+    /// <summary>Zaun um ein eigenes Feld; die Bretter werden sofort aus den Lagern genommen.</summary>
+    public sealed class BuildFence : ICommand
+    {
+        private readonly int _faction, _field;
+        public BuildFence(int faction, int field) { _faction = faction; _field = field; }
+
+        public static bool Affordable(Simulation sim, int faction) =>
+            sim.StockOf(faction, Good.Plank) >= Balance.FencePlanks;
+
+        public bool Execute(Simulation sim)
+        {
+            var field = sim.FindBuilding(_field);
+            if (field == null || field.Faction != _faction || field.Type.Kind != BuildingKind.Field ||
+                !field.IsComplete || field.Fenced || !Affordable(sim, _faction)) return false;
+            for (int i = 0; i < Balance.FencePlanks; i++) sim.TakeGood(_faction, Good.Plank);
+            field.Fenced = true;
+            foreach (var hare in sim.Hares.Hares)
+                if (hare.Field == field) sim.Hares.Scare(sim, hare, field.Center);
+            return true;
+        }
+    }
+
     /// <summary>Rathaus aufwerten; die Waren werden sofort aus den Lagern genommen.</summary>
     public sealed class UpgradeTownHall : ICommand
     {

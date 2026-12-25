@@ -33,6 +33,12 @@ namespace Errlings.Logic
         {
             var text = b.Type.Description;
             if (b.Type.Kind == BuildingKind.Field) text = b.Poor ? "Korn, magerer Boden:\nhalber Ertrag" : "Ein Bauer erntet hier Korn";
+            if (b.Type.Kind == BuildingKind.Field && b.IsComplete)
+            {
+                if (b.Fenced) text += "\nZaun: Hasen bleiben draußen";
+                else if (b.Guarded) text += "\nbewacht";
+                else if (b.Hares > 0) text += $"\nHasen auf dem Feld: {b.Hares}";
+            }
             if (!b.IsComplete) text += $"\nim Bau: {b.Progress * 100:0} %";
             else if (b.Type.Beds > 0) text += $"\n{b.Type.Beds} Betten";
             if (b.Type.MaxWorkers > 0 && b.IsComplete)

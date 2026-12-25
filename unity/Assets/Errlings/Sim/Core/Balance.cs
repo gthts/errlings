@@ -45,6 +45,26 @@ namespace Errlings.Sim
         public const int FoodPerChild = 3;
         /// <summary>Auf braunem Hügelboden dauert eine Ernte so viel länger: halber Ertrag.</summary>
         public const float PoorSoilSlowdown = 2f;
+
+        // ---- Hasen-Kängurus ----
+        /// <summary>Der Anfang bleibt ruhig: Der erste kommt nach dieser Zeit.</summary>
+        public const float HareFirstSeconds = 240f;
+        public const float HareEveryMin = 25f, HareEveryMax = 50f;
+        public const float HareSpeed = 0.55f, HareFleeSpeed = 2.6f;
+        public const float HareSmellRange = 4f;
+        /// <summary>Anteil der Wege, die in Richtung eines Feldes führen.</summary>
+        public const float HareCurious = 0.3f;
+        public const float HareStayMin = 60f, HareStayMax = 130f;
+        /// <summary>So lange lässt ein satter oder verjagter Hase Felder links liegen.</summary>
+        public const float HareFullSeconds = 60f;
+        /// <summary>So oft frisst jeder Hase ein fertiges Korn vom Feld.</summary>
+        public const float HareNibbleSeconds = 25f;
+        /// <summary>Ab so vielen bringt ein Feld nichts mehr ein.</summary>
+        public const int HaresToRuin = 3;
+        public const float ChaseMoodPerSecond = 0.35f;
+        public const float GuardSightRange = 4f;
+        public const float GuardBoredSeconds = 90f, GuardBoredomPerSecond = 0.12f;
+        public const int FencePlanks = 6;
         /// <summary>Womit eine Partie beginnt: ein Feld und ein Häppchen. Alles Weitere wird erarbeitet.</summary>
         public const int StartLogs = 4, StartStone = 2, StartBread = 8;
     }

@@ -979,6 +979,34 @@ namespace Errlings.Play
             // Erst wenn die Meldungen weg sind, sieht man das Schild.
             yield return new WaitForSeconds(5f);
             yield return Shot("13-lager-voll");
+
+            // Hasen-Kängurus: ein Feld mit Bauer und Hasen, eines mit Wache, eines mit Zaun.
+            // Hasen gibt es nur bei Tag.
+            for (int i = 0; i < 400 && sim.Hour > 2f; i++) App.Advance(1f);
+            Check(sim.Hour <= 2f, "es wird wieder Morgen");
+            var meadow = sim.Map.FindNear(hall.Center.ToCell(), 20, c => sim.CanPlace(BuildingKind.Field, c)).Value;
+            var raided = sim.AddBuilding(BuildingKind.Field, 0, meadow, true);
+            var watched = sim.AddBuilding(BuildingKind.Field, 0,
+                sim.Map.FindNear(meadow, 12, c => sim.CanPlace(BuildingKind.Field, c)).Value, true);
+            var fenced = sim.AddBuilding(BuildingKind.Field, 0,
+                sim.Map.FindNear(meadow, 12, c => sim.CanPlace(BuildingKind.Field, c)).Value, true);
+            fenced.Fenced = true;
+            var staff = sim.Errlings.Where(e => e.Faction == 0 && !e.IsChild && e.HeldBy < 0).Take(2).ToArray();
+            staff[0].Position = raided.Center;
+            staff[1].Position = watched.Center;
+            sim.SetJob(staff[0], new WorkshopJob(raided));
+            staff[1].IsFighter = true;
+            sim.SetJob(staff[1], new FieldGuardJob(watched));
+            foreach (var e in staff) { e.Activity = null; e.Tiredness = 0; e.CarriedCount = 0; }
+            for (int i = 0; i < 3; i++) sim.Hares.Add(raided.Center + new Vec2(i * 0.5f - 0.5f, 0.2f * i));
+            sim.Hares.Add(fenced.Center + new Vec2(2f, -1f));
+            App.Advance(3f);
+            Check(raided.Hares == 3 && fenced.Hares == 0, "Hasen sitzen auf dem offenen Feld, nicht hinter dem Zaun");
+            P.View.Center = Ground(new Vec2((raided.Center.X + watched.Center.X + fenced.Center.X) / 3f,
+                (raided.Center.Y + watched.Center.Y + fenced.Center.Y) / 3f));
+            P.View.Span = 9;
+            yield return Frames(20);
+            yield return Shot("14-hasen");
             App.Sound.Requested = null;
         }
     }

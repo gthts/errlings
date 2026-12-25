@@ -71,6 +71,9 @@ namespace Errlings.Sim
                 return e.IsFighter ? new DropChoice(true, new IdleJob(), door, "ist schon Raufbold")
                     : Limited(sim, e, b, JobKind.Train, type.MaxWorkers, new TrainJob(b), door, "raufen lernen");
 
+            if (type.Kind == BuildingKind.Field && e.IsFighter)
+                return Limited(sim, e, b, JobKind.FieldGuard, 1, new FieldGuardJob(b), door, "Feld bewachen");
+
             if (type.Recipe != null)
             {
                 // Rechte Gebäudehälfte mit fertiger Ware: Bote. Sonst drinnen arbeiten.
