@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 36
+
+Behoben: Eine Baustelle bekam kein Holz, wenn eine Werkstatt näher am Lager lag; die hat laufend Bedarf. Boten
+beliefern jetzt Baustellen zuerst, und ein Lieferfaden zu einem Ziel mit Bedarf geht allem anderen vor.
+
 ## Prototyp 35
 
 Magerer Boden: Ein Feld, das überwiegend auf braunem Hügelboden liegt, bringt nur den halben Ertrag (48 statt 24 s

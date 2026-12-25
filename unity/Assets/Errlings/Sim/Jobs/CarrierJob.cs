@@ -11,6 +11,8 @@ namespace Errlings.Sim
         private Good _good;
         private int _amount;
         private float _idle;
+        /// <summary>Abschlag in Feldern Weg: je kleiner, desto dringender.</summary>
+        private const int SitePriority = -40, LinePriority = -60;
 
         public CarrierJob(Building source) { _source = source; }
         public override JobKind Kind => JobKind.Carrier;
@@ -92,9 +94,14 @@ namespace Errlings.Sim
                     int priority = 0;
                     if (to == null || to.Destroyed || (to.Demand(g) == 0 && to.FreeStorage(g) == 0))
                     {
-                        to = sim.NearestBuilding(e.Faction, from.Center, b => b != from && b.Demand(g) > 0);
-                        if (to != null && !to.IsComplete) priority = -20;
+                        // Baustellen zuerst, auch wenn eine Werkstatt näher liegt: Die hat immer Bedarf,
+                        // sonst käme beim Bau nie etwas an.
+                        to = sim.NearestBuilding(e.Faction, from.Center, b => b != from && !b.IsComplete && b.Demand(g) > 0);
+                        if (to != null) priority = SitePriority;
+                        else to = sim.NearestBuilding(e.Faction, from.Center, b => b != from && b.Demand(g) > 0);
                     }
+                    // Ein gespannter Faden zu jemandem, der wartet, geht allem anderen vor.
+                    else if (to.Demand(g) > 0) priority = LinePriority;
                     // Nur fertige Ausgaben wandern ohne Bedarf ins Lager, sonst pendelt man sinnlos.
                     if (to == null && output)
                     {

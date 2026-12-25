@@ -38,6 +38,7 @@ internal static class Program
         Run("Lagerhaus hat eine Grenze je Ware", DepotLimit);
         Run("Computer baut Lager, wenn das Rathaus voll wird", AiStores);
         Run("Brauner Boden gibt halben Feldertrag", PoorSoil);
+        Run("Boten beliefern Baustellen vor Werkstätten", SitesFirst);
         Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -105,6 +106,32 @@ internal static class Program
             }
         }
         Console.WriteLine($"      Hügelboden: {100 * hill / land} % des Landes; magere Felder: {poor} von {fields}");
+    }
+
+    // Gemeldet: Ein geplantes Wohnhaus bekam ewig kein Holz, alles ging ins Sägewerk – auch mit Lieferfaden.
+    private static void SitesFirst()
+    {
+        foreach (bool line in new[] { false, true })
+        {
+            var sim = NewSim();
+            var hall = sim.TownHall(0);
+            Building Put(BuildingKind kind, Vec2 near, bool complete) =>
+                sim.AddBuilding(kind, 0, sim.Map.FindNear(near.ToCell(), 20, c => sim.CanPlace(kind, c)).Value, complete);
+            var mill = Put(BuildingKind.Sawmill, hall.Center, true);
+            var pile = Put(BuildingKind.LogPile, hall.Center, true);
+            var house = Put(BuildingKind.House, hall.Center + new Vec2(9, 0), false);
+            hall.Stored.Add(Good.Log, 20);
+            pile.Stored.Add(Good.Log, 20);
+            if (line) Check(new SetDeliveryRoute(0, pile.Id, house.Id).Execute(sim), "Faden abgelehnt");
+            var carrier = sim.Errlings.Find(e => e.Faction == 0);
+            foreach (var e in sim.Errlings) if (e != carrier) e.HeldBy = 99;
+            Send(sim, carrier, hall.Center);
+            Check(carrier.Job.Kind == JobKind.Carrier, "kein Bote");
+            // Das Sägewerk verbraucht laufend: Sein Eingang ist nie dauerhaft voll.
+            Run(sim, 120, s => { Calm(s); mill.Inputs.TryRemove(Good.Log, mill.Inputs[Good.Log]); });
+            Check(house.Materials[Good.Log] == 4,
+                $"Wohnhaus hat nach 2 min {house.Materials[Good.Log]} von 4 Stämmen (Faden: {line})");
+        }
     }
 
     private static void Maps()
