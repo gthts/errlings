@@ -85,7 +85,7 @@ namespace Errlings.Sim
         public WorkshopJob(Building target) : base(target) { }
         public override JobKind Kind => JobKind.Workshop;
         public override string Label =>
-            _chasing ? "jagt Hasen vom Feld" :
+            _chasing ? "jagt Kaningos vom Feld" :
             Target.Type.Kind == BuildingKind.Field ? (Target.Poor ? "bestellt mageren Boden" : "bestellt das Feld") : "arbeitet: " + Target.Type.Name;
 
         private bool _chasing;

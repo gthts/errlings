@@ -165,7 +165,7 @@ namespace Errlings.View
                 }
             }
             else if (b.StuckSeconds >= Balance.StuckCloudSeconds) text = IconText.Replace(b.Problem);
-            else if (b.Hares >= Balance.HaresToRuin && Own) text = "Hasen! keine Ernte";
+            else if (b.Hares >= Balance.HaresToRuin && Own) text = "Kaningos! keine Ernte";
             else if (b.SinceHit < 4f) text = $"{Mathf.CeilToInt(100 * b.Health / b.Type.Health)} %";
             // Angeschlagene Häuser zeigen, was die Reparatur braucht.
             else if (b.IsDamaged && Own)

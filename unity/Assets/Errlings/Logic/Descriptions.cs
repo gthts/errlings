@@ -35,9 +35,8 @@ namespace Errlings.Logic
             if (b.Type.Kind == BuildingKind.Field) text = b.Poor ? "Korn, magerer Boden:\nhalber Ertrag" : "Ein Bauer erntet hier Korn";
             if (b.Type.Kind == BuildingKind.Field && b.IsComplete)
             {
-                if (b.Fenced) text += "\nZaun: Hasen bleiben draußen";
-                else if (b.Guarded) text += "\nbewacht";
-                else if (b.Hares > 0) text += $"\nHasen auf dem Feld: {b.Hares}";
+                if (b.Fenced) text += "\nZaun: Kaningos bleiben draußen";
+                else if (b.Hares > 0) text += $"\nKaningos auf dem Feld: {b.Hares}";
             }
             if (!b.IsComplete) text += $"\nim Bau: {b.Progress * 100:0} %";
             else if (b.Type.Beds > 0) text += $"\n{b.Type.Beds} Betten";
@@ -68,7 +67,12 @@ namespace Errlings.Logic
             {
                 var kind = b.Type.Kind == BuildingKind.BrawlSchool ? JobKind.Train :
                            b.Type.Kind == BuildingKind.Watchtower ? JobKind.Guard : JobKind.Workshop;
-                text += $"\n{(kind == JobKind.Guard ? "Wache" : "Arbeiter")} {sim.CountJobs(b, kind)}/{b.Type.MaxWorkers}";
+                if (b.Type.Kind == BuildingKind.Field)
+                {
+                    text += $"\nBauern: {sim.CountJobs(b, kind)}/{b.Type.MaxWorkers} (zu zweit doppelt so schnell)";
+                    if (!b.Fenced) text += $"\nKaningos-Schreck: {sim.CountJobs(b, JobKind.FieldGuard)}/1";
+                }
+                else text += $"\n{(kind == JobKind.Guard ? "Wache" : "Arbeiter")} {sim.CountJobs(b, kind)}/{b.Type.MaxWorkers}";
             }
             if (b.Type.IsStorage)
             {

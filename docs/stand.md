@@ -1,5 +1,11 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 40
+
+Die Hasen-Kängurus heißen im Spiel „Kaningos“. Die Feldtafel zeigt „Bauern: n/2 (zu zweit doppelt so schnell)“ und
+„Kaningos-Schreck: n/1“. Ein Raufbold arbeitet nie als Bauer: Auf ein Feld gesetzt wird er immer zum Schreck, auf
+einem eigenen Platz neben den Bauern.
+
 ## Prototyp 39
 
 Die Lupe zeigt bei Gebäuden jetzt Rezept, Eingang, Ausgang, Baumaterial, Aufwertungs- und Zaunkosten und das Ziel

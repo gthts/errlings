@@ -51,7 +51,8 @@ internal static class LogikTests
         var hall = Descriptions.Describe(sim, sim.TownHall(0));
         Check(hall.Contains("Boten im Dorf: 0") && hall.Contains("{Log} Stämme: 16"), "Rathaus: " + hall);
         Check(Descriptions.Describe(sim, Raise(sim, BuildingKind.Sawmill, false)).Contains("im Bau: 0 %"), "Baustelle");
-        Check(Descriptions.Describe(sim, Raise(sim, BuildingKind.Field, true)).Contains("Arbeiter 0/"), "Arbeiter");
+        Check(Descriptions.Describe(sim, Raise(sim, BuildingKind.Field, true)).Contains("Bauern: 0/2") &&
+              Descriptions.Describe(sim, sim.Buildings[sim.Buildings.Count - 1]).Contains("Kaningos-Schreck: 0/1"), "Feldtafel");
         var (people, work) = Descriptions.Overview(sim, 0);
         Check(people.Contains("Errlinge: 7") && people.Contains("Gegner: 7") && work.StartsWith("Boten 0"), "Übersicht");
         var status = Descriptions.Status(sim, 0);
