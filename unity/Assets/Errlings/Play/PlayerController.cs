@@ -10,7 +10,7 @@ namespace Errlings.Play
 {
     /// <summary>Handgriffe, die das Tutorial jedem Spieler einzeln anrechnet.</summary>
     [System.Flags]
-    public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8, Woke = 16, SawOverview = 32, Marked = 64, Unmarked = 128, Reinforced = 256, Peeked = 512, FoundIdle = 1024 }
+    public enum Deed { None = 0, PlacedLumberjack = 1, Poked = 2, Threatened = 4, Roped = 8, Woke = 16, SawOverview = 32, Marked = 64, Unmarked = 128, Reinforced = 256, Peeked = 512, FoundIdle = 1024, ThreatenedMany = 2048 }
 
     /// <summary>Was die Spieler gemeinsam haben; wird vom Spielablauf bereitgestellt.</summary>
     /// <summary>Ein Ort, an dem etwas passiert, auf den jeder Spieler hingewiesen wird.</summary>

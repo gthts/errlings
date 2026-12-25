@@ -65,7 +65,11 @@ namespace Errlings.Play
                 if (_held > TapSeconds) User.Holding((_held - TapSeconds) / (GroupSeconds - TapSeconds));
                 if (_held < GroupSeconds) return;
                 _charging = false;
-                if (User.Game.Execute(new ThreatenGroup(User.Faction, aim.Spot))) Done(aim.Spot, 2f);
+                if (User.Game.Execute(new ThreatenGroup(User.Faction, aim.Spot)))
+                {
+                    User.Record(Deed.ThreatenedMany);
+                    Done(aim.Spot, 2f);
+                }
                 else User.Refuse(aim.Spot);
                 return;
             }

@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 47
+
+Tutorial Teil 4 übt Stupsen gegen Drohen: Untätige mit der Faust zurückschicken, Gruppendrohung, dreimal drohen bis
+zur Flucht, danach beruhigen, zum Schluss eine Merktafel.
+
 ## Prototyp 46
 
 Drohen ausgebaut: wirkt 120 s, schickt Untätige zurück an ihre letzte Arbeit, dritte Drohung binnen 5 Minuten schlägt

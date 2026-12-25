@@ -185,6 +185,11 @@ hinteren Brettecke zeigt Sonne bzw. Mond. Die Färbung setzt der globale Shaderw
 - **Nachtangriff** (nur „Schwer“): nach der Schonzeit, wenn wache gegnerische Raufbolde plus dreifach gezählte
   Turmwachen höchstens halb so viele sind wie die eigene Truppe; die weckt der Gegner dafür einzeln.
 
+## Tutorial Teil 4: Stupsen und Drohen
+
+Nach „Trübsal“ folgen Gegenüberstellung, „Zurück ans Werk“, „Alle auf einmal“, „Zu viel des Guten“, „Wieder gut
+machen“ und „Merkt euch“ (`Tutorial.StrictAndKind`).
+
 ## Kräftebalken und Geheimnisse
 
 Unter der Warenleiste vergleicht ein Balken grob beide Völker (blau links, rot rechts): Errling 1, fertiges Gebäude

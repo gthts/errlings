@@ -564,9 +564,11 @@ namespace Errlings.Play
             sim.Execute(new PokeErrling(0, sim.Errlings.First(e => e.Faction == 0 && e.Mood < 42).Id));
             yield return Passed(5);
             yield return Frames(5);
+            yield return StrictAndKind(sim);
+            Check(App.Tutorial.StepTitle == "Der Tageslauf", "nach den Übungen folgt der Tageslauf");
             yield return Click(P.ShownLesson.EntryPosition(0));
-            yield return Passed(6);
-            yield return Passed(7);
+            yield return Passed(12);
+            yield return Passed(13);
             yield return Shot("w08-schlaf");
             sim.SkipTo(9.8f);
             yield return Frames(10);
@@ -574,14 +576,43 @@ namespace Errlings.Play
             var sleeper = sim.Errlings.First(e => e.Faction == 0 && e.IsAsleep);
             sim.Execute(new PokeErrling(0, sleeper.Id));
             P.Record(Deed.Woke);
-            yield return Passed(8);
-            for (int step = 9; App.Tutorial != null && step < 11; step++)
+            yield return Passed(14);
+            for (int step = 15; App.Tutorial != null && step < 17; step++)
             {
                 yield return Read();
                 yield return Click(P.ShownLesson.EntryPosition(0));
                 yield return Frames(5);
             }
             Check(App.Phase == Phase.Title && App.Tutorial == null, "Tutorial endet im Startmenü");
+        }
+
+        /// <summary>Die Übungen zu Stupsen und Drohen; die Gruppendrohung mit dem Wand selbst.</summary>
+        private IEnumerator StrictAndKind(Simulation sim)
+        {
+            Check(App.Tutorial.StepTitle == "Stupsen oder drohen?", "Stupsen und Drohen werden gegenübergestellt");
+            yield return Click(P.ShownLesson.EntryPosition(0));
+            yield return Passed(6);
+            foreach (var e in sim.Errlings.Where(e => e.Faction == 0 && e.Job.Kind == JobKind.Idle && !e.IsChild).ToList())
+                sim.Execute(new ThreatenErrling(0, e.Id));
+            yield return Passed(7);
+            Check(App.Tutorial.StepTitle == "Alle auf einmal", "Gruppendrohung wird geübt");
+            P.SelectTool(Tool.Fist);
+            yield return Frames(3);
+            var meeting = sim.TownHall(0).Door + new Vec2(0, -1.5f);
+            Aim(Ground(meeting));
+            yield return Frames(3);
+            _wand.State.Trigger = 1;
+            yield return new WaitForSeconds(1.4f);
+            yield return Shot("w06-allen-drohen");
+            _wand.State.Trigger = 0;
+            yield return Passed(8);
+            App.Tutorial.DoItForThem(); // dreimal drohen
+            yield return Passed(9);
+            var scared = sim.Errlings.First(e => e.Faction == 0 && e.FearSeconds > 0);
+            sim.Execute(new PokeErrling(0, scared.Id));
+            yield return Passed(10);
+            yield return Click(P.ShownLesson.EntryPosition(0));
+            yield return Read();
         }
 
         /// <summary>Alle Stimmen lassen sich laden und sind nicht stumm (der Testlauf selbst macht keinen Ton).</summary>

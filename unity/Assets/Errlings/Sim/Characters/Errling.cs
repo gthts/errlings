@@ -87,6 +87,14 @@ namespace Errlings.Sim
         /// <summary>Die letzte Arbeit, zu der ihn eine Drohung zurückschickt.</summary>
         internal Job LastJob;
 
+        /// <summary>Vergisst alle Drohungen und hört auf davonzulaufen (Tutorial).</summary>
+        public void Forgive()
+        {
+            Frights.Clear();
+            FearSeconds = 0;
+            if (Activity is PanicActivity) { Activity = null; Path = null; }
+        }
+
         /// <summary>Drohungen, die ihm noch in den Knochen stecken.</summary>
         public int RecentFrights(float time) => Frights.FindAll(t => time - t < Balance.FrightWindow).Count;
         /// <summary>Noch eine Drohung, und er läuft weg.</summary>

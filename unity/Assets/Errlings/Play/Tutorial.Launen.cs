@@ -11,7 +11,9 @@ namespace Errlings.Play
     {
         private Errling _bored, _sad;
         private JobKind _boredJob;
-        private List<Errling> _strays = new List<Errling>();
+        private List<Errling> _strays = new List<Errling>(), _idlers = new List<Errling>(), _crowd = new List<Errling>();
+        private Errling _victim;
+        private Vec2 _meeting;
 
         private void Moods()
         {
@@ -61,11 +63,15 @@ namespace Errlings.Play
                 Show(_sad.Position, 11);
             };
 
+            StrictAndKind();
+
             Add("Der Tageslauf", "Oben links zieht die Sonne: Ein Tag\ndauert fünf Minuten. Nachts und nach\nlanger Arbeit gehen sie heim, essen und\nschlafen. Wohnhäuser geben Betten.");
             var evening = Add("Feierabend", "Die Ersten sind müde. Seht zu, wie sie\nheimgehen, bis einer schläft (Zzz).",
                 () => _sim.Errlings.Exists(e => e.Faction == 0 && e.IsAsleep));
             evening.Enter = () =>
             {
+                // Was beim Üben angedroht wurde, ist vergessen.
+                foreach (var e in _sim.Errlings) e.Forgive();
                 _sim.Settings.Calm = false;
                 _sim.SkipTo(DayCycle.Dusk);
                 Tire(3);
@@ -82,6 +88,81 @@ namespace Errlings.Play
 
             Add("Essen und Nachwuchs", "Beim Heimkommen essen sie Brot oder\nFisch. Ohne Essen sinkt die Laune sehr.\nMit genug Essen, freien Betten und guter\nLaune kommt Nachwuchs.");
             Add("Launen geschafft!", "Ausgeschlafen und zufrieden gehen die\nmeisten von selbst wieder ans Werk, die\nanderen stehen herum. Schaut ab und zu\nnach ihnen!");
+        }
+
+        /// <summary>Stupsen gegen Drohen: erst erklärt, dann jede Wirkung einmal ausprobiert.</summary>
+        private void StrictAndKind()
+        {
+            Add("Stupsen oder drohen?", "Stupsen (Zeigefinger) hebt die Laune.\nDrohen (Faust) bringt zwei Minuten lang\nmehr Tempo, kostet aber Laune.\nProbiert aus, wann was hilft.");
+
+            var back = Add("Zurück ans Werk", "Zwei stehen herum. Ein Tipp mit der\nFaust schickt jeden an seine letzte\nArbeit zurück. Stupsen kann das nicht.",
+                () => _idlers.TrueForAll(e => e.Job.Kind != JobKind.Idle && e.ThreatSeconds > 0));
+            back.Enter = () =>
+            {
+                _idlers = _sim.Errlings.FindAll(e => e.Faction == 0 && !e.IsChild && e.HeldBy < 0 && e.Activity == null &&
+                                                     e.Job.Kind != JobKind.Idle && e.Job.Again(_sim, e) != null);
+                if (_idlers.Count > 2) _idlers.RemoveRange(2, _idlers.Count - 2);
+                foreach (var e in _idlers) { e.Forgive(); e.ThreatSeconds = 0; _sim.SetJob(e, new IdleJob()); }
+                if (_idlers.Count > 0) Show(_idlers[0].Position, 14);
+            };
+            back.Skip = () => { foreach (var e in _idlers) _sim.Execute(new ThreatenErrling(0, e.Id)); };
+
+            var all = Personal("Alle auf einmal", "Stehen mehrere beisammen, haltet den\nTrigger mit der Faust eine Sekunde:\nDas droht allen im Umkreis.",
+                p => (p.Deeds & Deed.ThreatenedMany) != 0);
+            all.Enter = Gather;
+            // Wer davonschlendert, wird zurückgeholt.
+            all.Keep = () =>
+            {
+                foreach (var e in _crowd)
+                    if (e.HeldBy < 0 && Vec2.Distance(e.Position, _meeting) > 1.8f) e.Position = _meeting;
+            };
+            all.Skip = () => _sim.Execute(new ThreatenGroup(0, _meeting));
+
+            var fright = Add("Zu viel des Guten", "Droht diesem hier dreimal nacheinander.\nNach dem zweiten Mal zittert er,\nbeim dritten läuft er davon.",
+                () => _victim.FearSeconds > 0);
+            fright.Enter = () =>
+            {
+                _victim = Worker(JobKind.Mine);
+                _victim.Forgive();
+                _victim.Activity = null;
+                _victim.Mood = 75;
+                Show(_victim.Position, 11);
+            };
+            fright.Skip = () =>
+            {
+                for (int i = 0; i < Balance.FrightsToFlee && _victim.FearSeconds <= 0; i++)
+                    _sim.Execute(new ThreatenErrling(0, _victim.Id));
+            };
+
+            var comfort = Add("Wieder gut machen", "Jetzt hat er Angst und gelbes Haar.\nStupst ihn: Das beruhigt und hebt die\nLaune.",
+                () => _victim.Mood >= 42 && !(_victim.Activity is PanicActivity));
+            comfort.Enter = () =>
+            {
+                _victim.Mood = 32;
+                _victim.PokeCooldown = 0;
+                Show(_victim.Position, 11);
+            };
+            comfort.Skip = () => { _victim.Forgive(); _victim.Mood = 60; };
+
+            Add("Merkt euch", "Stupsen: für die Laune, gern öfter.\nDrohen: wenn es eilt oder einer\nherumsteht. Höchstens zweimal in fünf\nMinuten.");
+        }
+
+        /// <summary>Stellt drei Untätige vor dem Rathaus zusammen.</summary>
+        private void Gather()
+        {
+            _crowd = _sim.Errlings.FindAll(e => e.Faction == 0 && !e.IsChild && e.HeldBy < 0 && !e.InTower);
+            if (_crowd.Count > 3) _crowd.RemoveRange(3, _crowd.Count - 3);
+            _meeting = _sim.TownHall(0).Door + new Vec2(0, -1.5f);
+            if (!_sim.Map.IsWalkable(_meeting.ToCell())) _meeting = _sim.TownHall(0).Door;
+            for (int i = 0; i < _crowd.Count; i++)
+            {
+                var e = _crowd[i];
+                e.Forgive();
+                e.Activity = null;
+                e.Position = _meeting + new Vec2((i - 1) * 0.6f, 0);
+                _sim.SetJob(e, new IdleJob());
+            }
+            Show(_meeting, 11);
         }
 
         /// <summary>Ein Errling mit dieser Arbeit, notfalls irgendein erwachsener.</summary>
