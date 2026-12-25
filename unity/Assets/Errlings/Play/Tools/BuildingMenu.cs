@@ -38,7 +38,6 @@ namespace Errlings.Play
             if (b.Type.Kind != BuildingKind.TownHall && b.Type.Kind != BuildingKind.Harbor)
                 entries.Add(new MenuEntry(b.IsComplete ? "Abreißen" : "Bauplan verwerfen", () => sim.Execute(new DemolishBuilding(_user.Faction, b.Id))));
             // Alles, was etwas verändert, will gehalten werden; Schließen nicht.
-            if (entries.Count > 0) body += "\nZum Ausführen den Trigger halten.";
             foreach (var entry in entries) entry.Hold = true;
             entries.Add(new MenuEntry("Schließen", null));
             _user.ShowMenu(new FloatingPanel(_user.Root, _user.Layer, b.Type.Name, body, entries),

@@ -36,7 +36,7 @@ namespace Errlings.Play
                     sim.IsUnlocked(kind, User.Faction)));
             }
             foreach (var entry in entries) entry.Hold = true;
-            User.ShowMenu(new FloatingPanel(User.Root, User.Layer, "Was bauen wir?", "Trigger halten, bis der Balken voll ist.", entries), null);
+            User.ShowMenu(new FloatingPanel(User.Root, User.Layer, "Was bauen wir?", "", entries), null);
         }
 
         private void StartPlacing(BuildingKind kind)

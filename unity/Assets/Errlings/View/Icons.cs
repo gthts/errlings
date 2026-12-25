@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Errlings.View
 {
     public enum IconKind { Hand, Fist, Finger, Grab, Build, Rope, Lens, Cloud, Sleep, Alarm, Heart, Talk, Dream, Animal, Angry, Food, Dot, Ring, Card,
-        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing, DialDay, DialNight, Sun, Moon, Flag, Mud, MudFast, FoeFlag, NoStop, PlayerOne, PlayerTwo, Pointer, Check }
+        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing, DialDay, DialNight, Sun, Moon, Flag, Mud, MudFast, FoeFlag, NoStop, PlayerOne, PlayerTwo, Pointer, Check, Hold }
 
     /// <summary>
     /// Zeichnet Symbole zur Laufzeit: Formen werden als Abstandsfelder vereinigt, mit Tuscherand und
@@ -104,6 +104,29 @@ namespace Errlings.View
                     Disc(47, 53, 16, Style.RoofBlue); Cap(57, 43, 65, 35, 5, Style.Ink);
                     Cap(40, 53, 54, 53, 3, Style.White); Cap(47, 46, 47, 60, 3, Style.White);
                     break;
+                case IconKind.Hold: // Trigger halten: die Wand, darunter ein Ladebalken
+                {
+                    // Die Wand liegt schräg, Spitze nach rechts oben; Maße entlang ihrer Achse.
+                    const float cos = 0.848f, sin = 0.530f, scale = 0.85f;
+                    void Part(float ax, float ay, float bx, float by, float r, Color c)
+                    {
+                        Vector2 At(float x, float y) => new Vector2(50 + ((x - 7) * cos - y * sin) * scale, 62 + ((x - 7) * sin + y * cos) * scale);
+                        Vector2 a = At(ax, ay), b = At(bx, by);
+                        Cap(a.x, a.y, b.x, b.y, r * scale, c);
+                    }
+                    var body = new Color(0.89f, 0.89f, 0.93f);
+                    var trigger = new Color(0.93f, 0.48f, 0.36f);
+                    var dark = new Color(0.23f, 0.19f, 0.22f);
+                    Part(34, 0, 66, 0, 4.5f, Style.Ink);                 // Spitze
+                    Part(8, -16, 14, -25, 8, trigger);                   // Trigger unten
+                    Part(-41, 0, 19, 0, 16, body);
+                    Part(-2, 0, 19, 0, 10.5f, dark);
+                    Part(14, 0, 14, 0, 8, Style.Gold);                   // Stick
+                    foreach (var (x, y) in new[] { (-41, 0), (-25, 0), (-33, 7), (-33, -7) }) Part(x, y, x, y, 4.5f, dark);
+                    Cap(18, 14, 82, 14, 10, Style.White);
+                    Cap(19, 14, 55, 14, 6, trigger);
+                    break;
+                }
                 case IconKind.Check: // erledigt
                     var done = new Color(0.33f, 0.68f, 0.36f);
                     Cap(18, 52, 40, 28, 13, done); Cap(40, 28, 84, 76, 13, done);

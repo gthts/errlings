@@ -53,4 +53,4 @@
 - Ortsgebundene Schilder (Gebäude, Bestände, Zeigerhinweis, Lupe) sind durchscheinend.
 
 Folgenreiche Menüeinträge (bauen, aufwerten, abreißen, Lieferfaden lösen) führt erst 1 Sekunde gehaltener Trigger
-aus; ein grüner Balken füllt sich. Abrutschen oder Loslassen bricht ab (`MenuEntry.Hold`).
+aus; ein grüner Balken füllt sich. Solche Einträge tragen links das Halte-Symbol (`IconKind.Hold`). Abrutschen oder Loslassen bricht ab (`MenuEntry.Hold`).

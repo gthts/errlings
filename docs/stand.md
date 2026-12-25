@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 38
+
+Menüeinträge, für die der Trigger gehalten werden muss, tragen links das Halte-Symbol (Wand mit Trigger und
+Ladebalken, Entwurf „F neu“); die Hinweissätze dazu sind entfallen.
+
 ## Prototyp 37
 
 Hasen-Kängurus: Ab Minute 4 streifen sie tagsüber umher, höchstens 4 + Kartenbreite/12. An einem Feld ohne Zaun und
@@ -7,8 +12,6 @@ Wache bleiben sie 60–130 s sitzen und fressen: ein Hase kostet ein Drittel der
 drei gibt es nichts mehr und der Bauer jagt sie mit sinkender Laune. Ein Raufbold, auf das Feld gesetzt, wacht dort
 (nach 90 s ohne Hasen sinkt seine Laune). Ein Zaun kostet 6 Bretter (wie Rathaus: sofort aus dem Lager) und hält
 dauerhaft dicht. Keine Hasen im Tutorial; dort sind sie noch nicht erklärt. Stellschrauben in `Balance.cs`.
-
-Offen: Halte-Symbol in Menüs – sechs Entwürfe (A–F) in `docs/entwuerfe/` warten auf die Wahl.
 
 ## Prototyp 36
 
