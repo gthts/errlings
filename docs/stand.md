@@ -1,9 +1,15 @@
 # Stand, offene Punkte, Fragen
 
+## Release 1.1.1
+
+- Zwei lebende Errlinge heißen nicht mehr gleich (vorher reiner Zufall aus 40 Namen).
+- Eigene Namen für Englisch und Koreanisch, je 72 (`Sim/Characters/Names.cs`). Beim Sprachwechsel heißt derselbe
+  Errling entsprechend anders.
+
 ## Release 1.1.0
 
 - Hauptmenü: Wegweiser neben „Tutorial“, Insel mit Fahne neben „Einmal-Spiel“ (vorher Finger und Hand).
-- Sprache im Hauptmenü umstellbar: Deutsch, Englisch, Koreanisch; wird gemerkt. Namen der Errlinge und „Errlings“
+- Sprache im Hauptmenü umstellbar: Deutsch, Englisch, Koreanisch; wird gemerkt. „Errlings“
   bleiben, ebenso Meldungen ins Protokoll.
 - Die Übersetzungen hat noch niemand gegengelesen, der die Sprache als Muttersprache spricht.
 

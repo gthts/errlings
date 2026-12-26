@@ -49,6 +49,7 @@ internal static class Program
         Run("Fahnen und Baupläne nur nahe eigener Häuser", FlagsNearHome);
         Run("Computer rückt mit Vorposten vor", Outposts);
         Run("Jeder Text hat Englisch und Koreanisch", Translations);
+        Run("Jeder Errling hat seinen eigenen Namen", UniqueNames);
         Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -538,6 +539,23 @@ internal static class Program
                 for (int i = 0; i < 6; i++)
                     Check(key.Contains("{" + i + "}") == other.Contains("{" + i + "}"), "Platzhalter in: " + other);
             }
+    }
+
+    private static void UniqueNames()
+    {
+        foreach (var language in new[] { Language.Deutsch, Language.English, Language.Korean })
+        {
+            Loc.Current = language;
+            var all = Enumerable.Range(0, Names.Count).Select(Names.Get).ToList();
+            Loc.Current = Language.Deutsch;
+            Check(all.Distinct().Count() == Names.Count, "doppelt in der Liste: " + language);
+        }
+        for (int seed = 1; seed <= 20; seed++)
+        {
+            var sim = NewSim(seed);
+            while (sim.Errlings.Count < Names.Count) sim.AddErrling(sim.Errlings.Count % 2, sim.TownHall(0).Door);
+            Check(sim.Errlings.Select(e => e.Name).Distinct().Count() == Names.Count, "Namen doppelt, Karte " + seed);
+        }
     }
 
     private static Cell Spot(Simulation sim, BuildingKind kind) =>

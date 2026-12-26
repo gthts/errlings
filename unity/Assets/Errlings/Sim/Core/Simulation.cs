@@ -190,7 +190,7 @@ namespace Errlings.Sim
         {
             int id = _nextErrlingId++;
             var trait = (Trait)Rng.Range(0, Enum.GetValues(typeof(Trait)).Length);
-            var e = new Errling(id, Names.Next(Rng, id), trait, faction, position);
+            var e = new Errling(id, Names.Next(Rng, id, n => Errlings.Exists(o => !o.Gone && o.NameId == n)), trait, faction, position);
             // Unterschiedlich ausgeschlafen starten, sonst geht das ganze Volk gleichzeitig ins Bett.
             e.Tiredness = Rng.Range(0f, 4.5f);
             Errlings.Add(e);

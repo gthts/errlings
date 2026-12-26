@@ -50,7 +50,9 @@ namespace Errlings.Sim
         public const float MaxHealth = 30f;
 
         public readonly int Id;
-        public readonly string Name;
+        /// <summary>Nummer in den Namenslisten.</summary>
+        public readonly int NameId;
+        public string Name => Names.Get(NameId);
         public readonly Trait Trait;
         public readonly int Faction;
 
@@ -122,9 +124,9 @@ namespace Errlings.Sim
         /// <summary>True während sichtbar gearbeitet wird (für Animation und Geräusche).</summary>
         public bool Working;
 
-        public Errling(int id, string name, Trait trait, int faction, Vec2 position)
+        public Errling(int id, int name, Trait trait, int faction, Vec2 position)
         {
-            Id = id; Name = name; Trait = trait; Faction = faction; Position = position;
+            Id = id; NameId = name; Trait = trait; Faction = faction; Position = position;
         }
 
         public bool IsChild => ChildSeconds > 0;
