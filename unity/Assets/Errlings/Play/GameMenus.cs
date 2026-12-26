@@ -113,13 +113,19 @@ namespace Errlings.Play
                     return ("Einmal-Spiel", _wantVersus ? duel : goal, setup);
                 case Phase.Paused:
                     var pause = new List<MenuEntry> { new MenuEntry("Weiterspielen", _flow.TogglePause) };
+                    var sound = _flow.Sound;
+                    pause.Add(new MenuEntry("Musik", null)
+                    {
+                        Value = () => sound.MusicLevel,
+                        Slide = v => sound.MusicLevel = v
+                    });
                     if (_flow.Sound.CanSwap)
                         pause.Add(new MenuEntry("Ton der Brillen tauschen", () =>
                         {
                             _flow.Sound.SwapGlasses();
                             _flow.Sound.For(player, Audio.Sound.Chime); // Hörprobe auf dem neuen Gerät
                         }));
-                    pause.Add(new MenuEntry("Zurück zum Start", () => Ask("Partie abbrechen?", _flow.ShowTitle)) { Apart = true });
+                    pause.Add(new MenuEntry("Partie abbrechen", () => Ask("Partie abbrechen?", _flow.ShowTitle)) { Apart = true });
                     pause.Add(QuitEntry("Spiel beenden"));
                     return ("Pause", "", pause);
                 case Phase.Over:

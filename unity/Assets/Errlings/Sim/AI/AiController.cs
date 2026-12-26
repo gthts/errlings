@@ -183,7 +183,8 @@ namespace Errlings.Sim
                 var other = sim.Starts[1 - _faction];
                 center = new Cell(center.X + Math.Sign(other.X - center.X) * 5, center.Y + Math.Sign(other.Y - center.Y) * 5);
             }
-            bool Fits(Cell c) => sim.CanPlace(kind, c) && sim.Map.IsWalkable(new Cell(c.X, c.Y - 1));
+            bool Fits(Cell c) => sim.CanPlace(kind, c) && sim.InBuildReach(_faction, kind, c) &&
+                                 sim.Map.IsWalkable(new Cell(c.X, c.Y - 1));
             // Felder kommen auf grünen Boden, solange welcher in der Nähe ist.
             return sim.Map.FindNear(center, 16, c => Fits(c) && !sim.PoorSoil(kind, c)) ?? sim.Map.FindNear(center, 16, Fits);
         }
@@ -428,7 +429,7 @@ namespace Errlings.Sim
             if (!desperate && fighters.Count < foes) return;
             var target = Target(sim, sim.TownHall(_faction).Center);
             if (target == null) return;
-            _nextAttack = sim.Time + Profile.AttackPause;
+            if (Reachable(sim, target.Value)) _nextAttack = sim.Time + Profile.AttackPause;
             Raid(sim, target.Value);
         }
 
@@ -454,9 +455,12 @@ namespace Errlings.Sim
             if (awake + 3 * towers > troop.Count / 2) return;
             var target = sim.NearestBuilding(1 - _faction, sim.TownHall(_faction).Center, b => b.Type.Kind != BuildingKind.Harbor);
             if (target == null) return;
+            // Zu weit weg: erst einen Vorposten setzen, die Truppe schläft weiter.
+            var spot = sim.ApproachPoint(target, sim.TownHall(_faction).Center);
+            if (!Reachable(sim, spot)) { Advance(sim, spot); return; }
             _nextAttack = sim.Time + Profile.AttackPause;
             _wakeUntil = sim.Time + 30f;
-            Raid(sim, sim.ApproachPoint(target, sim.TownHall(_faction).Center));
+            Raid(sim, spot);
         }
 
         private void LastStand(Simulation sim)
@@ -466,9 +470,40 @@ namespace Errlings.Sim
             Reinforce(sim);
         }
 
+        private bool Reachable(Simulation sim, Vec2 at) => sim.WithinReach(_faction, at, Balance.FlagReach);
+
+        /// <summary>
+        /// Das Ziel liegt außer Reichweite: mit dem billigsten Haus, dem Holzstapel, ein Stück darauf zurücken.
+        /// Immer nur eine solche Baustelle zugleich.
+        /// </summary>
+        private void Advance(Simulation sim, Vec2 to)
+        {
+            const BuildingKind kind = BuildingKind.LogPile;
+            // Vor gegnerischen Häusern lässt sich niemand absetzen: Dort bliebe die Baustelle für immer leer.
+            bool Free(Vec2 at) => sim.NearestBuilding(1 - _faction, at,
+                e => e.Type.Kind != BuildingKind.Harbor && e.DistanceTo(at) < DropRules.EnemyGround + 1f) == null;
+            if (sim.Buildings.Exists(b => b.Faction == _faction && b.Type.Kind == kind && !b.IsComplete && Free(b.Center))) return;
+            Cell? best = null;
+            float bestDistance = float.MaxValue;
+            for (int y = 0; y < sim.Map.Height; y++)
+            for (int x = 0; x < sim.Map.Width; x++)
+            {
+                var c = new Cell(x, y);
+                float d = Vec2.Distance(c.Center, to);
+                if (d < bestDistance && Free(c.Center) && sim.InBuildReach(_faction, kind, c) && sim.CanPlace(kind, c) &&
+                    sim.Map.IsWalkable(new Cell(x, y - 1)) && sim.ReachableOnFoot(_faction, new Cell(x, y - 1)))
+                {
+                    best = c;
+                    bestDistance = d;
+                }
+            }
+            if (best != null) Do(sim, new PlaceBuilding(_faction, kind, best.Value));
+        }
+
         private void Raid(Simulation sim, Vec2 at)
         {
             if (Marked(sim, at)) return;
+            if (!Reachable(sim, at)) { Advance(sim, at); return; }
             var old = sim.Marks.FindAll(m => m.Faction == _faction);
             if (old.Count >= RaidMark.PerFaction) sim.Execute(new RemoveRaidMark(_faction, old[0].Id));
             Do(sim, new PlaceRaidMark(_faction, at));

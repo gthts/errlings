@@ -17,6 +17,9 @@ namespace Errlings.Play
         public string[] Reserve;
         /// <summary>Folgenreich: erst nach zwei Sekunden gehaltenem Trigger ausgeführt.</summary>
         public bool Hold;
+        /// <summary>Schieberegler: liest den Wert (0 bis 1). Null bei gewöhnlichen Einträgen.</summary>
+        public Func<float> Value;
+        public Action<float> Slide;
         public MenuEntry(string text, Action choose, bool enabled = true, IconKind? icon = null)
         {
             Text = text; Choose = choose; Enabled = enabled; Icon = icon;
@@ -92,8 +95,10 @@ namespace Errlings.Play
                 var color = entry.Enabled ? Style.Ink : new Color(0.55f, 0.5f, 0.55f);
                 // Was gehalten werden muss, trägt am linken Rand das Zeichen dafür.
                 var picture = entry.Icon ?? (entry.Hold && entry.Enabled ? IconKind.Hold : (IconKind?)null);
-                Write(entry.Text, 0.85f, color, extra: picture.HasValue ? 2.8f : 0.6f)
-                    .localPosition = new Vector3(picture.HasValue ? 0.7f : 0, y, 0);
+                var label = Write(entry.Text, 0.85f, color,
+                    extra: entry.Value != null ? Track + 2f : picture.HasValue ? 2.8f : 0.6f);
+                label.localPosition = new Vector3(picture.HasValue ? 0.7f : 0, y, 0);
+                if (entry.Value != null) _sliders.Add((entry, y, label, null, null));
                 if (picture.HasValue)
                 {
                     var icon = Sprites.Icon(picture.Value, Root.transform, entry.Hold ? 1.5f : 1.3f, true, 110);
@@ -123,6 +128,22 @@ namespace Errlings.Play
                 mark.gameObject.SetActive(false);
             }
             foreach (var icon in icons) icon.localPosition = new Vector3(1.25f - Width / 2, icon.localPosition.y, 0);
+            // Regler: Beschriftung links, Schiene mit Knopf rechts.
+            for (int i = 0; i < _sliders.Count; i++)
+            {
+                var (entry, row, label, _, __) = _sliders[i];
+                label.localPosition = new Vector3(2.2f - Width / 2, row, 0);
+                var track = Sprites.Card(Root.transform, Track, 0.25f, 0.12f, true, 107).transform;
+                track.localPosition = new Vector3(TrackX, row, 0);
+                var groove = Sprites.Card(Root.transform, Track + 0.15f, 0.4f, 0.2f, true, 106).transform;
+                groove.localPosition = new Vector3(TrackX, row, 0);
+                var knob = Sprites.Card(Root.transform, 0.6f, 1.1f, 0.3f, true, 112).transform;
+                var tint = new MaterialPropertyBlock();
+                tint.SetColor("_Tint", new Color(1f, 0.52f, 0.08f));
+                knob.GetComponent<MeshRenderer>().SetPropertyBlock(tint);
+                _sliders[i] = (entry, row, label, knob, groove);
+            }
+            Knobs();
             Sprites.Card(Root.transform, Width, Height, 0.9f, true, 100, alpha);
             SetLayer(Root, layer);
         }
@@ -144,12 +165,40 @@ namespace Errlings.Play
                 hit = ray.GetPoint(d);
                 var local = Root.transform.InverseTransformPoint(hit);
                 over = Mathf.Abs(local.x) < Width / 2 && Mathf.Abs(local.y) < Height / 2;
+                _pointerX = local.x;
                 if (over)
                     for (int i = 0; i < _rows.Count; i++)
                         if (_entries[i].Enabled && Mathf.Abs(local.y - _rows[i].y) < Row / 2) Hover = i;
             }
             for (int i = 0; i < _rows.Count; i++) _rows[i].mark.gameObject.SetActive(i == Hover);
+            Knobs();
             return over;
+        }
+
+        private const float Track = 6f;
+        private float TrackX => Width / 2 - Track / 2 - 0.8f;
+        private readonly List<(MenuEntry entry, float y, Transform label, Transform knob, Transform groove)> _sliders =
+            new List<(MenuEntry, float, Transform, Transform, Transform)>();
+        private float _pointerX;
+
+        private void Knobs()
+        {
+            foreach (var s in _sliders)
+                if (s.knob != null)
+                    s.knob.localPosition = new Vector3(TrackX - Track / 2 + Track * Mathf.Clamp01(s.entry.Value()), s.y, -0.02f);
+        }
+
+        /// <summary>Weltposition auf der Schiene des ersten Reglers (für den Selbsttest).</summary>
+        public Vector3 SlidePosition(float value) =>
+            Root.transform.TransformPoint(new Vector3(TrackX - Track / 2 + Track * value, _sliders[0].y, 0));
+
+        /// <summary>Stellt den Regler unter dem Zeiger dorthin, wohin gezielt wird.</summary>
+        public void Drag()
+        {
+            var entry = Hovered;
+            if (entry?.Value == null) return;
+            entry.Slide(Mathf.Clamp01((_pointerX - TrackX) / Track + 0.5f));
+            Knobs();
         }
 
         public MenuEntry Hovered => Hover >= 0 ? _entries[Hover] : null;

@@ -112,6 +112,7 @@ namespace Errlings.Play
         private readonly MateView _mateView;
 
         private bool _pressed;
+        private MenuEntry _dragging;
         private Buttons _previous;
         private FloatingPanel _menu, _gamePanel;
         /// <summary>Woran das offene Menü hängt; danach wird es in jedem Bild neu ausgerichtet.</summary>
@@ -261,7 +262,10 @@ namespace Errlings.Play
             if (panel != null)
             {
                 if (panel.Point(state.Aim, out var at)) { cursor = at; _ring.SetActive(false); _presence.PointerOn = panel.Root; }
-                if (down && panel.Hovered != null) Choose(panel.Hovered);
+                // Ein Regler folgt, solange der auf ihm begonnene Druck anhält.
+                if (down) _dragging = panel.Hovered?.Value != null ? panel.Hovered : null;
+                if (_dragging != null && _pressed && panel.Hovered == _dragging) panel.Drag();
+                else if (down && panel.Hovered != null && panel.Hovered.Value == null) Choose(panel.Hovered);
                 SetCursor(IconKind.Finger);
             }
             else

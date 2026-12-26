@@ -75,6 +75,12 @@ namespace Errlings.Play
                 if (down) User.Refuse(spot);
                 return $"höchstens {RaidMark.PerFaction} Marken";
             }
+            if (!sim.WithinReach(User.Faction, spot, Balance.FlagReach))
+            {
+                _charging = false;
+                if (down) User.Refuse(spot);
+                return "zu weit von euren Häusern";
+            }
             if (Held(aim))
             {
                 if (sim.Execute(new PlaceRaidMark(User.Faction, spot)))

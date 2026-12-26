@@ -44,6 +44,9 @@
 
 ## Menüs und Schilder
 
+Im Systemmenü (Pause) stellt der Regler „Musik“ die Hintergrundmusik ein: auf der Schiene Trigger halten und
+ziehen. Der Wert wird gemerkt.
+
 - Start: **Tutorial** (Untermenü mit vier Teilen), **Einmal-Spiel** (Untermenü mit Karte, Gegner, Neue Landschaft, Los geht's, Zurück), **Beenden**.
 - Beenden und „Partie abbrechen“ fragen nach; riskante Einträge stehen mit Abstand.
 - Alle Schilder neigen sich zur Brille. Bestände, Meldungen und die Tutorial-Tafel liegen am Brettrand auf der

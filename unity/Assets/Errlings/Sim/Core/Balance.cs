@@ -36,6 +36,10 @@ namespace Errlings.Sim
         public const int CaravanGoods = 8;
         public const float CaravanSeconds = 45f;
         public const float AttackRange = 6f;
+        /// <summary>So weit darf ein neuer Bauplan höchstens vom nächsten fertigen eigenen Haus entfernt sein.</summary>
+        public const float BuildReach = 10f;
+        /// <summary>So weit darf eine neue Raufmarke höchstens vom nächsten fertigen eigenen Haus entfernt sein.</summary>
+        public const float FlagReach = 12f;
 
         // ---- Kriegswirtschaft ----
         /// <summary>So lange reicht ein Proviantbrot im Einsatz.</summary>

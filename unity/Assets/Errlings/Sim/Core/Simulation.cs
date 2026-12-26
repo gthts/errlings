@@ -300,6 +300,21 @@ namespace Errlings.Sim
         }
 
         /// <summary>Freie, ebene Fläche ohne Fundstellen und mit Luft zum Vorbeilaufen.</summary>
+        /// <summary>Liegt der Punkt nahe genug an einem fertigen Haus dieses Volks? Schemen zählen nicht.</summary>
+        public bool WithinReach(int faction, Vec2 at, float reach) =>
+            Buildings.Exists(b => b.Faction == faction && !b.Destroyed && b.IsComplete && b.DistanceTo(at) <= reach);
+
+        /// <summary>Darf dieses Volk hier bauen, was die Entfernung angeht?</summary>
+        public bool InBuildReach(int faction, BuildingKind kind, Cell origin)
+        {
+            float half = BuildingCatalog.Get(kind).Size / 2f;
+            return WithinReach(faction, new Vec2(origin.X + half, origin.Y + half), Balance.BuildReach);
+        }
+
+        /// <summary>Führt vom eigenen Rathaus (sonst vom Start) ein Fußweg dorthin?</summary>
+        public bool ReachableOnFoot(int faction, Cell to) =>
+            _paths.Find(TownHall(faction)?.Door ?? Starts[faction].Center, to.Center) != null;
+
         public bool CanPlace(BuildingKind kind, Cell origin)
         {
             int size = BuildingCatalog.Get(kind).Size;

@@ -59,7 +59,8 @@ namespace Errlings.Play
             var sim = User.Game;
             var type = BuildingCatalog.Get(_placing.Value);
             var origin = new Vec2(spot.X - type.Size / 2f + 0.5f, spot.Y - type.Size / 2f + 0.5f).ToCell();
-            bool fits = sim.CanPlace(type.Kind, origin);
+            bool far = !sim.InBuildReach(User.Faction, type.Kind, origin);
+            bool fits = !far && sim.CanPlace(type.Kind, origin);
             var center = new Vec2(origin.X + type.Size / 2f, origin.Y + type.Size / 2f);
             Preview.transform.position = User.Scene.Terrain.World(center);
             bool poor = fits && sim.PoorSoil(type.Kind, origin);
@@ -74,7 +75,7 @@ namespace Errlings.Play
                 return "";
             }
             if (down) User.Refuse(spot);
-            return !fits ? "hier ist kein Platz" : poor ? "Feld: brauner Boden, halber Ertrag" : type.Name + " hier planen";
+            return far ? "zu weit von euren Häusern" : !fits ? "hier ist kein Platz" : poor ? "Feld: brauner Boden, halber Ertrag" : type.Name + " hier planen";
         }
     }
 }

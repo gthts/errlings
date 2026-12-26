@@ -175,6 +175,8 @@ hinteren Brettecke zeigt Sonne bzw. Mond. Die Färbung setzt der globale Shaderw
 
 ## Raufen und Türme (ab Prototyp 16)
 
+- **Reichweite:** Eine Raufmarke geht nur bis 12 Felder, ein Bauplan nur bis 10 Felder von einem fertigen eigenen
+  Haus (`Balance.FlagReach`, `Balance.BuildReach`). Zum Gegner muss man sich vorarbeiten.
 - **Raufmarke** (Werkzeug Fahne, höchstens 3 je Volk): Raufbolde laufen hin und raufen oder reißen Häuser im Umkreis
   von 4 Feldern ein; Entfernen mit demselben Werkzeug, dann kehren sie zur alten Arbeit zurück. Ein Volk ohne jeden
   Raufbold schickt bis zu vier gewöhnliche Errlinge. Schläfer folgen erst, wenn man sie weckt.

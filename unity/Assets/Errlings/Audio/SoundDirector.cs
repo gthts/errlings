@@ -79,6 +79,20 @@ namespace Errlings.Audio
         private int _swap = PlayerPrefs.GetInt(SwapKey, 0);
         private int Speaker(int player) => _glasses.Count > 1 ? player ^ _swap : player;
 
+        private const string MusicKey = "ton.musik";
+        private float _musicLevel = PlayerPrefs.GetFloat(MusicKey, 0.5f);
+
+        /// <summary>Lautstärke der Hintergrundmusik, 0 bis 1; die Mitte ist die Vorgabe.</summary>
+        public float MusicLevel
+        {
+            get => _musicLevel;
+            set
+            {
+                _musicLevel = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(MusicKey, _musicLevel);
+            }
+        }
+
         public bool CanSwap => _glasses != null && _glasses.Count > 1;
 
         public void SwapGlasses()
@@ -162,7 +176,7 @@ namespace Errlings.Audio
                 _music.clip = Clip(_playing);
                 _music.Play();
             }
-            float volume = (_playing == Sound.TitleMusic ? TitleVolume : MusicVolume) * _fade;
+            float volume = (_playing == Sound.TitleMusic ? TitleVolume : MusicVolume) * _fade * MusicLevel * 2f;
             _music.volume = UsesGlasses ? 0 : volume;
             if (_glasses != null)
             {

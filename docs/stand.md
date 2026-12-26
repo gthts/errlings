@@ -1,5 +1,15 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 56
+
+- Raufmarken gehen nur bis 12 Felder von einem fertigen eigenen Haus, Baupläne nur bis 10 Felder. Schemen und
+  Baustellen reichen nicht weiter. Zum Gegner muss man sich mit Vorposten vorarbeiten; der Computer tut das mit
+  Holzstapeln.
+- Systemmenü: „Zurück zum Start“ heißt jetzt „Partie abbrechen“.
+- Systemmenü: Regler „Musik“ (Trigger halten und ziehen), wird gemerkt; Mitte = bisherige Lautstärke.
+- Computer gegen Computer endet seltener innerhalb einer Stunde (14 von 18 statt 17).
+- Nicht in der Brille geprüft. Die Reichweite wird nicht auf der Karte angezeigt, nur am Zeiger gemeldet.
+
 ## Prototyp 55
 
 - Drohen ist zu merken: Murren beim Spieler (auch aus der Ferne), Faust über dem Kopf, der Errling duckt sich.

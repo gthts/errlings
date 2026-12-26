@@ -109,8 +109,34 @@ namespace Errlings.Play
         }
 
         /// <summary>Beide greifen gleichzeitig: verschiedene Errlinge ja, denselben nein.</summary>
+        /// <summary>Im Systemmenü lässt sich die Musik mit gehaltenem Trigger leiser und lauter ziehen.</summary>
+        private IEnumerator MusicSlider()
+        {
+            float before = App.Sound.MusicLevel;
+            App.TogglePause();
+            yield return Frames(3);
+            var panel = P.ShownGamePanel;
+            Aim(panel.SlidePosition(0.5f));
+            yield return Frames(3);
+            _wand.State.Trigger = 1;
+            yield return Frames(3);
+            Aim(panel.SlidePosition(0.9f));
+            yield return Frames(3);
+            Check(Mathf.Abs(App.Sound.MusicLevel - 0.9f) < 0.05f && App.Phase == Phase.Paused,
+                $"Musikregler folgt dem Zeiger ({App.Sound.MusicLevel:0.00})");
+            _wand.State.Trigger = 0;
+            yield return Frames(3);
+            Aim(panel.SlidePosition(0.2f) + Vector3.down * 2f); // Zeiger weg vom Knopf
+            yield return Shot("00-pause");
+            yield return Frames(3);
+            App.Sound.MusicLevel = before;
+            App.TogglePause();
+            yield return Frames(3);
+        }
+
         private IEnumerator TwoPlayers(Simulation sim, Errling busy)
         {
+            yield return MusicSlider();
             var second = new ScriptedInput();
             var other = App.Players[1];
             other.Input = second;

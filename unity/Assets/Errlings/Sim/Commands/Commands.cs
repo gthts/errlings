@@ -144,6 +144,7 @@ namespace Errlings.Sim
         public bool Execute(Simulation sim)
         {
             if (!sim.Map.InBounds(_position.ToCell())) return false;
+            if (!sim.WithinReach(_faction, _position, Balance.FlagReach)) return false;
             if (sim.Marks.FindAll(m => m.Faction == _faction).Count >= RaidMark.PerFaction) return false;
             var at = _position;
             if (!sim.Map.IsWalkable(at.ToCell()))
@@ -218,6 +219,7 @@ namespace Errlings.Sim
         {
             var type = BuildingCatalog.Get(_kind);
             if (!type.Buildable || !sim.IsUnlocked(_kind, _faction) || !sim.CanPlace(_kind, _origin)) return false;
+            if (!sim.InBuildReach(_faction, _kind, _origin)) return false;
             var b = sim.AddBuilding(_kind, _faction, _origin, complete: false);
             sim.Emit(SimEventKind.BuildingPlaced, b.Center, _faction, b.Id);
             return true;

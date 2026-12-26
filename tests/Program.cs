@@ -46,6 +46,8 @@ internal static class Program
         Run("Drohen: zurück an die Arbeit, Angst, Gruppe", Threats);
         Run("Zaunbau sperrt keine Kaningos ein", FenceFreesHares);
         Run("Abgelenkte bleiben an Land und angeln erst wieder am Ufer", AnglerStaysAshore);
+        Run("Fahnen und Baupläne nur nahe eigener Häuser", FlagsNearHome);
+        Run("Computer rückt mit Vorposten vor", Outposts);
         Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -463,6 +465,48 @@ internal static class Program
         Check(sim.StockOf(0, Good.Log) > before, "keine Stämme angekommen");
     }
 
+    /// <summary>Ein fertiger Holzstapel neben dem Punkt: Von dort reichen Fahnen und Baupläne bis hierher.</summary>
+    private static void Reach(Simulation sim, int faction, Vec2 at) =>
+        sim.AddBuilding(BuildingKind.LogPile, faction,
+            sim.Map.FindNear(at.ToCell(), 8, c => sim.CanPlace(BuildingKind.LogPile, c)).Value, complete: true);
+
+    private static void FlagsNearHome()
+    {
+        var sim = NewSim();
+        var hall = sim.TownHall(0);
+        var far = sim.TownHall(1).Door;
+        Check(!sim.Execute(new PlaceRaidMark(0, far)), "Fahne beim Gegner gesetzt");
+        var spot = sim.Map.FindNear(far.ToCell(), 12, c => sim.CanPlace(BuildingKind.LogPile, c)).Value;
+        Check(!sim.Execute(new PlaceBuilding(0, BuildingKind.LogPile, spot)), "Bauplan beim Gegner");
+        var near = Spot(sim, BuildingKind.LogPile);
+        Check(sim.Execute(new PlaceBuilding(0, BuildingKind.LogPile, near)), "Bauplan daheim abgelehnt");
+        // Ein Schemen reicht nicht weiter, erst das fertige Haus.
+        var ghost = sim.Buildings.Last();
+        var beyond = ghost.Center + (ghost.Center - hall.Center) * (11f / Vec2.Distance(ghost.Center, hall.Center));
+        bool before = sim.WithinReach(0, beyond, Balance.FlagReach);
+        ghost.Progress = 1f;
+        Check(sim.WithinReach(0, beyond, Balance.FlagReach) || before, "fertiges Haus reicht nicht weiter");
+        Reach(sim, 0, far);
+        Check(sim.Execute(new PlaceRaidMark(0, far)), "Fahne trotz Vorposten abgelehnt");
+    }
+
+    private static void Outposts()
+    {
+        var sim = NewSim();
+        var ai = new AiController(1, Difficulty.Schwer);
+        Run(sim, ai.Profile.FirstAttack + 5);
+        for (int i = 0; i < 10; i++) sim.AddErrling(1, sim.TownHall(1).Door).IsFighter = true;
+        sim.SkipTo(DayCycle.Dawn + 2f);
+        bool marked = false;
+        for (int t = 0; t < 10 * 900 && !marked; t++)
+        {
+            ai.Tick(sim, 0.1f); sim.Advance(0.1f); sim.Events.Clear();
+            marked = sim.Marks.Exists(m => m.Faction == 1 &&
+                                          Vec2.Distance(m.Position, sim.TownHall(0).Center) < 12);
+        }
+        Check(marked, "Computer kommt mit Vorposten nicht bis ans Dorf");
+    }
+
     private static Cell Spot(Simulation sim, BuildingKind kind) =>
         sim.Map.FindNear(sim.TownHall(0).Center.ToCell(), 20, c => sim.CanPlace(kind, c)).Value;
 
@@ -535,6 +579,7 @@ internal static class Program
         var e = sim.Errlings.Find(x => x.Faction == 0);
         e.IsFighter = true;
         Check(!DropRules.Evaluate(sim, e, enemy.Center).Allowed, "Absetzen beim Gegner");
+        Reach(sim, 0, enemy.Door);
         Check(sim.Execute(new PlaceRaidMark(0, enemy.Door)), "Marke setzen");
         Run(sim, 2);
         Check(e.Job is FightJob, "Raufbold folgt der Marke nicht");
@@ -586,6 +631,7 @@ internal static class Program
         Check(!e.IsFighter, "bleibt ohne Sold Raufbold");
 
         int food = sim.FoodStock(0);
+        Reach(sim, 0, sim.TownHall(1).Door);
         sim.Execute(new PlaceRaidMark(0, sim.TownHall(1).Door));
         sim.Execute(new JoinRaid(0, e.Id));
         sim.Advance(1f);
@@ -649,6 +695,7 @@ internal static class Program
                 e.IsFighter = true;
                 e.Tiredness = 6;
             }
+            Reach(sim, 1, sim.TownHall(0).Center);
             sim.SkipTo(DayCycle.Nightfall + 0.1f);
             Run(sim, 20);
             var troop = sim.Errlings.FindAll(e => e.Faction == 1 && e.IsFighter);
@@ -667,6 +714,9 @@ internal static class Program
         Check(ai.Profile.FirstAttack >= 30 * 60, "leichter Gegner kommt zu früh");
         Run(sim, ai.Profile.FirstAttack + 5);
         for (int i = 0; i < 6; i++) sim.AddErrling(1, sim.TownHall(1).Door).IsFighter = true;
+        // Der Vorposten steht etwas abseits, sonst gilt jeder Dorfbewohner daneben als Eindringling.
+        var home = sim.TownHall(0).Center;
+        Reach(sim, 1, home + (sim.TownHall(1).Center - home) * (12f / Vec2.Distance(home, sim.TownHall(1).Center)));
         sim.SkipTo(DayCycle.Dawn + 2f);
         int before = sim.Buildings.Count(b => b.Faction == 0 && !b.Destroyed), most = 0;
         float since = -1, lasted = 0;
