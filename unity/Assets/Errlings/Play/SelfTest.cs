@@ -213,6 +213,9 @@ namespace Errlings.Play
             {
                 yield return Click(P.ShownGamePanel.EntryPosition(2));
                 Check(Loc.Current == next && App.Phase == Phase.Title, "Sprache umgestellt, weiter im Hauptmenü: " + next);
+                // Die Tagesanzeige merkt sich ihren Text und muss die neue Sprache trotzdem übernehmen.
+                var days = Resources.FindObjectsOfTypeAll<TextMesh>().Where(t => t.transform.parent != null && t.transform.parent.name == "tag" && t.text != "").ToList(); // leer: kein zweiter Spieler
+                Check(days.Count > 0 && days.All(t => t.text.StartsWith(Loc.T("Tag "))), "Tagesanzeige in der neuen Sprache: " + string.Join(", ", days.Select(t => t.text)));
                 yield return Shot("00-titel-" + next);
                 if (next == Language.Deutsch) break;
                 yield return Click(P.ShownGamePanel.EntryPosition(1));

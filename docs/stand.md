@@ -1,5 +1,9 @@
 # Stand, offene Punkte, Fragen
 
+## Release 1.1.3
+
+- Behoben: Die Tagesanzeige unter der Uhr behielt nach dem Sprachwechsel das alte Wort.
+
 ## Release 1.1.2
 
 - Je 96 Namen statt 72: Zwei volle Völker haben zusammen 80 Errlinge.
