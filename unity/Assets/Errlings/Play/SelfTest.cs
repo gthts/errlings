@@ -197,6 +197,9 @@ namespace Errlings.Play
             yield return Click(P.ShownGamePanel.EntryPosition(1));
             yield return Click(P.ShownGamePanel.EntryPosition(5));
             Check(App.Phase == Phase.Title, "Zurück führt zum Start");
+            var tune = Audio.SoundBank.Get(Audio.Sound.TitleMusic);
+            Check(App.Sound.Track == Audio.Sound.TitleMusic && tune.Length > 40 * Audio.SoundBank.Rate && tune.Any(v => v > 0.3f),
+                "am Start liegt die Tanzmusik auf");
             yield return Click(P.ShownGamePanel.EntryPosition(0));
             Check(App.Phase == Phase.Lessons, "Tutorial öffnet die Auswahl der Teile");
             yield return Shot("00-teile");
@@ -583,7 +586,9 @@ namespace Errlings.Play
                 yield return Click(P.ShownLesson.EntryPosition(0));
                 yield return Frames(5);
             }
+            yield return null;
             Check(App.Phase == Phase.Title && App.Tutorial == null, "Tutorial endet im Startmenü");
+            Check(App.Sound.Track == Audio.Sound.TitleMusic, "zurück am Start läuft wieder die Tanzmusik");
         }
 
         /// <summary>Die Übungen zu Stupsen und Drohen; die Gruppendrohung mit dem Wand selbst.</summary>

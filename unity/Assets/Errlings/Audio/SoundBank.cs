@@ -6,7 +6,7 @@ namespace Errlings.Audio
     public enum Sound
     {
         Chop, Pick, Knock, Splash, Giggle, Grumble, Eek, Pop, Bell, Stork, Throw, Hit, Coin, Horn, Fanfare, Snore, Babble,
-        Chime, Click, Tick, Baby, Crumble, Music,
+        Chime, Click, Tick, Baby, Crumble, Music, TitleMusic,
         /// <summary>Rückmeldungen: abgelehnt, Verlust, Ausbildung, Reparatur, Hunger, kein Sold, Gewitter, Morgen, etwas ist fertig.</summary>
         Nope, Warning, Drill, Mended, Growl, NoPay, Thunder, Morning, Done,
         /// <summary>Errling-Stimmen aus Tondateien (Resources/Stimmen): hochgehoben, losgelassen, Meckern.</summary>
@@ -159,10 +159,11 @@ namespace Errlings.Audio
                 case Sound.Thunder: return Mix(Noise(1.6f, 0.025f, 1.8f, 3.2f, 12), Delayed(0.35f, Noise(1f, 0.02f, 2.5f, 2.4f, 13)));
                 case Sound.Morning: return Notes(new[] { 659f, 880f, 1047f, 1319f }, 0.16f, 0.6f, 0.14f);
                 case Sound.Done: return Notes(new[] { 1319f }, 0.1f, 0.18f, 0.14f);
-                case Sound.Lift: return Recorded("oooo" + voice);
-                case Sound.Fall: return Recorded("aaaa" + voice);
-                case Sound.Moan: return Recorded("meckern" + voice);
-                case Sound.Yawn: return Recorded("gaehnen" + voice);
+                case Sound.TitleMusic: return Recorded("Musik/startbild");
+                case Sound.Lift: return Recorded("Stimmen/oooo" + voice);
+                case Sound.Fall: return Recorded("Stimmen/aaaa" + voice);
+                case Sound.Moan: return Recorded("Stimmen/meckern" + voice);
+                case Sound.Yawn: return Recorded("Stimmen/gaehnen" + voice);
                 case Sound.Batter:
                     return Mix(Noise(0.07f, 0.45f, 55, 1.1f, 8),
                         Gen(0.14f, (t, u) => (Sin(150, t) + 0.6f * Sin(330, t)) * (float)Math.Exp(-t * 40) * 0.35f));
@@ -170,16 +171,16 @@ namespace Errlings.Audio
                     // Dumpfe Püffe und dazwischen empörtes Keuchen.
                     return Mix(Noise(0.14f, 0.12f, 28, 1.3f, 9), Delayed(0.17f, Noise(0.12f, 0.2f, 32, 1.1f, 10)),
                         Delayed(0.36f, Noise(0.15f, 0.1f, 26, 1.4f, 11)),
-                        Delayed(0.06f, Snip(Recorded("meckern" + voice), 0.22f, 0.5f)),
-                        Delayed(0.3f, Snip(Recorded("aaaa" + (voice + 1) % Voices), 0.2f, 0.4f)));
+                        Delayed(0.06f, Snip(Recorded("Stimmen/meckern" + voice), 0.22f, 0.5f)),
+                        Delayed(0.3f, Snip(Recorded("Stimmen/aaaa" + (voice + 1) % Voices), 0.2f, 0.4f)));
                 default: return Music();
             }
         }
 
         private static float[] Recorded(string name)
         {
-            var clip = UnityEngine.Resources.Load<UnityEngine.AudioClip>("Stimmen/" + name);
-            if (clip == null) throw new InvalidOperationException("Tondatei fehlt: Stimmen/" + name);
+            var clip = UnityEngine.Resources.Load<UnityEngine.AudioClip>(name);
+            if (clip == null) throw new InvalidOperationException("Tondatei fehlt: " + name);
             var data = new float[clip.samples * clip.channels];
             clip.GetData(data, 0);
             return data;

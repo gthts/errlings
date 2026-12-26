@@ -71,7 +71,10 @@ Werkzeugtabelle des `PlayerController`. Neue Weltregel: Klasse mit `ISimSystem`,
 ## Ton
 
 Unity bedient nur ein Audiogerät. Jede Brille ist ein eigenes Windows-Gerät („Tilt F…“), deshalb mischt
-`GlassesMixer` selbst über `winmm` (Verfahren aus Forest-Koop). Alle Klänge rechnet `SoundBank` beim Start.
+`GlassesMixer` selbst über `winmm` (Verfahren aus Forest-Koop). Die Klänge rechnet `SoundBank` beim ersten Gebrauch.
+
+Musik: Start, Lektionswahl und Einrichtung spielen `Resources/Musik/startbild.wav` (Schleife, aus `voice-magic`,
+`ausgabe/errlings-musik/startbild-tanzvariante.wav`), die Partie die gerechnete Spieluhr (`SoundDirector.Track`).
 
 ## Tilt-Five-SDK
 

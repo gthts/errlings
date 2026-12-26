@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 48
+
+- Startbildschirm, Lektionswahl und Einrichtung haben eine eigene Tanzmusik (43 s, Schleife). Ab Spielbeginn
+  läuft wieder die Spieluhr. Lautstärke und Übergang sind noch nicht angehört.
+
 ## Prototyp 47
 
 Tutorial Teil 4 übt Stupsen gegen Drohen: Untätige mit der Faust zurückschicken, Gruppendrohung, dreimal drohen bis

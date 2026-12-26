@@ -272,6 +272,7 @@ namespace Errlings.Play
                 Sound.Focus(s.Sim, s.Players, Versus);
                 Sound.Ambient(s.Sim, Playing, dt);
             }
+            Sound.AtStart = Phase == Phase.Title || Phase == Phase.Lessons || Phase == Phase.Setup;
             Sound.Update(dt);
         }
 

@@ -71,6 +71,7 @@ namespace Errlings.Audio
                 if (device >= _devices.Count) return;
                 var d = _devices[device];
                 if (d.Music == null) d.Voices.Add(d.Music = new Voice { Data = data, Loop = true });
+                if (d.Music.Data != data) { d.Music.Data = data; d.Music.Position = 0; } // anderes Stück
                 d.Music.Volume = volume;
             }
         }

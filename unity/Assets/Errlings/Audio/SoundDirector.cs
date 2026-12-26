@@ -19,6 +19,8 @@ namespace Errlings.Audio
     public sealed class SoundDirector
     {
         private const float Master = 0.7f, MusicVolume = 0.35f;
+        /// <summary>Die aufgenommene Musik ist von sich aus lauter als die gerechnete Spieluhr.</summary>
+        private const float TitleVolume = 0.2f;
         private readonly bool _mute;
         private readonly GlassesMixer _glasses;
         private readonly AudioSource _source, _music;
@@ -66,10 +68,7 @@ namespace Errlings.Audio
             if (glasses) _glasses = new GlassesMixer();
             _source = host.AddComponent<AudioSource>();
             _music = host.AddComponent<AudioSource>();
-            _music.clip = Clip(Sound.Music);
             _music.loop = true;
-            _music.volume = MusicVolume;
-            _music.Play();
         }
 
         public void Shutdown() => _glasses?.Dispose();
@@ -139,16 +138,28 @@ namespace Errlings.Audio
                 if (player < 0 ? (_audience & (1 << p)) != 0 : player == p) _glasses.Play(Speaker(p), SoundBank.Get(s, voice), volume * Master);
         }
 
+        /// <summary>Vor der Partie (Start, Lektionswahl, Einrichtung) läuft die Startmusik.</summary>
+        public bool AtStart;
+
+        public Sound Track => AtStart ? Sound.TitleMusic : Sound.Music;
+
         /// <summary>Musik und Tongeräte; einmal je Bild.</summary>
         public void Update(float dt)
         {
             if (_mute) return;
+            var track = Clip(Track);
+            float volume = AtStart ? TitleVolume : MusicVolume;
+            if (_music.clip != track)
+            {
+                _music.clip = track;
+                _music.Play();
+            }
+            _music.volume = UsesGlasses ? 0 : volume;
             if (_glasses != null)
             {
                 _scan -= dt;
                 if (_scan <= 0) { _scan = 3f; _glasses.Scan(); }
-                for (int p = 0; p < 2; p++) _glasses.Music(p, SoundBank.Get(Sound.Music), MusicVolume * Master);
-                _music.volume = UsesGlasses ? 0 : MusicVolume;
+                for (int p = 0; p < 2; p++) _glasses.Music(p, SoundBank.Get(Track), volume * Master);
             }
         }
 
