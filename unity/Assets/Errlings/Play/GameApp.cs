@@ -140,7 +140,7 @@ namespace Errlings.Play
             // Abendlicht: So sieht man beim Zuschauen sofort, dass es nicht die eigene Welt ist.
             if (otherSide) sim.SkipTo(OtherEvening);
             var s = new Session { Sim = sim, World = new WorldView(sim) };
-            s.World.Splashed = at => { Sound.Focus(s.Sim, s.Players, Versus); Sound.At(Audio.Sound.Splash, at, 0.3f); };
+            s.World.Splashed = at => { Sound.Focus(s.Sim, s.Players, Versus); Sound.At(Audio.Sound.Splash, at, 0.15f); };
             return s;
         }
 

@@ -202,7 +202,7 @@ namespace Errlings.Audio
                     case JobKind.Mine: At(Sound.Pick, e.Position, 0.7f); break;
                     case JobKind.Build:
                     case JobKind.Workshop: At(Sound.Knock, e.Position, 0.6f); break;
-                    case JobKind.Fish: if (Random.value < 0.15f) At(Sound.Splash, e.Position, 0.5f); break;
+                    case JobKind.Fish: if (Random.value < 0.15f) At(Sound.Splash, e.Position, 0.25f); break;
                 }
             }
         }
@@ -289,7 +289,7 @@ namespace Errlings.Audio
         {
             switch (ev.Kind)
             {
-                case SimEventKind.Splash: At(Sound.Splash, ev.Position); break;
+                case SimEventKind.Splash: At(Sound.Splash, ev.Position, 0.45f); break;
                 case SimEventKind.Giggle: At(Sound.Giggle, ev.Position); break;
                 case SimEventKind.Grumble: At(Sound.Grumble, ev.Position); break;
                 case SimEventKind.Scare: At(Sound.Eek, ev.Position); break;

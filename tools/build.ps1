@@ -19,6 +19,8 @@ if ($Test) {
     Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue
     $extra = if ($MitSdk) { '-mitbrillen' } else { '' }
     $t = Start-Process $exe -ArgumentList "$extra -selftest `"$out`" -screen-width 1280 -screen-height 720 -logFile `"$root\releases\selftest.log`"" -PassThru
-    if (-not $t.WaitForExit(240000)) { $t.Kill(); throw 'Selbsttest hängt' }
+    # Mit niedriger Priorität: Nebenher wird gespielt oder getestet. Darum auch die großzügige Frist.
+    $t.PriorityClass = 'Idle'
+    if (-not $t.WaitForExit(480000)) { $t.Kill(); throw 'Selbsttest hängt' }
     Get-Content "$out\selftest.txt" -Encoding utf8
 }

@@ -1,5 +1,9 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 53
+
+- Weicherer Platscher (der vorige knallte beim Angeln), an allen drei Stellen etwa halb so laut.
+
 ## Prototyp 52
 
 - Trockene, dumpfere Laute beim Hochheben und Loslassen (klangen im Spiel hohl). Zum Anhören; die vorige
