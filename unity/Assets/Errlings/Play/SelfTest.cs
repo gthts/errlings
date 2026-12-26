@@ -522,6 +522,21 @@ namespace Errlings.Play
             yield return Frames(5);
             Check(App.Tutorial.StepTitle == "Wer liegt vorn?" && P.Power.Visible, "der Kräftebalken wird erklärt und gezeigt");
             yield return Shot("v09-balken");
+            // Angreifer zwischen Bäumen: Die Schwerter müssen durchscheinen.
+            var home = sim.TownHall(0).Center;
+            var tree = sim.Map.NearestNode(NodeKind.Tree, home, 30);
+            var spot = tree.Cell.Center + new Vec2(0, 0.9f);
+            var raider = sim.AddErrling(1, spot);
+            sim.SetJob(raider, new FightJob(spot));
+            yield return Frames(20);
+            Check(GameObject.Find("icon Raider") != null, "über dem Angreifer schweben gekreuzte Schwerter");
+            var back = (P.View.Center, P.View.Span);
+            P.View.Center = Ground(spot + new Vec2(3f, 0));
+            P.View.Span = 9;
+            yield return Frames(30);
+            yield return Shot("v10-schwerter");
+            (P.View.Center, P.View.Span) = back;
+            yield return Frames(30);
             yield return Click(P.ShownLesson.EntryPosition(0));
             yield return Read();
             yield return Click(P.ShownLesson.EntryPosition(0));

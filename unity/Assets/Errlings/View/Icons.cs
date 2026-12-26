@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Errlings.View
 {
     public enum IconKind { Hand, Fist, Finger, Grab, Build, Rope, Lens, Cloud, Sleep, Alarm, Heart, Talk, Dream, Animal, Angry, Food, Dot, Ring, Card,
-        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing, DialDay, DialNight, Sun, Moon, Flag, Mud, MudFast, FoeFlag, NoStop, PlayerOne, PlayerTwo, Pointer, Check, Hold }
+        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing, DialDay, DialNight, Sun, Moon, Flag, Mud, MudFast, FoeFlag, NoStop, PlayerOne, PlayerTwo, Pointer, Check, Hold, Raider, RaiderBlue }
 
     /// <summary>
     /// Zeichnet Symbole zur Laufzeit: Formen werden als Abstandsfelder vereinigt, mit Tuscherand und
@@ -240,6 +240,19 @@ namespace Errlings.View
                 case IconKind.Sleep:
                     Cap(20, 50, 46, 50, 5, Style.RoofBlue); Cap(46, 50, 20, 20, 5, Style.RoofBlue); Cap(20, 20, 46, 20, 5, Style.RoofBlue);
                     Cap(56, 84, 76, 84, 4, Style.RoofBlue); Cap(76, 84, 56, 62, 4, Style.RoofBlue); Cap(56, 62, 76, 62, 4, Style.RoofBlue);
+                    break;
+                case IconKind.Raider: // gekreuzte Schwerter über allen, die zum Raufen unterwegs sind
+                case IconKind.RaiderBlue:
+                    var blade = kind == IconKind.Raider ? Style.Bad : Style.Hex(0x3F6FC4);
+                    foreach (var side in new[] { -1f, 1f })
+                    {
+                        float X(float x) => 50 + side * x;
+                        Cap(X(-16), 38, X(28), 82, 5.5f, blade); // Klinge
+                        Cap(X(28), 82, X(36), 90, 2.5f, blade); // Spitze
+                        Cap(X(-30), 50, X(-4), 24, 6, Style.Gold); // Parierstange
+                        Cap(X(-17), 37, X(-32), 22, 4.5f, Style.WoodDark); // Griff
+                        Disc(X(-35), 19, 8, Style.Gold); // Knauf
+                    }
                     break;
                 case IconKind.Alarm:
                     Cap(50, 84, 50, 44, 10, Style.Bad); Disc(50, 18, 11, Style.Bad);

@@ -1,5 +1,13 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 49
+
+- Computer „leicht“: eine Aktion alle 12 s (vorher 7), erster Angriff nach 35 min (vorher 24), 3 Raufbolde
+  (vorher 4), 8 min Pause (vorher 5). Der Überfall endet 40 s nach der Ankunft, und er ruft nie das ganze Volk
+  zur Fahne.
+- Über raufenden Gegnern schweben gekreuzte rote Schwerter, auch durch Bäume und Häuser sichtbar; gegeneinander
+  über beiden Trupps (rot und blau).
+
 ## Prototyp 48
 
 - Startbildschirm, Lektionswahl und Einrichtung haben eine eigene Tanzmusik (43 s, Schleife). Ab Spielbeginn

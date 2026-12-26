@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Errlings.Sim
 {
-    /// <summary>Fähigkeiten des Gegners je Schwierigkeitsgrad: er ist nur schneller und entschlossener.</summary>
+    /// <summary>Fähigkeiten des Gegners je Schwierigkeitsgrad: er ist schneller und entschlossener.</summary>
     public sealed class AiProfile
     {
         public float ThinkSeconds;
@@ -17,13 +17,18 @@ namespace Errlings.Sim
         public bool NightRaids;
         /// <summary>Raufbolde, die der Gegner heranzieht.</summary>
         public int Army;
+        /// <summary>So lange bleibt ein Überfall nach der Ankunft, dann zieht der Trupp heim; 0 = bis alles liegt.</summary>
+        public float RaidSeconds;
+        /// <summary>Zieht sich der Krieg, ruft er das ganze Volk zur Fahne.</summary>
+        public bool Relentless = true;
 
         public static AiProfile For(Difficulty d)
         {
             switch (d)
             {
                 case Difficulty.Leicht:
-                    return new AiProfile { ThinkSeconds = 7f, ActionsPerThought = 1, FirstAttack = 24 * 60, AttackPause = 300, AttackSize = 4, Army = 4 };
+                    return new AiProfile { ThinkSeconds = 12f, ActionsPerThought = 1, FirstAttack = 35 * 60, AttackPause = 480, AttackSize = 3, Army = 3,
+                        RaidSeconds = 40f, Relentless = false };
                 case Difficulty.Mittel:
                     return new AiProfile { ThinkSeconds = 3.5f, ActionsPerThought = 1, FirstAttack = 18 * 60, AttackPause = 220, AttackSize = 6, Army = 8 };
                 default:
@@ -44,6 +49,10 @@ namespace Errlings.Sim
         /// <summary>Bis dahin werden die eigenen Raufbolde für einen Nachtangriff geweckt.</summary>
         private float _wakeUntil;
         private int _budget;
+        /// <summary>Marke des laufenden Überfalls und wann er abgebrochen wird.</summary>
+        private RaidMark _raid;
+        private float _raidEnds;
+        private bool _arrived;
         private const int Hand = 10;
 
         public AiController(int faction, Difficulty difficulty)
@@ -58,6 +67,7 @@ namespace Errlings.Sim
 
         public void Tick(Simulation sim, float dt)
         {
+            Withdraw(sim);
             _timer -= dt;
             if (_timer > 0 || sim.Winner >= 0) return;
             _timer = Profile.ThinkSeconds;
@@ -368,7 +378,7 @@ namespace Errlings.Sim
             sim.Marks.Exists(m => m.Faction == _faction && Vec2.Distance(m.Position, at) <= RaidMark.Radius);
 
         /// <summary>Dauert der Krieg schon doppelt so lange wie die Schonzeit, muss er entschieden werden.</summary>
-        private bool Desperate(Simulation sim) => sim.Time > Profile.FirstAttack * 2;
+        private bool Desperate(Simulation sim) => Profile.Relentless && sim.Time > Profile.FirstAttack * 2;
 
         private bool HasHouses(Simulation sim, int faction) =>
             sim.Buildings.Exists(b => b.Faction == faction && !b.Destroyed && b.Type.Kind != BuildingKind.Harbor);
@@ -462,6 +472,27 @@ namespace Errlings.Sim
             var old = sim.Marks.FindAll(m => m.Faction == _faction);
             if (old.Count >= RaidMark.PerFaction) sim.Execute(new RemoveRaidMark(_faction, old[0].Id));
             Do(sim, new PlaceRaidMark(_faction, at));
+            var placed = sim.Marks.FindLast(m => m.Faction == _faction);
+            if (placed == null || old.Contains(placed)) return;
+            _raid = placed;
+            _arrived = false;
+            // Falls niemand ankommt, verfällt die Marke trotzdem.
+            _raidEnds = sim.Time + Profile.RaidSeconds + 90f;
+        }
+
+        /// <summary>Wer nicht bis zum Letzten kämpft, holt seine Fahne nach einer Weile wieder ein.</summary>
+        private void Withdraw(Simulation sim)
+        {
+            if (Profile.RaidSeconds <= 0 || _raid == null) return;
+            if (!_arrived && sim.Errlings.Exists(e => e.Faction == _faction && e.Job is FightJob f && f.Mark == _raid &&
+                                                      Vec2.Distance(e.Position, _raid.Position) <= RaidMark.Radius))
+            {
+                _arrived = true;
+                _raidEnds = sim.Time + Profile.RaidSeconds;
+            }
+            if (sim.Time < _raidEnds && !_raid.Removed) return;
+            if (!_raid.Removed) sim.Execute(new RemoveRaidMark(_faction, _raid.Id));
+            _raid = null;
         }
     }
 }

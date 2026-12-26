@@ -86,13 +86,16 @@ Der Computer nutzt dieselben Befehle wie die Spieler und unterscheidet sich nur 
 
 | | denkt alle | früheste Attacke | Angriffstrupp | Raufbolde bis |
 |---|---|---|---|---|
-| Leicht | 7 s | 24 min | 4 | 4 |
+| Leicht | 12 s | 35 min | 3 | 3 |
 | Mittel | 3,5 s | 18 min | 6 | 8 |
 | Schwer | 1,8 s (2 Handlungen) | 17 min | 8 | 12 |
 
 Wie ein Spieler holt er gewöhnliche Errlinge zur Fahne (zwei bleiben daheim), wenn der Gegner kein Haus mehr
 hat oder die Partie doppelt so lange wie seine Schonzeit dauert. Ohne gegnerische Häuser verfolgt er die
 übrigen Errlinge, ohne Pause und Mindeststärke.
+
+Leicht bricht jeden Überfall 40 s nach der Ankunft ab und ruft nie das ganze Volk zur Fahne. Raufende Gegner
+tragen gekreuzte rote Schwerter über dem Kopf, die auch durch Bäume scheinen.
 
 ## Lieferfäden und Tutorial-Haken (ab Prototyp 25)
 

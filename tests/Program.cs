@@ -37,6 +37,7 @@ internal static class Program
         Run("Volles Lager blockiert niemanden", FullStore);
         Run("Lagerhaus hat eine Grenze je Ware", DepotLimit);
         Run("Computer baut Lager, wenn das Rathaus voll wird", AiStores);
+        Run("Leichter Gegner zieht nach dem Überfall wieder ab", GentleRaid);
         Run("Brauner Boden gibt halben Feldertrag", PoorSoil);
         Run("Boten beliefern Baustellen vor Werkstätten", SitesFirst);
         Run("Hasen-Kängurus fressen die Ernte, Wache und Zaun helfen", Hares);
@@ -656,6 +657,31 @@ internal static class Program
             Check(attacked == (level == Difficulty.Schwer), "Nachtangriff auf " + level + ": " + attacked);
             if (attacked) Check(troop.FindAll(e => e.Job is FightJob).Count >= 6, "Geweckte ziehen nicht los");
         }
+    }
+
+    private static void GentleRaid()
+    {
+        var sim = NewSim();
+        var ai = new AiController(1, Difficulty.Leicht);
+        Check(ai.Profile.FirstAttack >= 30 * 60, "leichter Gegner kommt zu früh");
+        Run(sim, ai.Profile.FirstAttack + 5);
+        for (int i = 0; i < 6; i++) sim.AddErrling(1, sim.TownHall(1).Door).IsFighter = true;
+        sim.SkipTo(DayCycle.Dawn + 2f);
+        int before = sim.Buildings.Count(b => b.Faction == 0 && !b.Destroyed), most = 0;
+        float since = -1, lasted = 0;
+        for (int t = 0; t < 10 * 260; t++)
+        {
+            ai.Tick(sim, 0.1f); sim.Advance(0.1f); sim.Events.Clear();
+            bool raiding = sim.Marks.Exists(m => m.Faction == 1);
+            if (raiding && since < 0) since = sim.Time;
+            if (!raiding && since >= 0 && lasted == 0) lasted = sim.Time - since;
+            most = Math.Max(most, sim.Errlings.Count(e => e.Faction == 1 && e.Job.Kind == JobKind.Fight));
+        }
+        Check(since >= 0, "kein Überfall");
+        Check(lasted > 0 && lasted < 140, "Überfall endet nicht: " + lasted);
+        Check(!sim.Marks.Exists(m => m.Faction == 1), "Marke bleibt stehen");
+        Check(sim.Errlings.Count(e => e.Faction == 1 && e.Job.Kind == JobKind.Fight) == 0, "Trupp zieht nicht heim");
+        Console.WriteLine($"    Überfall {lasted:0} s, {most} Mann, Häuser {before} -> {sim.Buildings.Count(b => b.Faction == 0 && !b.Destroyed)}");
     }
 
     private static void Hunt()

@@ -12,3 +12,6 @@
 # Tilt-Five-SDK (Fremdsoftware, per tools/sdk-einsetzen.ps1 aus der Installation holen)
 /unity/Assets/ThirdParty/
 /unity/Assets/ThirdParty.meta
+
+# Exportierte Klänge zum Vergleich und Lieferungen dazu
+/audio-vergleich/

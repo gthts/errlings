@@ -73,6 +73,27 @@ namespace Errlings.View
             _fighter = e.IsFighter;
         }
 
+        /// <summary>Pfeil über einem Angreifer, auch durch Bäume und Häuser zu sehen; null = keiner (setzt die Welt).</summary>
+        public IconKind? Attacking;
+        private GameObject _pin;
+        private IconKind? _pinned;
+
+        private void UpdatePin()
+        {
+            if (Attacking != _pinned)
+            {
+                _pinned = Attacking;
+                if (_pin != null) Object.Destroy(_pin);
+                _pin = null;
+                if (Attacking.HasValue)
+                {
+                    _pin = Sprites.Icon(Attacking.Value, Root.transform, 0.52f, true);
+                    _pin.AddComponent<Billboard>();
+                }
+            }
+            if (_pin != null) _pin.transform.localPosition = new Vector3(0, 1.3f + Mathf.Abs(Mathf.Sin(Time.time * 4f)) * 0.1f, 0);
+        }
+
         /// <summary>Ihm wurde schon zweimal gedroht (setzt die Welt).</summary>
         public bool Wary;
 
@@ -217,6 +238,7 @@ namespace Errlings.View
             }
             _cart.gameObject.SetActive(e.Job is CaravanJob caravan && caravan.HasCart && !held.HasValue);
 
+            UpdatePin();
             var emote = Trouble.HasValue && !asleep ? Trouble : Emote(e);
             if (emote != _emote)
             {

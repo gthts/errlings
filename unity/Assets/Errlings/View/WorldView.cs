@@ -231,6 +231,9 @@ namespace Errlings.View
                 v.Trouble = trouble == null ? (IconKind?)null
                     : trouble.Contains("Proviant") ? IconKind.Bread
                     : trouble.Contains("Lager") || trouble.Contains("Karawane") ? IconKind.Store : IconKind.Alarm;
+                // Gegeneinander sieht man beide Trupps, sonst nur den des Computers.
+                v.Attacking = e.Job is FightJob && !held.HasValue && (e.Faction != 0 || Secret != null)
+                    ? (e.Faction == 0 ? IconKind.RaiderBlue : IconKind.Raider) : (IconKind?)null;
                 v.Update(ViewHeight(e.Position), held, dt);
             }
             foreach (var pair in _errlings)
