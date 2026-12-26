@@ -1,5 +1,16 @@
 # Stand, offene Punkte, Fragen
 
+## Vorgemerkt
+
+- Sprache im Hauptmenü umstellbar: Deutsch und zwei weitere (vermutlich Englisch und Koreanisch, noch zu bestätigen).
+
+## Release 1.0.0
+
+Ab hier heißen die Bauten Release (`releases/release-x.y.z`, git-Tag gleichen Namens), vorher Prototyp. Im
+Regelfall zählt die letzte Stelle; nach einem neuen Bau werden die alten Ordner gelöscht.
+
+- Vorgaben für ein Einmal-Spiel: Karte klein, Gegner leicht, gemeinsam (vorher mittel, mittel).
+
 ## Prototyp 56
 
 - Raufmarken gehen nur bis 12 Felder von einem fertigen eigenen Haus, Baupläne nur bis 10 Felder. Schemen und

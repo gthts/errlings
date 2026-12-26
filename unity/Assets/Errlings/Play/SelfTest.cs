@@ -1096,10 +1096,15 @@ namespace Errlings.Play
             staff[1].IsFighter = true;
             sim.SetJob(staff[1], new FieldGuardJob(watched));
             foreach (var e in staff) { e.Activity = null; e.Tiredness = 0; e.CarriedCount = 0; }
+            // Nur diese Hasen und als offenes Feld nur dieses eine, sonst hängt das Ergebnis am Zufall der Karte.
+            sim.Hares.Hares.Clear();
+            foreach (var other in sim.Buildings)
+                if (other.Type.Kind == BuildingKind.Field && other != raided && other != watched) other.Fenced = true;
+            // Gezählt wird, wer es auf das Feld abgesehen hat: Der Bauer jagt sie, sie sitzen nicht alle still darauf.
             for (int i = 0; i < 3; i++) sim.Hares.Add(raided.Center + new Vec2(i * 0.5f - 0.5f, 0.2f * i));
             sim.Hares.Add(fenced.Center + new Vec2(2f, -1f));
             App.Advance(3f);
-            Check(raided.Hares == 3 && fenced.Hares == 0, "Hasen sitzen auf dem offenen Feld, nicht hinter dem Zaun");
+            Check(sim.Hares.Hares.Count(h => h.Field == raided) == 3 && fenced.Hares == 0, $"Hasen sitzen auf dem offenen Feld, nicht hinter dem Zaun ({raided.Hares}/{fenced.Hares})");
             P.View.Center = Ground(new Vec2((raided.Center.X + watched.Center.X + fenced.Center.X) / 3f,
                 (raided.Center.Y + watched.Center.Y + fenced.Center.Y) / 3f));
             P.View.Span = 9;

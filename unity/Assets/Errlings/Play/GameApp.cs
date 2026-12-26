@@ -49,7 +49,7 @@ namespace Errlings.Play
         public readonly PlayerController[] Players = new PlayerController[2];
         public Camera Screen { get; private set; }
 
-        private readonly MatchSettings _settings = new MatchSettings();
+        private readonly MatchSettings _settings = new MatchSettings { Size = MapSize.Klein, Difficulty = Difficulty.Leicht };
         private TiltFiveRig _rig;
         private IPlayerInput _mouse;
         private readonly IPlayerInput[] _wands = new IPlayerInput[2];

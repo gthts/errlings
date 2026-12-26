@@ -5,7 +5,7 @@ knuddeliger, ziemlich zerstreuter Errlinge und vertreiben das rote Nachbarvolk, 
 
 ## Starten
 
-`releases\<neuester Prototyp>\Errlings.exe`. Ohne Brille läuft das Spiel mit Maus und Tastatur im Fenster.
+`releases\release-<x.y.z>\Errlings.exe`. Ohne Brille läuft das Spiel mit Maus und Tastatur im Fenster.
 
 | Schalter | Wirkung |
 |---|---|
