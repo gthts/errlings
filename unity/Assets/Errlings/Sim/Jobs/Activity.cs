@@ -19,7 +19,7 @@ namespace Errlings.Sim
         public Building Home { get; private set; }
         public float HoursSlept => _slept / Balance.SecondsPerGameHour;
         public override bool IsDistraction => false;
-        public override string Label => Asleep ? "schläft" : "geht heim";
+        public override string Label => Asleep ? Loc.T("schläft") : Loc.T("geht heim");
 
         public override bool Tick(Simulation sim, Errling e, float dt)
         {
@@ -53,7 +53,7 @@ namespace Errlings.Sim
         public readonly Errling Partner;
         private float _left;
         public GossipActivity(Errling partner, float seconds) { Partner = partner; _left = seconds; }
-        public override string Label => "tratscht mit " + Partner.Name;
+        public override string Label => Loc.T("tratscht mit ") + Partner.Name;
         public override bool Tick(Simulation sim, Errling e, float dt)
         {
             e.Facing = Partner.Position - e.Position;
@@ -69,7 +69,7 @@ namespace Errlings.Sim
         private readonly Animal _animal;
         private float _left = 22f;
         public WatchAnimalActivity(Animal animal) { _animal = animal; }
-        public override string Label => _animal.Kind == AnimalKind.Storch ? "guckt dem Storch nach" : "jagt einen Schmetterling";
+        public override string Label => _animal.Kind == AnimalKind.Storch ? Loc.T("guckt dem Storch nach") : Loc.T("jagt einen Schmetterling");
         public override bool Tick(Simulation sim, Errling e, float dt)
         {
             _left -= dt;
@@ -94,7 +94,7 @@ namespace Errlings.Sim
     public sealed class DaydreamActivity : Activity
     {
         private float _left = 18f;
-        public override string Label => "träumt vor sich hin";
+        public override string Label => Loc.T("träumt vor sich hin");
         public override bool Tick(Simulation sim, Errling e, float dt) => (_left -= dt) > 0;
     }
 

@@ -47,7 +47,7 @@ namespace Errlings.Play
             Place(_dial.transform, -1, shown, eye, near, gaze);
             // Im Tutorial steht die Zeit still; dort wäre „Tag 1“ nur Ballast.
             _day.SetActive(!sim.Settings.Calm);
-            if (_shownDay != sim.Day) _dayText.text = "Tag " + (_shownDay = sim.Day);
+            if (_shownDay != sim.Day) _dayText.text = Loc.T("Tag ") + (_shownDay = sim.Day);
             float hour = sim.Hour;
             bool night = DayCycle.IsNight(hour) || hour >= DayCycle.Dawn;
             float gone = night ? (hour - DayCycle.Nightfall) / (DayCycle.Hours - DayCycle.Nightfall) : hour / DayCycle.Nightfall;

@@ -114,3 +114,10 @@ Errling-Laute haben drei Stimmlagen (`Errling.Id % 3`). Nur das Gerangel nutzt n
 oder eigene Aufnahmen einsetzen. Gemeckert wird,
 solange `Building.Jammed` gilt und jemand dort arbeiten will. Bäume wiegen sich im Shader (`_Sway`,
 `Style.Foliage`), Fische sind reine Darstellung (`WorldView.UpdateFish`).
+
+## Sprachen
+
+Im Quelltext steht Deutsch, umschlossen von `Loc.T("…")` bzw. `Loc.F("… {0} …", wert)` (`Sim/Core/Loc.cs`). Der
+deutsche Wortlaut ist der Schlüssel; Englisch und Koreanisch stehen in `Sim/Core/Loc.Texts.cs`. Gebäude- und
+Warennamen übersetzen ihre Eigenschaften selbst. Ein neuer oder geänderter Text braucht einen Eintrag dort; der
+Test „Jeder Text hat Englisch und Koreanisch“ meldet fehlende. Ein Text ohne `Loc.T` fällt dabei nicht auf.

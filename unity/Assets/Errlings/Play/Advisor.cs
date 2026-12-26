@@ -9,20 +9,20 @@ namespace Errlings.Play
     {
         private readonly List<(Func<Simulation, int, bool> when, string text)> _tips = new List<(Func<Simulation, int, bool>, string)>
         {
-            ((s, f) => s.Time > 12, "Hand-Werkzeug: Errling halten und auf Baum, Fels oder Wasser setzen."),
-            ((s, f) => s.Time > 55, "Mit dem Bauplan (Taste 1/2) Felder und ein Sägewerk anlegen."),
+            ((s, f) => s.Time > 12, Loc.T("Hand-Werkzeug: Errling halten und auf Baum, Fels oder Wasser setzen.")),
+            ((s, f) => s.Time > 55, Loc.T("Mit dem Bauplan (Taste 1/2) Felder und ein Sägewerk anlegen.")),
             ((s, f) => s.Buildings.Exists(b => b.Faction == f && !b.IsComplete && !b.HasAllMaterials),
-                "Baustellen brauchen Material: einen Errling aufs Rathaus setzen, er wird Bote."),
+                Loc.T("Baustellen brauchen Material: einen Errling aufs Rathaus setzen, er wird Bote.")),
             ((s, f) => s.Errlings.Exists(e => e.Faction == f && e.Activity != null && e.Activity.IsDistraction),
-                "Abgelenkt! Schnell mit dem Zeigefinger kitzeln, dann arbeitet er weiter."),
-            ((s, f) => s.Errlings.Exists(e => e.Faction == f && e.IsAsleep), "Errlinge schlafen nach langer Arbeit. Das ist normal."),
+                Loc.T("Abgelenkt! Schnell mit dem Zeigefinger kitzeln, dann arbeitet er weiter.")),
+            ((s, f) => s.Errlings.Exists(e => e.Faction == f && e.IsAsleep), Loc.T("Errlinge schlafen nach langer Arbeit. Das ist normal.")),
             ((s, f) => s.Errlings.Exists(e => e.Faction == f && e.Mood < 45),
-                "Gelbe Haare heißen schlechte Laune: kitzeln oder andere Arbeit geben."),
+                Loc.T("Gelbe Haare heißen schlechte Laune: kitzeln oder andere Arbeit geben.")),
             ((s, f) => s.Buildings.Exists(b => b.Faction == f && b.StuckSeconds > Balance.StuckCloudSeconds),
-                "Gewitterwolke: Mit der Lupe nachsehen, was dem Haus fehlt."),
+                Loc.T("Gewitterwolke: Mit der Lupe nachsehen, was dem Haus fehlt.")),
             ((s, f) => s.Time > 420 && s.TownHall(f)?.Level == 1,
-                "Ein Errling am Hafen verdient Gold. Damit lässt sich das Rathaus aufwerten."),
-            ((s, f) => s.TownHall(f)?.Level == 2, "Neu: Raufschule und Wachturm. Zeit, an die Nachbarn zu denken!")
+                Loc.T("Ein Errling am Hafen verdient Gold. Damit lässt sich das Rathaus aufwerten.")),
+            ((s, f) => s.TownHall(f)?.Level == 2, Loc.T("Neu: Raufschule und Wachturm. Zeit, an die Nachbarn zu denken!"))
         };
         private float _pause;
         private readonly int _faction;

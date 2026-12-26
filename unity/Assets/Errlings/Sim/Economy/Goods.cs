@@ -9,7 +9,7 @@ namespace Errlings.Sim
     {
         public static readonly Good[] All = (Good[])Enum.GetValues(typeof(Good));
         private static readonly string[] Names = { "Stämme", "Bretter", "Steine", "Korn", "Brot", "Fisch", "Räucherfisch", "Gold" };
-        public static string Name(Good g) => Names[(int)g];
+        public static string Name(Good g) => Loc.T(Names[(int)g]);
         public static bool IsFood(Good g) => g == Good.Bread || g == Good.SmokedFish || g == Good.Fish;
     }
 

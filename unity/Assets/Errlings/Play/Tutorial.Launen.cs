@@ -17,11 +17,11 @@ namespace Errlings.Play
 
         private void Moods()
         {
-            Add("Sie haben Gefühle", "Jeder Errling hat ein Wesen und eine\nLaune. Schlecht gelaunt arbeiten sie\nlangsamer und lassen sich leicht ablenken.");
-            Personal("Kennenlernen", "Haltet die Lupe fünf Sekunden auf\neinen Errling. Die Tafel zeigt Wesen,\nLaune und Kraft.",
+            Add(Loc.T("Sie haben Gefühle"), Loc.T("Jeder Errling hat ein Wesen und eine\nLaune. Schlecht gelaunt arbeiten sie\nlangsamer und lassen sich leicht ablenken."));
+            Personal(Loc.T("Kennenlernen"), Loc.T("Haltet die Lupe fünf Sekunden auf\neinen Errling. Die Tafel zeigt Wesen,\nLaune und Kraft."),
                 p => p.LookedAtErrling >= LookSeconds).Keep = AskToLook;
 
-            var bored = Add("Immer dasselbe", "Einer hat seine Arbeit satt, seine Laune\nsinkt. Gebt ihm eine andere: Greift ihn\nund setzt ihn woanders hin.",
+            var bored = Add(Loc.T("Immer dasselbe"), Loc.T("Einer hat seine Arbeit satt, seine Laune\nsinkt. Gebt ihm eine andere: Greift ihn\nund setzt ihn woanders hin."),
                 () => _bored.Job.Kind != _boredJob && _bored.Job.Kind != JobKind.Idle);
             bored.Skip = () => Reassign(_bored, _boredJob == JobKind.Mine ? NodeKind.Tree : NodeKind.Rock);
             bored.Enter = () =>
@@ -33,7 +33,7 @@ namespace Errlings.Play
                 Show(_bored.Position, 11);
             };
 
-            var gossip = Personal("Tratsch", "Zwei halten ein Schwätzchen. Kitzelt\neinen von ihnen mit dem Zeigefinger,\ndann geht es an die Arbeit zurück.",
+            var gossip = Personal(Loc.T("Tratsch"), Loc.T("Zwei halten ein Schwätzchen. Kitzelt\neinen von ihnen mit dem Zeigefinger,\ndann geht es an die Arbeit zurück."),
                 p => (p.Deeds & Deed.Poked) != 0);
             gossip.Skip = () => { foreach (var e in _sim.Errlings) if (e.Activity is GossipActivity) e.Activity = null; };
             gossip.Enter = Chat;
@@ -42,7 +42,7 @@ namespace Errlings.Play
                 if (Waiting(p => true) && !_sim.Errlings.Exists(e => e.Activity is GossipActivity)) Chat();
             };
 
-            var lost = Add("Vergesslich", "Nach einer Ablenkung wissen sie oft\nnicht mehr, was sie taten. Ein rotes X\nzeigt Häuser ohne Arbeiter, Y springt zu\nden Untätigen. Gebt beiden wieder Arbeit.",
+            var lost = Add(Loc.T("Vergesslich"), Loc.T("Nach einer Ablenkung wissen sie oft\nnicht mehr, was sie taten. Ein rotes X\nzeigt Häuser ohne Arbeiter, Y springt zu\nden Untätigen. Gebt beiden wieder Arbeit."),
                 () => _strays.TrueForAll(e => e.Job.Kind != JobKind.Idle));
             lost.Skip = () => { foreach (var e in _strays) Reassign(e, NodeKind.Tree); };
             lost.Enter = () =>
@@ -52,7 +52,7 @@ namespace Errlings.Play
                 Show(_strays[0].Position, 16);
             };
 
-            var sad = Add("Trübsal", "Einer ist traurig, sein Haar ist gelb.\nKitzeln hebt die Laune. Aber nicht\ndauernd, sonst nervt es.",
+            var sad = Add(Loc.T("Trübsal"), Loc.T("Einer ist traurig, sein Haar ist gelb.\nKitzeln hebt die Laune. Aber nicht\ndauernd, sonst nervt es."),
                 () => _sad.Mood >= 42);
             sad.Skip = () => _sad.Mood = 60;
             sad.Enter = () =>
@@ -65,8 +65,8 @@ namespace Errlings.Play
 
             StrictAndKind();
 
-            Add("Der Tageslauf", "Oben links zieht die Sonne: Ein Tag\ndauert fünf Minuten. Nachts und nach\nlanger Arbeit gehen sie heim, essen und\nschlafen. Wohnhäuser geben Betten.");
-            var evening = Add("Feierabend", "Die Ersten sind müde. Seht zu, wie sie\nheimgehen, bis einer schläft (Zzz).",
+            Add(Loc.T("Der Tageslauf"), Loc.T("Oben links zieht die Sonne: Ein Tag\ndauert fünf Minuten. Nachts und nach\nlanger Arbeit gehen sie heim, essen und\nschlafen. Wohnhäuser geben Betten."));
+            var evening = Add(Loc.T("Feierabend"), Loc.T("Die Ersten sind müde. Seht zu, wie sie\nheimgehen, bis einer schläft (Zzz)."),
                 () => _sim.Errlings.Exists(e => e.Faction == 0 && e.IsAsleep));
             evening.Enter = () =>
             {
@@ -78,7 +78,7 @@ namespace Errlings.Play
                 Show(_sim.TownHall(0).Center, 18);
             };
 
-            var wake = Add("Wecken", "Wenn es eilt, könnt ihr wecken: einen\nSchläfer kitzeln oder hochheben. Das\nverdirbt aber die Laune.",
+            var wake = Add(Loc.T("Wecken"), Loc.T("Wenn es eilt, könnt ihr wecken: einen\nSchläfer kitzeln oder hochheben. Das\nverdirbt aber die Laune."),
                 () => Any(p => (p.Deeds & Deed.Woke) != 0));
             wake.Skip = () => { Settle(_sim.Errlings.Find(e => e.Faction == 0 && e.IsAsleep)); Each(p => p.Record(Deed.Woke)); };
             wake.Keep = () =>
@@ -86,16 +86,16 @@ namespace Errlings.Play
                 if (!_sim.Errlings.Exists(e => e.Faction == 0 && e.Activity is SleepActivity)) Tire(2);
             };
 
-            Add("Essen und Nachwuchs", "Beim Heimkommen essen sie Brot oder\nFisch. Ohne Essen sinkt die Laune sehr.\nMit genug Essen, freien Betten und guter\nLaune kommt Nachwuchs.");
-            Add("Launen geschafft!", "Ausgeschlafen und zufrieden gehen die\nmeisten von selbst wieder ans Werk, die\nanderen stehen herum. Schaut ab und zu\nnach ihnen!");
+            Add(Loc.T("Essen und Nachwuchs"), Loc.T("Beim Heimkommen essen sie Brot oder\nFisch. Ohne Essen sinkt die Laune sehr.\nMit genug Essen, freien Betten und guter\nLaune kommt Nachwuchs."));
+            Add(Loc.T("Launen geschafft!"), Loc.T("Ausgeschlafen und zufrieden gehen die\nmeisten von selbst wieder ans Werk, die\nanderen stehen herum. Schaut ab und zu\nnach ihnen!"));
         }
 
         /// <summary>Stupsen gegen Drohen: erst erklärt, dann jede Wirkung einmal ausprobiert.</summary>
         private void StrictAndKind()
         {
-            Add("Stupsen oder drohen?", "Stupsen (Zeigefinger) hebt die Laune.\nDrohen (Faust) bringt zwei Minuten lang\nmehr Tempo, kostet aber Laune.\nProbiert aus, wann was hilft.");
+            Add(Loc.T("Stupsen oder drohen?"), Loc.T("Stupsen (Zeigefinger) hebt die Laune.\nDrohen (Faust) bringt zwei Minuten lang\nmehr Tempo, kostet aber Laune.\nProbiert aus, wann was hilft."));
 
-            var back = Add("Zurück ans Werk", "Zwei stehen herum. Ein Tipp mit der\nFaust schickt jeden an seine letzte\nArbeit zurück. Stupsen kann das nicht.",
+            var back = Add(Loc.T("Zurück ans Werk"), Loc.T("Zwei stehen herum. Ein Tipp mit der\nFaust schickt jeden an seine letzte\nArbeit zurück. Stupsen kann das nicht."),
                 () => _idlers.TrueForAll(e => e.Job.Kind != JobKind.Idle && e.ThreatSeconds > 0));
             back.Enter = () =>
             {
@@ -107,7 +107,7 @@ namespace Errlings.Play
             };
             back.Skip = () => { foreach (var e in _idlers) _sim.Execute(new ThreatenErrling(0, e.Id)); };
 
-            var all = Personal("Alle auf einmal", "Stehen mehrere beisammen, haltet den\nTrigger mit der Faust eine Sekunde:\nDas droht allen im Umkreis.",
+            var all = Personal(Loc.T("Alle auf einmal"), Loc.T("Stehen mehrere beisammen, haltet den\nTrigger mit der Faust eine Sekunde:\nDas droht allen im Umkreis."),
                 p => (p.Deeds & Deed.ThreatenedMany) != 0);
             all.Enter = Gather;
             // Wer davonschlendert, wird zurückgeholt.
@@ -118,7 +118,7 @@ namespace Errlings.Play
             };
             all.Skip = () => _sim.Execute(new ThreatenGroup(0, _meeting));
 
-            var fright = Add("Zu viel des Guten", "Droht diesem hier dreimal nacheinander.\nNach dem zweiten Mal zittert er,\nbeim dritten läuft er davon.",
+            var fright = Add(Loc.T("Zu viel des Guten"), Loc.T("Droht diesem hier dreimal nacheinander.\nNach dem zweiten Mal zittert er,\nbeim dritten läuft er davon."),
                 () => _victim.FearSeconds > 0);
             fright.Enter = () =>
             {
@@ -134,7 +134,7 @@ namespace Errlings.Play
                     _sim.Execute(new ThreatenErrling(0, _victim.Id));
             };
 
-            var comfort = Add("Wieder gut machen", "Jetzt hat er Angst und gelbes Haar.\nStupst ihn: Das beruhigt und hebt die\nLaune.",
+            var comfort = Add(Loc.T("Wieder gut machen"), Loc.T("Jetzt hat er Angst und gelbes Haar.\nStupst ihn: Das beruhigt und hebt die\nLaune."),
                 () => _victim.Mood >= 42 && !(_victim.Activity is PanicActivity));
             comfort.Enter = () =>
             {
@@ -144,7 +144,7 @@ namespace Errlings.Play
             };
             comfort.Skip = () => { _victim.Forgive(); _victim.Mood = 60; };
 
-            Add("Merkt euch", "Stupsen: für die Laune, gern öfter.\nDrohen: wenn es eilt oder einer\nherumsteht. Höchstens zweimal in fünf\nMinuten.");
+            Add(Loc.T("Merkt euch"), Loc.T("Stupsen: für die Laune, gern öfter.\nDrohen: wenn es eilt oder einer\nherumsteht. Höchstens zweimal in fünf\nMinuten."));
         }
 
         /// <summary>Stellt drei Untätige vor dem Rathaus zusammen.</summary>

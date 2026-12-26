@@ -55,7 +55,7 @@ namespace Errlings.Play
             }
             for (int i = 0; i < _sessions.Count; i++) Teach(i, chapter);
             _stage.Refresh();
-            Debug.Log($"Tutorial {chapter + 1}: {(_sessions.Count > 1 ? "zwei Dörfer" : "ein Dorf")}");
+            Debug.Log(Loc.F("Tutorial {0}: {1}", chapter + 1, (_sessions.Count > 1 ? Loc.T("zwei Dörfer") : Loc.T("ein Dorf"))));
         }
 
         /// <summary>Kommt während des Tutorials der zweite Spieler dazu, bekommt er sein eigenes Dorf.</summary>
@@ -70,7 +70,7 @@ namespace Errlings.Play
             else _sessions.Insert(0, own);
             for (int p = 0; p < 2; p++) _sessions[p].Players = 1 << p;
             Teach(newcomer, _sessions[1 - newcomer].Tutorial.Chapter);
-            _players[_soloPlayer].Toast("Der zweite Spieler ist da und spielt auf seiner eigenen Karte. Mit X schaut ihr euch zu.", 8f);
+            _players[_soloPlayer].Toast(Loc.T("Der zweite Spieler ist da und spielt auf seiner eigenen Karte. Mit X schaut ihr euch zu."), 8f);
             Debug.Log("Tutorial: zweiter Spieler dazugekommen, zwei Dörfer");
         }
 
@@ -117,7 +117,7 @@ namespace Errlings.Play
             _sessions[index].Tutorial = null;
             if (!OtherBusy(index)) { _stage.ShowTitle(); return; }
             _players[index].Spectating = true;
-            _players[index].Toast("Fertig! Du schaust jetzt dem anderen zu. X halten zeigt dein Dorf.", 8f);
+            _players[index].Toast(Loc.T("Fertig! Du schaust jetzt dem anderen zu. X halten zeigt dein Dorf."), 8f);
         }
     }
 }

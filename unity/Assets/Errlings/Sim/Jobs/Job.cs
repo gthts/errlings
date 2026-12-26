@@ -25,7 +25,7 @@ namespace Errlings.Sim
         private Vec2? _goal;
         private float _wait = 2f;
         public override JobKind Kind => JobKind.Idle;
-        public override string Label => "hat nichts zu tun";
+        public override string Label => Loc.T("hat nichts zu tun");
 
         public override bool Tick(Simulation sim, Errling e, float dt)
         {

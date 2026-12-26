@@ -229,8 +229,9 @@ namespace Errlings.View
                 v.Wary = Owned(e.Faction) && e.IsWary(_sim.Time);
                 var trouble = v.Own ? _sim.ComplaintOf(e) : null;
                 v.Trouble = trouble == null ? (IconKind?)null
-                    : trouble.Contains("Proviant") ? IconKind.Bread
-                    : trouble.Contains("Lager") || trouble.Contains("Karawane") ? IconKind.Store : IconKind.Alarm;
+                    : trouble == Loc.T("Ohne Proviant: halbe Kraft") ? IconKind.Bread
+                    : trouble == Loc.T("Kein Platz im Lager") || trouble == Loc.T("Zu wenig Waren für die Karawane")
+                        ? IconKind.Store : IconKind.Alarm;
                 // Gegeneinander sieht man beide Trupps, sonst nur den des Computers.
                 v.Attacking = e.Job is FightJob && !held.HasValue && (e.Faction != 0 || Secret != null)
                     ? (e.Faction == 0 ? IconKind.RaiderBlue : IconKind.Raider) : (IconKind?)null;

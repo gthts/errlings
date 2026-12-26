@@ -65,6 +65,8 @@ namespace Errlings.Play
             bool mute = _testRun || args.Contains("-stumm");
             // Testläufe belegen keine Brillen; -mitbrillen nur für die Prüfung des SDK-Starts ohne angesteckte Brille.
             bool glasses = !args.Contains("-ohnebrille") && (!_testRun || args.Contains("-mitbrillen"));
+            // Testläufe prüfen die deutschen Texte, was auch immer gemerkt ist.
+            Loc.Current = _testRun ? Language.Deutsch : (Language)Mathf.Clamp(PlayerPrefs.GetInt(LanguageKey, 0), 0, 2);
             Application.targetFrameRate = 60;
             QualitySettings.antiAliasing = 4;
             QualitySettings.shadows = ShadowQuality.Disable;
@@ -125,6 +127,17 @@ namespace Errlings.Play
         public int Winner => Sim.Winner;
         public void GoTo(Phase phase) { Phase = phase; PanelRevision++; }
         public void Refresh() => PanelRevision++;
+
+        private const string LanguageKey = "sprache";
+
+        public void NextLanguage()
+        {
+            Loc.Current = (Language)(((int)Loc.Current + 1) % 3);
+            PlayerPrefs.SetInt(LanguageKey, (int)Loc.Current);
+            NewLandscape(_settings.Seed); // Schilder der Welt dahinter neu schreiben
+            Phase = Phase.Title;
+            PanelRevision++;
+        }
         public void Toast(int player, string text, float seconds) => Players[player].Toast(text, seconds);
         void ITutorialStage.ResetWorlds() => NewLandscape(7, MapSize.Klein, true);
         Session ITutorialStage.CreateLessonWorld(bool otherSide) => Create(7, MapSize.Klein, true, otherSide);
@@ -188,8 +201,8 @@ namespace Errlings.Play
             {
                 var hall = s.Sim.TownHall(FactionOf(p.Player)).Center;
                 p.Reset(new Vec2(hall.X + (!versus && p.Player == 1 ? 1 : 0), hall.Y - 1));
-                p.Toast("Setzt eure Errlinge an die Arbeit! Stick: Karte schieben. 1/2: Werkzeug. Y: Untätige finden." +
-                        (versus ? "" : " X: Blick des anderen."), 9f);
+                p.Toast(Loc.T("Setzt eure Errlinge an die Arbeit! Stick: Karte schieben. 1/2: Werkzeug. Y: Untätige finden.") +
+                        (versus ? "" : Loc.T(" X: Blick des anderen.")), 9f);
             }
         }
 

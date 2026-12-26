@@ -23,7 +23,7 @@ namespace Errlings.Sim
                     var away = b.Door + new Vec2(sim.Rng.Range(-7f, 7f), sim.Rng.Range(-7f, 7f));
                     if (!sim.Map.IsWalkable(away.ToCell())) away = b.Door;
                     sim.SetJob(e, new IdleJob());
-                    sim.Interrupt(e, new PanicActivity(away, "hat die Nase voll"));
+                    sim.Interrupt(e, new PanicActivity(away, Loc.T("hat die Nase voll")));
                     sim.Emit(SimEventKind.Grumble, e.Position, e.Faction, e.Id);
                     sim.Emit(SimEventKind.Deserted, e.Position, e.Faction, b.Id, detail: (int)b.Type.Kind + 1);
                 }
@@ -36,23 +36,23 @@ namespace Errlings.Sim
             {
                 if (b.HasAllMaterials) return null;
                 foreach (var (good, n) in b.Type.Cost.Items())
-                    if (b.Materials[good] < n) return "Es fehlt: " + Goods.Name(good);
+                    if (b.Materials[good] < n) return Loc.T("Es fehlt: ") + Goods.Name(good);
                 return null;
             }
             if (b.Health < b.Type.Health && !b.HasRepairMaterials && sim.CountJobs(b, JobKind.Build) > 0)
                 foreach (var g in Goods.All)
-                    if (b.Materials[g] < b.RepairNeed(g)) return "Es fehlt: " + Goods.Name(g);
+                    if (b.Materials[g] < b.RepairNeed(g)) return Loc.T("Es fehlt: ") + Goods.Name(g);
             if (b.Type.Kind == BuildingKind.Watchtower && b.Shots == 0 && b.Inputs[Good.Stone] == 0 &&
-                sim.CountJobs(b, JobKind.Guard) > 0) return "Es fehlt: " + Goods.Name(Good.Stone);
+                sim.CountJobs(b, JobKind.Guard) > 0) return Loc.T("Es fehlt: ") + Goods.Name(Good.Stone);
             if (b.Type.Kind == BuildingKind.BrawlSchool && sim.CountJobs(b, JobKind.Train) > 0)
                 foreach (var (good, n) in TrainJob.Cost.Items())
-                    if (b.Inputs[good] < n) return "Es fehlt: " + Goods.Name(good);
+                    if (b.Inputs[good] < n) return Loc.T("Es fehlt: ") + Goods.Name(good);
             var recipe = b.Type.Recipe;
             if (recipe == null) return null;
-            if (b.Jammed) return "Ausgang voll";
+            if (b.Jammed) return Loc.T("Ausgang voll");
             if (b.Production >= 0 || b.Inputs.Contains(recipe.Inputs)) return null;
             if (sim.CountJobs(b, JobKind.Workshop) == 0) return null;
-            foreach (var (good, _) in recipe.Inputs.Items()) return "Es fehlt: " + Goods.Name(good);
+            foreach (var (good, _) in recipe.Inputs.Items()) return Loc.T("Es fehlt: ") + Goods.Name(good);
             return null;
         }
     }

@@ -156,7 +156,7 @@ namespace Errlings.View
             if (!done)
             {
                 float minutes = b.EstimatedSecondsLeft / 60f;
-                text = $"{Mathf.FloorToInt(b.Progress * 100)} % · {Mathf.Max(0.1f, minutes):0.0} min";
+                text = Loc.F("{0} % · {1} min", Mathf.FloorToInt(b.Progress * 100), $"{Mathf.Max(0.1f, minutes):0.0}");
                 if (!b.HasAllMaterials)
                 {
                     text += "\n";
@@ -165,7 +165,7 @@ namespace Errlings.View
                 }
             }
             else if (b.StuckSeconds >= Balance.StuckCloudSeconds) text = IconText.Replace(b.Problem);
-            else if (b.Hares >= Balance.HaresToRuin && Own) text = "Kaningos! keine Ernte";
+            else if (b.Hares >= Balance.HaresToRuin && Own) text = Loc.T("Kaningos! keine Ernte");
             else if (b.SinceHit < 4f) text = $"{Mathf.CeilToInt(100 * b.Health / b.Type.Health)} %";
             // Angeschlagene Häuser zeigen, was die Reparatur braucht.
             else if (b.IsDamaged && Own)
@@ -190,7 +190,7 @@ namespace Errlings.View
                 if (b.Type.PerGoodCapacity > 0)
                     foreach (var g in Goods.All)
                         if (b.Stored[g] >= b.Type.PerGoodCapacity) full += IconText.Of(g);
-                if (full.Length > 0) text += "\nvoll: " + full;
+                if (full.Length > 0) text += Loc.T("\nvoll: ") + full;
             }
             // Über gegnerischen Häusern steht nichts: Das ist sein Geheimnis.
             if (!Own) text = "";

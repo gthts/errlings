@@ -1,3 +1,4 @@
+using Errlings.Sim;
 using System;
 using System.Collections.Generic;
 using Errlings.View;
@@ -201,6 +202,8 @@ namespace Errlings.Play
             Knobs();
         }
 
+        public int EntryCount => _entries.Count;
+
         public MenuEntry Hovered => Hover >= 0 ? _entries[Hover] : null;
 
         /// <summary>
@@ -355,13 +358,13 @@ namespace Errlings.Play
         {
             switch (t)
             {
-                case Tool.Hand: return "Hand: greifen und ziehen";
-                case Tool.Finger: return "Zeigefinger: kitzeln";
-                case Tool.Fist: return "Faust: drohen";
-                case Tool.Mark: return "Raufmarke: Raufbolde schicken";
-                case Tool.Build: return "Bauplan: Gebäude planen";
-                case Tool.Rope: return "Lieferfaden: Waren lenken";
-                default: return "Lupe: nachsehen";
+                case Tool.Hand: return Loc.T("Hand: greifen und ziehen");
+                case Tool.Finger: return Loc.T("Zeigefinger: kitzeln");
+                case Tool.Fist: return Loc.T("Faust: drohen");
+                case Tool.Mark: return Loc.T("Raufmarke: Raufbolde schicken");
+                case Tool.Build: return Loc.T("Bauplan: Gebäude planen");
+                case Tool.Rope: return Loc.T("Lieferfaden: Waren lenken");
+                default: return Loc.T("Lupe: nachsehen");
             }
         }
     }

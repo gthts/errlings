@@ -49,7 +49,7 @@ namespace Errlings.Play
                 if (errling.IsAsleep)
                 {
                     if (down) User.Refuse(errling.Position);
-                    return $"{errling.Name} schläft";
+                    return Loc.F("{0} schläft", errling.Name);
                 }
                 if (down && sim.Execute(new JoinRaid(User.Faction, errling.Id)))
                 {
@@ -57,7 +57,7 @@ namespace Errlings.Play
                     User.Scene.ShowIcon(IconKind.Flag, errling.Position, 1.1f, 0.45f, layer: User.EffectLayer);
                     User.Sound.For(User.Player, Sound.Chime);
                 }
-                return $"{errling.Name}: mitkommen!";
+                return Loc.F("{0}: mitkommen!", errling.Name);
             }
             var at = own.Find(m => Vec2.Distance(m.Position, spot) < 1.5f);
             if (at != null)
@@ -67,19 +67,19 @@ namespace Errlings.Play
                     User.Record(Deed.Unmarked);
                     User.Sound.For(User.Player, Sound.Click);
                 }
-                return "Marke entfernen: halten";
+                return Loc.T("Marke entfernen: halten");
             }
             if (own.Count >= RaidMark.PerFaction)
             {
                 _charging = false;
                 if (down) User.Refuse(spot);
-                return $"höchstens {RaidMark.PerFaction} Marken";
+                return Loc.F("höchstens {0} Marken", RaidMark.PerFaction);
             }
             if (!sim.WithinReach(User.Faction, spot, Balance.FlagReach))
             {
                 _charging = false;
                 if (down) User.Refuse(spot);
-                return "zu weit von euren Häusern";
+                return Loc.T("zu weit von euren Häusern");
             }
             if (Held(aim))
             {
@@ -90,7 +90,7 @@ namespace Errlings.Play
                 }
                 else User.Refuse(spot);
             }
-            return "Raufmarke setzen: halten";
+            return Loc.T("Raufmarke setzen: halten");
         }
     }
 }

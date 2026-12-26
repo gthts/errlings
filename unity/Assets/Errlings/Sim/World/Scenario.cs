@@ -25,8 +25,8 @@ namespace Errlings.Sim
             Gather(sim, hall);
             mill.Outputs.Add(Good.Plank, mill.Type.OutputCapacity);
             // Die Wolken sollen sofort zu sehen sein, nicht erst nach einer Minute.
-            Cloud(mill, "Ausgang voll");
-            Cloud(bakery, "Es fehlt: " + Goods.Name(Good.Grain));
+            Cloud(mill, Loc.T("Ausgang voll"));
+            Cloud(bakery, Loc.T("Es fehlt: ") + Goods.Name(Good.Grain));
         }
 
         /// <summary>Teil 3: ein gut versorgtes Dorf mit aufgewertetem Rathaus, noch ohne Verteidigung.</summary>

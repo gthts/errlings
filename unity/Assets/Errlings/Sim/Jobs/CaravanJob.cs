@@ -13,7 +13,7 @@ namespace Errlings.Sim
         public CaravanJob(Building harbor) { _harbor = harbor; }
         public override JobKind Kind => JobKind.Caravan;
         public override Building Building => _harbor;
-        public override string Label => "führt eine Karawane";
+        public override string Label => Loc.T("führt eine Karawane");
         public override Job Again(Simulation sim, Errling e) => _harbor.Destroyed ? null : new CaravanJob(_harbor);
         /// <summary>True, solange der Bollerwagen mitgezogen wird.</summary>
         public bool HasCart => _step == Step.Out || _step == Step.Wait;
@@ -28,7 +28,7 @@ namespace Errlings.Sim
                 case Step.Load:
                     if (_store == null || _store.Destroyed)
                         _store = sim.NearestBuilding(e.Faction, e.Position, b => b.IsComplete && TradableIn(b) >= Balance.CaravanGoods);
-                    if (_store == null) { sim.Complain(e, "Zu wenig Waren für die Karawane"); return true; }
+                    if (_store == null) { sim.Complain(e, Loc.T("Zu wenig Waren für die Karawane")); return true; }
                     if (!sim.MoveTowards(e, _store.Door, Balance.WalkSpeed, dt)) return true;
                     if (TradableIn(_store) < Balance.CaravanGoods) { _store = null; return true; }
                     int left = Balance.CaravanGoods;

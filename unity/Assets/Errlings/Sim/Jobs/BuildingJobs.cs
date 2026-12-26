@@ -40,7 +40,7 @@ namespace Errlings.Sim
         public override Job Again(Simulation sim, Errling e) =>
             (!Target.IsComplete || Target.IsDamaged) && Vacant(sim, Target.Type.MaxBuilders) ? new BuildJob(Target) : null;
         public override JobKind Kind => JobKind.Build;
-        public override string Label => (Target.IsComplete ? "repariert: " : "baut: ") + Target.Type.Name;
+        public override string Label => (Target.IsComplete ? Loc.T("repariert: ") : Loc.T("baut: ")) + Target.Type.Name;
 
         protected override bool AtWork(Simulation sim, Errling e, float dt)
         {
@@ -77,7 +77,7 @@ namespace Errlings.Sim
         public override Job Again(Simulation sim, Errling e) =>
             Vacant(sim, Target.Type.MaxWorkers) ? new GuardJob(Target) : null;
         public override JobKind Kind => JobKind.Guard;
-        public override string Label => "hält Wache";
+        public override string Label => Loc.T("hält Wache");
 
         protected override bool AtWork(Simulation sim, Errling e, float dt)
         {
@@ -94,8 +94,8 @@ namespace Errlings.Sim
             Vacant(sim, Target.Type.MaxWorkers) ? new WorkshopJob(Target) : null;
         public override JobKind Kind => JobKind.Workshop;
         public override string Label =>
-            _chasing ? "jagt Kaningos vom Feld" :
-            Target.Type.Kind == BuildingKind.Field ? (Target.Poor ? "bestellt mageren Boden" : "bestellt das Feld") : "arbeitet: " + Target.Type.Name;
+            _chasing ? Loc.T("jagt Kaningos vom Feld") :
+            Target.Type.Kind == BuildingKind.Field ? (Target.Poor ? Loc.T("bestellt mageren Boden") : Loc.T("bestellt das Feld")) : Loc.T("arbeitet: ") + Target.Type.Name;
 
         private bool _chasing;
 
@@ -153,7 +153,7 @@ namespace Errlings.Sim
         public override Job Again(Simulation sim, Errling e) =>
             !e.IsFighter && Vacant(sim, Target.Type.MaxWorkers) ? new TrainJob(Target) : null;
         public override JobKind Kind => JobKind.Train;
-        public override string Label => "übt das Raufen";
+        public override string Label => Loc.T("übt das Raufen");
 
         protected override bool AtWork(Simulation sim, Errling e, float dt)
         {

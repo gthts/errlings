@@ -48,6 +48,7 @@ internal static class Program
         Run("Abgelenkte bleiben an Land und angeln erst wieder am Ufer", AnglerStaysAshore);
         Run("Fahnen und Baupläne nur nahe eigener Häuser", FlagsNearHome);
         Run("Computer rückt mit Vorposten vor", Outposts);
+        Run("Jeder Text hat Englisch und Koreanisch", Translations);
         Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -505,6 +506,38 @@ internal static class Program
                                           Vec2.Distance(m.Position, sim.TownHall(0).Center) < 12);
         }
         Check(marked, "Computer kommt mit Vorposten nicht bis ans Dorf");
+    }
+
+    /// <summary>Sucht im Quelltext alle Loc.T/Loc.F und die Namen, die erst beim Anzeigen übersetzt werden.</summary>
+    private static void Translations()
+    {
+        var keys = new System.Collections.Generic.HashSet<string>();
+        foreach (var file in System.IO.Directory.GetFiles("unity/Assets/Errlings", "*.cs", System.IO.SearchOption.AllDirectories))
+        {
+            var text = System.IO.File.ReadAllText(file);
+            foreach (var mark in new[] { "Loc.T(\"", "Loc.F(\"" })
+                for (int at = text.IndexOf(mark, StringComparison.Ordinal); at >= 0; at = text.IndexOf(mark, at + 1, StringComparison.Ordinal))
+                {
+                    var key = new System.Text.StringBuilder();
+                    for (int i = at + mark.Length; text[i] != '"'; i++)
+                        key.Append(text[i] != '\\' ? text[i] : text[++i] == 'n' ? '\n' : text[i]);
+                    keys.Add(key.ToString());
+                }
+        }
+        foreach (var good in Goods.All) keys.Add(Goods.Name(good));
+        foreach (var type in BuildingCatalog.All) { keys.Add(type.Name); keys.Add(type.Description); }
+        Check(keys.Count > 300, "zu wenige Texte gefunden: " + keys.Count);
+        var missing = keys.Where(k => !Loc.Has(k)).ToList();
+        Check(missing.Count == 0, "ohne Übersetzung: " + string.Join(" | ", missing));
+        foreach (var key in keys)
+            foreach (var language in new[] { Language.English, Language.Korean })
+            {
+                Loc.Current = language;
+                var other = Loc.T(key);
+                Loc.Current = Language.Deutsch;
+                for (int i = 0; i < 6; i++)
+                    Check(key.Contains("{" + i + "}") == other.Contains("{" + i + "}"), "Platzhalter in: " + other);
+            }
     }
 
     private static Cell Spot(Simulation sim, BuildingKind kind) =>

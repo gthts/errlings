@@ -74,7 +74,7 @@ namespace Errlings.Play
                         n.Raise(IconKind.FoeFlag, ev.Target);
                         if (n.Alarm > 0) continue;
                         n.Alarm = 45f;
-                        _players[p].Toast(s.Sim.ColorOf(ev.Faction) == 1 ? "Die Roten greifen an!" : "Die Blauen greifen an!", 4f);
+                        _players[p].Toast(s.Sim.ColorOf(ev.Faction) == 1 ? Loc.T("Die Roten greifen an!") : Loc.T("Die Blauen greifen an!"), 4f);
                         _sound.For(p, Audio.Sound.HornAlarm);
                     }
                     break;
@@ -84,43 +84,43 @@ namespace Errlings.Play
                 case SimEventKind.BuildingDestroyed:
                     world.Dust(ev.Position, 18, 1.2f);
                     if (own != 0 && ev.Detail > 0)
-                        Loss(own, $"{BuildingCatalog.Get((BuildingKind)(ev.Detail - 1)).Name} zerstört!", ev.Position, n => false);
+                        Loss(own, Loc.F("{0} zerstört!", BuildingCatalog.Get((BuildingKind)(ev.Detail - 1)).Name), ev.Position, n => false);
                     break;
                 case SimEventKind.TreeFelled:
                 case SimEventKind.Harvested:
                     world.Dust(ev.Position, 2, 0.2f);
                     break;
                 case SimEventKind.Born:
-                    Note(IconKind.Heart, 1.4f, 0.7f, 3f, "Nachwuchs!");
+                    Note(IconKind.Heart, 1.4f, 0.7f, 3f, Loc.T("Nachwuchs!"));
                     break;
                 case SimEventKind.Eat:
                     world.ShowIcon(IconKind.Food, ev.Position, 0.9f, 0.35f);
                     _sound.At(Audio.Sound.Chime, ev.Position, 0.3f);
                     break;
                 case SimEventKind.Trained:
-                    Note(IconKind.Fist, 1.2f, 0.6f, 2.5f, "Ein neuer Raufbold!");
+                    Note(IconKind.Fist, 1.2f, 0.6f, 2.5f, Loc.T("Ein neuer Raufbold!"));
                     break;
                 case SimEventKind.Unpaid:
-                    Note(IconKind.Fist, 1.3f, 0.5f, 3f, "Kein Gold für den Sold: Ein Raufbold hört auf!");
+                    Note(IconKind.Fist, 1.3f, 0.5f, 3f, Loc.T("Kein Gold für den Sold: Ein Raufbold hört auf!"));
                     break;
                 case SimEventKind.Repaired:
                     world.Dust(ev.Position, 8, 1f);
                     break;
                 case SimEventKind.Hungry:
-                    Note(IconKind.Food, 1.3f, 0.5f, 3f, "Jemand hat nichts zu essen!");
+                    Note(IconKind.Food, 1.3f, 0.5f, 3f, Loc.T("Jemand hat nichts zu essen!"));
                     break;
                 case SimEventKind.FoodLow:
-                    Note(IconKind.Food, 1.5f, 0.7f, 4f, "Das Essen wird knapp!");
+                    Note(IconKind.Food, 1.5f, 0.7f, 4f, Loc.T("Das Essen wird knapp!"));
                     break;
                 case SimEventKind.SiteStalled:
                     var site = s.Sim.FindBuilding(ev.SubjectId)?.Type.Name;
                     var good = (Good)(ev.Detail - 1);
                     if (site == null) break;
-                    Note(IconText.Icon(good), 1.5f, 0.7f, 4f, $"Baustelle {site} steht still. Es fehlt: {Goods.Name(good)}");
+                    Note(IconText.Icon(good), 1.5f, 0.7f, 4f, Loc.F("Baustelle {0} steht still. Es fehlt: {1}", site, Goods.Name(good)));
                     break;
                 case SimEventKind.Defeated:
                     world.Dust(ev.Position, 6, 0.3f);
-                    Loss(own, "Ein Errling wurde vertrieben!", ev.Position, n =>
+                    Loss(own, Loc.T("Ein Errling wurde vertrieben!"), ev.Position, n =>
                     {
                         if (n.Defeat > 0) return true;
                         n.Defeat = 8f;
@@ -128,7 +128,7 @@ namespace Errlings.Play
                     });
                     break;
                 case SimEventKind.Deserted:
-                    Loss(own, $"Arbeiter laufen davon: {BuildingCatalog.Get((BuildingKind)(ev.Detail - 1)).Name} klemmt.", ev.Position, n =>
+                    Loss(own, Loc.F("Arbeiter laufen davon: {0} klemmt.", BuildingCatalog.Get((BuildingKind)(ev.Detail - 1)).Name), ev.Position, n =>
                     {
                         if (n.Desert > 0) return true;
                         n.Desert = 8f;
@@ -141,7 +141,7 @@ namespace Errlings.Play
                 case SimEventKind.PaySoon:
                     for (int p = 0; p < 2; p++)
                         if ((own & (1 << p)) != 0) _notices[p].Raise(IconKind.Gold, ev.Position);
-                    if (own != 0) Tell(own, "Der Sold wird knapp: In einer Minute hört ein Raufbold auf.", 6f);
+                    if (own != 0) Tell(own, Loc.T("Der Sold wird knapp: In einer Minute hört ein Raufbold auf."), 6f);
                     break;
                 case SimEventKind.Produced:
                     var made = s.Sim.FindBuilding(ev.SubjectId)?.Type.Recipe;

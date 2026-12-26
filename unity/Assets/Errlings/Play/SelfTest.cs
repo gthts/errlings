@@ -208,7 +208,19 @@ namespace Errlings.Play
         {
             yield return Frames(10);
             yield return Shot("00-titel");
-            yield return Click(P.ShownGamePanel.EntryPosition(2));
+            var saved = PlayerPrefs.GetInt("sprache", 0);
+            foreach (var next in new[] { Language.English, Language.Korean, Language.Deutsch })
+            {
+                yield return Click(P.ShownGamePanel.EntryPosition(2));
+                Check(Loc.Current == next && App.Phase == Phase.Title, "Sprache umgestellt, weiter im Hauptmenü: " + next);
+                yield return Shot("00-titel-" + next);
+                if (next == Language.Deutsch) break;
+                yield return Click(P.ShownGamePanel.EntryPosition(1));
+                yield return Shot("00-einmal-" + next);
+                yield return Click(P.ShownGamePanel.EntryPosition(P.ShownGamePanel.EntryCount - 1));
+            }
+            PlayerPrefs.SetInt("sprache", saved);
+            yield return Click(P.ShownGamePanel.EntryPosition(3));
             yield return Shot("00-nachfrage");
             yield return Click(P.ShownGamePanel.EntryPosition(0));
             Check(App.Phase == Phase.Title, "Beenden fragt nach, „Nein“ führt zurück");
@@ -1094,7 +1106,6 @@ namespace Errlings.Play
             staff[1].Position = watched.Center;
             sim.SetJob(staff[0], new WorkshopJob(raided));
             staff[1].IsFighter = true;
-            sim.SetJob(staff[1], new FieldGuardJob(watched));
             foreach (var e in staff) { e.Activity = null; e.Tiredness = 0; e.CarriedCount = 0; }
             // Nur diese Hasen und als offenes Feld nur dieses eine, sonst hängt das Ergebnis am Zufall der Karte.
             sim.Hares.Hares.Clear();
@@ -1103,8 +1114,11 @@ namespace Errlings.Play
             // Gezählt wird, wer es auf das Feld abgesehen hat: Der Bauer jagt sie, sie sitzen nicht alle still darauf.
             for (int i = 0; i < 3; i++) sim.Hares.Add(raided.Center + new Vec2(i * 0.5f - 0.5f, 0.2f * i));
             sim.Hares.Add(fenced.Center + new Vec2(2f, -1f));
-            App.Advance(3f);
-            Check(sim.Hares.Hares.Count(h => h.Field == raided) == 3 && fenced.Hares == 0, $"Hasen sitzen auf dem offenen Feld, nicht hinter dem Zaun ({raided.Hares}/{fenced.Hares})");
+            App.Advance(1f);
+            Check(sim.Hares.Hares.Count(h => h.Field == raided) == 3 && fenced.Hares == 0, $"Hasen sitzen auf dem offenen Feld, nicht hinter dem Zaun ({raided.Hares}/{fenced.Hares}; {string.Join(" ", sim.Hares.Hares.Select(h => (h.Field == null ? "-" : h.Field == raided ? "offen" : h.Field == watched ? "bewacht" : "anderes") + "@" + Vec2.Distance(h.Position, raided.Center).ToString("0.0")))})");
+            // Erst jetzt die Wache: Sie verscheucht auch Hasen auf dem Nachbarfeld.
+            sim.SetJob(staff[1], new FieldGuardJob(watched));
+            App.Advance(2f);
             P.View.Center = Ground(new Vec2((raided.Center.X + watched.Center.X + fenced.Center.X) / 3f,
                 (raided.Center.Y + watched.Center.Y + fenced.Center.Y) / 3f));
             P.View.Span = 9;

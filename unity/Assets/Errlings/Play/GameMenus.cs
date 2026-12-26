@@ -23,6 +23,8 @@ namespace Errlings.Play
         void Refresh();
         void ShowTitle();
         void NewLandscape(int seed);
+        /// <summary>Schaltet im Hauptmenü zur nächsten Sprache und merkt sie.</summary>
+        void NextLanguage();
         void StartTutorial(int chapter);
         void StartMatch(Difficulty difficulty, bool versus);
         void TogglePause();
@@ -48,7 +50,7 @@ namespace Errlings.Play
         }
 
         private MenuEntry QuitEntry(string text) =>
-            new MenuEntry(text, () => Ask("Wirklich beenden?", Application.Quit)) { Apart = true };
+            new MenuEntry(text, () => Ask(Loc.T("Wirklich beenden?"), Application.Quit)) { Apart = true };
 
         public (string title, string body, List<MenuEntry> entries)? Panel(int player)
         {
@@ -57,8 +59,8 @@ namespace Errlings.Play
                 var (question, yes) = _confirm.Value;
                 return (question, "", new List<MenuEntry>
                 {
-                    new MenuEntry("Nein, zurück", () => { _confirm = null; _flow.Refresh(); }),
-                    new MenuEntry("Ja", () => { _confirm = null; _flow.Refresh(); yes(); }) { Apart = true }
+                    new MenuEntry(Loc.T("Nein, zurück"), () => { _confirm = null; _flow.Refresh(); }),
+                    new MenuEntry(Loc.T("Ja"), () => { _confirm = null; _flow.Refresh(); yes(); }) { Apart = true }
                 });
             }
             switch (_flow.Phase)
@@ -66,26 +68,27 @@ namespace Errlings.Play
                 case Phase.Title:
                     return ("Errlings", "", new List<MenuEntry>
                     {
-                        new MenuEntry("Tutorial", () => _flow.GoTo(Phase.Lessons), true, IconKind.Finger),
-                        new MenuEntry("Einmal-Spiel", () => _flow.GoTo(Phase.Setup), true, IconKind.Hand),
-                        QuitEntry("Beenden")
+                        new MenuEntry(Loc.T("Tutorial"), () => _flow.GoTo(Phase.Lessons), true, IconKind.Signpost),
+                        new MenuEntry(Loc.T("Einmal-Spiel"), () => _flow.GoTo(Phase.Setup), true, IconKind.Island),
+                        new MenuEntry(Loc.F("Sprache: {0}", Loc.Name), _flow.NextLanguage),
+                        QuitEntry(Loc.T("Beenden"))
                     });
                 case Phase.Lessons:
                     var lessons = new List<MenuEntry>();
                     for (int i = 0; i < Play.Tutorial.Chapters.Length; i++)
                     {
                         int chapter = i;
-                        lessons.Add(new MenuEntry($"{i + 1}. {Play.Tutorial.Chapters[i]}", () => _flow.StartTutorial(chapter)));
+                        lessons.Add(new MenuEntry($"{i + 1}. {Loc.T(Play.Tutorial.Chapters[i])}", () => _flow.StartTutorial(chapter)));
                     }
-                    lessons.Add(new MenuEntry("Zurück", () => _flow.GoTo(Phase.Title)) { Apart = true });
-                    return ("Tutorial", "Am besten der Reihe nach.", lessons);
+                    lessons.Add(new MenuEntry(Loc.T("Zurück"), () => _flow.GoTo(Phase.Title)) { Apart = true });
+                    return (Loc.T("Tutorial"), Loc.T("Am besten der Reihe nach."), lessons);
                 case Phase.Setup:
-                    const string together = "Zusammen gegen den Computer", against = "Gegeneinander";
-                    const string goal = "Vertreibt das Volk mit den roten Halstüchern,\nbevor es euch vertreibt!";
-                    const string duel = "Jeder führt ein eigenes Volk.\nWer vertreibt wen?";
+                    string together = Loc.T("Zusammen gegen den Computer"), against = Loc.T("Gegeneinander");
+                    string goal = Loc.T("Vertreibt das Volk mit den roten Halstüchern,\nbevor es euch vertreibt!");
+                    string duel = Loc.T("Jeder führt ein eigenes Volk.\nWer vertreibt wen?");
                     var setup = new List<MenuEntry>
                     {
-                        new MenuEntry("Karte: " + Name(_flow.Settings.Size), () =>
+                        new MenuEntry(Loc.T("Karte: ") + Name(_flow.Settings.Size), () =>
                         {
                             _flow.Settings.Size = (MapSize)(((int)_flow.Settings.Size + 1) % 3);
                             _flow.NewLandscape(_flow.Settings.Seed);
@@ -96,48 +99,48 @@ namespace Errlings.Play
                             _flow.Refresh();
                         }) { Reserve = new[] { together, against, goal, duel } },
                         // Bleibt auch gegeneinander stehen, damit die Tafel nicht ihre Größe ändert.
-                        new MenuEntry(_wantVersus ? "Kein Computergegner" : "Gegner: " + _flow.Settings.Difficulty, () =>
+                        new MenuEntry(_wantVersus ? Loc.T("Kein Computergegner") : Loc.T("Gegner: ") + Loc.T(_flow.Settings.Difficulty.ToString()), () =>
                         {
                             _flow.Settings.Difficulty = (Difficulty)(((int)_flow.Settings.Difficulty + 1) % 3);
                             _flow.Refresh();
                         }, !_wantVersus)
                     };
-                    setup.Add(new MenuEntry("Neue Landschaft", () => _flow.NewLandscape(UnityEngine.Random.Range(1, 100000))));
-                    setup.Add(new MenuEntry("Los geht's!", () =>
+                    setup.Add(new MenuEntry(Loc.T("Neue Landschaft"), () => _flow.NewLandscape(UnityEngine.Random.Range(1, 100000))));
+                    setup.Add(new MenuEntry(Loc.T("Los geht's!"), () =>
                     {
                         if (_wantVersus && !_flow.BothPresent)
-                            _flow.Toast(player, "Gegeneinander braucht zwei Brillen.", 5f);
+                            _flow.Toast(player, Loc.T("Gegeneinander braucht zwei Brillen."), 5f);
                         else _flow.StartMatch(_flow.Settings.Difficulty, _wantVersus);
                     }, true, IconKind.Hand) { Apart = true });
-                    setup.Add(new MenuEntry("Zurück", () => _flow.GoTo(Phase.Title)) { Apart = true });
-                    return ("Einmal-Spiel", _wantVersus ? duel : goal, setup);
+                    setup.Add(new MenuEntry(Loc.T("Zurück"), () => _flow.GoTo(Phase.Title)) { Apart = true });
+                    return (Loc.T("Einmal-Spiel"), _wantVersus ? duel : goal, setup);
                 case Phase.Paused:
-                    var pause = new List<MenuEntry> { new MenuEntry("Weiterspielen", _flow.TogglePause) };
+                    var pause = new List<MenuEntry> { new MenuEntry(Loc.T("Weiterspielen"), _flow.TogglePause) };
                     var sound = _flow.Sound;
-                    pause.Add(new MenuEntry("Musik", null)
+                    pause.Add(new MenuEntry(Loc.T("Musik"), null)
                     {
                         Value = () => sound.MusicLevel,
                         Slide = v => sound.MusicLevel = v
                     });
                     if (_flow.Sound.CanSwap)
-                        pause.Add(new MenuEntry("Ton der Brillen tauschen", () =>
+                        pause.Add(new MenuEntry(Loc.T("Ton der Brillen tauschen"), () =>
                         {
                             _flow.Sound.SwapGlasses();
                             _flow.Sound.For(player, Audio.Sound.Chime); // Hörprobe auf dem neuen Gerät
                         }));
-                    pause.Add(new MenuEntry("Partie abbrechen", () => Ask("Partie abbrechen?", _flow.ShowTitle)) { Apart = true });
-                    pause.Add(QuitEntry("Spiel beenden"));
-                    return ("Pause", "", pause);
+                    pause.Add(new MenuEntry(Loc.T("Partie abbrechen"), () => Ask(Loc.T("Partie abbrechen?"), _flow.ShowTitle)) { Apart = true });
+                    pause.Add(QuitEntry(Loc.T("Spiel beenden")));
+                    return (Loc.T("Pause"), "", pause);
                 case Phase.Over:
                     bool won = _flow.Winner == _flow.FactionOf(player);
-                    return (won ? "Gewonnen!" : "Verloren ...",
-                        !won ? "Eure Errlinge sind davongelaufen."
-                        : _flow.Winner == 0 ? "Die Roten haben das Weite gesucht." : "Die Blauen haben das Weite gesucht.",
-                        new List<MenuEntry> { new MenuEntry("Zum Start", _flow.ShowTitle), QuitEntry("Beenden") });
+                    return (won ? Loc.T("Gewonnen!") : Loc.T("Verloren ..."),
+                        !won ? Loc.T("Eure Errlinge sind davongelaufen.")
+                        : _flow.Winner == 0 ? Loc.T("Die Roten haben das Weite gesucht.") : Loc.T("Die Blauen haben das Weite gesucht."),
+                        new List<MenuEntry> { new MenuEntry(Loc.T("Zum Start"), _flow.ShowTitle), QuitEntry(Loc.T("Beenden")) });
                 default: return null;
             }
         }
 
-        private static string Name(MapSize s) => s == MapSize.Klein ? "klein" : s == MapSize.Mittel ? "mittel" : "groß";
+        private static string Name(MapSize s) => s == MapSize.Klein ? Loc.T("klein") : s == MapSize.Mittel ? Loc.T("mittel") : Loc.T("groß");
     }
 }

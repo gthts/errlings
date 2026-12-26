@@ -198,7 +198,7 @@ namespace Errlings.Play
             if (_steps[Index].Skip != null)
             {
                 DoItForThem();
-                Each(p => p.Toast("Übersprungen: Das habe ich für dich erledigt.", 3f));
+                Each(p => p.Toast(Loc.T("Übersprungen: Das habe ich für dich erledigt."), 3f));
             }
             Next();
         }
@@ -223,7 +223,7 @@ namespace Errlings.Play
 
         /// <summary>Wer selbst die roten Halstücher trägt, hat blaue Nachbarn.</summary>
         private string Neighbours(string text) =>
-            _sim.Settings.OtherSide ? text.Replace("Roten", "Blauen").Replace("roten", "blauen") : text;
+            _sim.Settings.OtherSide ? text.Replace(Loc.T("Roten"), Loc.T("Blauen")).Replace(Loc.T("roten"), Loc.T("blauen")) : text;
 
         public (string title, string body, List<MenuEntry> entries, int revision, bool solved) Panel()
         {
@@ -231,10 +231,10 @@ namespace Errlings.Play
             var entries = new List<MenuEntry>();
             bool last = Index + 1 == _steps.Count;
             if (last && Chapter + 1 < Chapters.Length)
-                entries.Add(new MenuEntry("Weiter mit Teil " + (Chapter + 2), () => _continue(Chapter + 1)));
-            if (last) entries.Add(new MenuEntry(OtherBusy?.Invoke() == true ? "Zuschauen" : "Zum Start", _finish));
-            else if (step.Done == null || Solved) entries.Add(new MenuEntry("Weiter", Next));
-            else entries.Add(new MenuEntry("Überspringen", SkipStep));
+                entries.Add(new MenuEntry(Loc.T("Weiter mit Teil ") + (Chapter + 2), () => _continue(Chapter + 1)));
+            if (last) entries.Add(new MenuEntry(OtherBusy?.Invoke() == true ? Loc.T("Zuschauen") : Loc.T("Zum Start"), _finish));
+            else if (step.Done == null || Solved) entries.Add(new MenuEntry(Loc.T("Weiter"), Next));
+            else entries.Add(new MenuEntry(Loc.T("Überspringen"), SkipStep));
             return ($"{Index + 1}/{_steps.Count}  {Neighbours(step.Title)}", Neighbours(step.Text), entries, _revision, Solved);
         }
     }

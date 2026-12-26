@@ -247,7 +247,7 @@ namespace Errlings.Play
             bool reading = _host.ReadingLeft(Player) > 0 && _gamePanel == null;
             Peeking = !reading && _gamePanel == null && ((state.Held & Buttons.Peek) != 0) != Spectating && MateThere;
             if ((pushed & Buttons.Peek) != 0 && !MateThere)
-                Toast(_host.CanSee ? "Kein Mitspieler da." : "Gegeneinander schaut man sich nicht zu.", 2f);
+                Toast(_host.CanSee ? Loc.T("Kein Mitspieler da.") : Loc.T("Gegeneinander schaut man sich nicht zu."), 2f);
             if ((reading || Peeking) && !_locked) CancelAll();
             _locked = reading || Peeking;
 
@@ -497,7 +497,7 @@ namespace Errlings.Play
         {
             var list = Game.Errlings.FindAll(e => e.Faction == Faction && !e.IsChild && e.HeldBy < 0 &&
                 (e.Job.Kind == JobKind.Idle && e.Activity == null || e.Activity != null && e.Activity.IsDistraction));
-            if (list.Count == 0) { Toast("Alle sind beschäftigt!", 2f); return; }
+            if (list.Count == 0) { Toast(Loc.T("Alle sind beschäftigt!"), 2f); return; }
             var pick = list[_idleCursor++ % list.Count];
             Record(Deed.FoundIdle);
             View.Center = new Vector3(pick.Position.X, View.Center.y, pick.Position.Y);
@@ -566,7 +566,7 @@ namespace Errlings.Play
         {
             var (people, work) = Descriptions.Overview(Game, Faction);
             CloseMenu();
-            _menu = new FloatingPanel(_root, Layer, "Unser Volk", people, new List<MenuEntry> { new MenuEntry("Schließen", null) }, second: work);
+            _menu = new FloatingPanel(_root, Layer, Loc.T("Unser Volk"), people, new List<MenuEntry> { new MenuEntry(Loc.T("Schließen"), null) }, second: work);
             _menuAt = null;
             _menuSize = 1.3f;
             _menuTall = 14f;
@@ -598,7 +598,7 @@ namespace Errlings.Play
             var near = Near();
             if (Peeking)
             {
-                _hint.Write($"Du siehst, was Spieler {Mate.Player + 1} sieht." + (Spectating ? "\nX halten: dein Dorf." : ""));
+                _hint.Write(Loc.F("Du siehst, was Spieler {0} sieht.", Mate.Player + 1) + (Spectating ? Loc.T("\nX halten: dein Dorf.") : ""));
                 // Hinten über dem Brett: Vorne liegt die Tafel des anderen.
                 _hint.Place(Shown.Center - near * Shown.Span * 0.25f + Vector3.up * Shown.Span * 0.13f, Shown.Span * 0.029f, Gaze);
             }

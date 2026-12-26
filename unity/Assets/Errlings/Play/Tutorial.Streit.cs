@@ -11,24 +11,24 @@ namespace Errlings.Play
 
         private void Fighting()
         {
-            Add("Die Roten", "Irgendwann kommen die Nachbarn mit den\nroten Halstüchern. Euer Dorf ist reich,\naber noch wehrlos.").Enter = () => Show(_sim.TownHall(0).Center, 18);
-            Add("Raufschule", "Plant eine Raufschule und baut sie.\nMehr Errlinge auf der Baustelle: es\ngeht schneller.",
+            Add(Loc.T("Die Roten"), Loc.T("Irgendwann kommen die Nachbarn mit den\nroten Halstüchern. Euer Dorf ist reich,\naber noch wehrlos.")).Enter = () => Show(_sim.TownHall(0).Center, 18);
+            Add(Loc.T("Raufschule"), Loc.T("Plant eine Raufschule und baut sie.\nMehr Errlinge auf der Baustelle: es\ngeht schneller."),
                 () => Has(BuildingKind.BrawlSchool, true)).Skip = () => Finish(BuildingKind.BrawlSchool);
-            Add("Raufbolde", "Setzt zwei Errlinge in die Raufschule.\nBoten bringen Bretter und Brot: ohne\ndie keine Ausbildung.",
+            Add(Loc.T("Raufbolde"), Loc.T("Setzt zwei Errlinge in die Raufschule.\nBoten bringen Bretter und Brot: ohne\ndie keine Ausbildung."),
                 () => Fighters() >= 2).Skip = () =>
                 {
                     foreach (var e in _sim.Errlings)
                         if (e.Faction == 0 && !e.IsChild && Fighters() < 2) e.IsFighter = true;
                 };
-            Add("Krieg kostet", "Raufbolde wollen jeden Tag 1 Gold Sold,\nsonst hören sie auf. Wer raufen\ngeht, nimmt ein Brot mit. Schäden\nflickt man: Errlinge auf das Haus setzen,\nauch mehrere. Das Material bringt ein Bote.");
-            Add("Wachturm", "Baut einen Wachturm. Er wirft mit\nMatsch und Steinen, die ein Bote\nbringen muss.",
+            Add(Loc.T("Krieg kostet"), Loc.T("Raufbolde wollen jeden Tag 1 Gold Sold,\nsonst hören sie auf. Wer raufen\ngeht, nimmt ein Brot mit. Schäden\nflickt man: Errlinge auf das Haus setzen,\nauch mehrere. Das Material bringt ein Bote."));
+            Add(Loc.T("Wachturm"), Loc.T("Baut einen Wachturm. Er wirft mit\nMatsch und Steinen, die ein Bote\nbringen muss."),
                 () => Has(BuildingKind.Watchtower, true)).Skip = () => Finish(BuildingKind.Watchtower);
-            var watch = Add("Turmwache", "Ohne Wache wirft der Turm nicht. Setzt\neinen Errling hinein, am besten einen\nRaufbold: Er wirft doppelt so schnell\n(zwei Matschkugeln über dem Turm).",
+            var watch = Add(Loc.T("Turmwache"), Loc.T("Ohne Wache wirft der Turm nicht. Setzt\neinen Errling hinein, am besten einen\nRaufbold: Er wirft doppelt so schnell\n(zwei Matschkugeln über dem Turm)."),
                 () => _sim.Errlings.Exists(e => e.Faction == 0 && e.InTower));
             watch.Enter = () => Show(Own(BuildingKind.Watchtower)?.Center ?? _sim.TownHall(0).Center, 14);
             watch.Skip = ManTower;
 
-            var demo = Add("Der Turm wirft", "Ein Späher der Roten kommt. Seht zu,\nwie eure Wache ihn mit Matsch\nvertreibt.",
+            var demo = Add(Loc.T("Der Turm wirft"), Loc.T("Ein Späher der Roten kommt. Seht zu,\nwie eure Wache ihn mit Matsch\nvertreibt."),
                 () => _raiders.TrueForAll(e => e.Gone));
             demo.Enter = () =>
             {
@@ -50,7 +50,7 @@ namespace Errlings.Play
             };
             demo.Skip = () => { foreach (var e in _raiders) e.Gone = true; };
 
-            var raid = Add("Sie kommen!", "Haltet mit der Raufmarke (Fahne) den\nTrigger bei den Roten, bis sie steht.\nDie Raufbolde laufen hin. Vertreibt alle drei!",
+            var raid = Add(Loc.T("Sie kommen!"), Loc.T("Haltet mit der Raufmarke (Fahne) den\nTrigger bei den Roten, bis sie steht.\nDie Raufbolde laufen hin. Vertreibt alle drei!"),
                 () => _raiders.TrueForAll(e => e.Gone));
             raid.Enter = () =>
             {
@@ -65,12 +65,12 @@ namespace Errlings.Play
             };
             raid.Skip = () => { foreach (var e in _raiders) e.Gone = true; };
 
-            var unmark = Personal("Marke entfernen", "Zeigt mit dem Fahnen-Werkzeug auf eine\nMarke und haltet: Sie verschwindet, die\nRaufbolde gehen zurück an die Arbeit.\nIst keine da, setzt erst eine.",
+            var unmark = Personal(Loc.T("Marke entfernen"), Loc.T("Zeigt mit dem Fahnen-Werkzeug auf eine\nMarke und haltet: Sie verschwindet, die\nRaufbolde gehen zurück an die Arbeit.\nIst keine da, setzt erst eine."),
                 p => (p.Deeds & Deed.Unmarked) != 0);
             unmark.Skip = () => { foreach (var m in _sim.Marks.FindAll(m => m.Faction == 0)) _sim.RemoveMark(m); };
             unmark.Enter = () => Show(_sim.Marks.Find(m => m.Faction == 0)?.Position ?? _sim.TownHall(0).Center, 16);
 
-            var attack = Add("Gegenbesuch", "Die Roten haben ein Haus zu nah gebaut.\nHaltet eine Fahne daran. Hinsetzen könnt\nihr dort niemanden.",
+            var attack = Add(Loc.T("Gegenbesuch"), Loc.T("Die Roten haben ein Haus zu nah gebaut.\nHaltet eine Fahne daran. Hinsetzen könnt\nihr dort niemanden."),
                 () => _outpost.Destroyed || _sim.Marks.Exists(m => m.Faction == 0 && _outpost.DistanceTo(m.Position) <= RaidMark.Radius));
             attack.Enter = () =>
             {
@@ -81,20 +81,20 @@ namespace Errlings.Play
             // Wie gefordert: eine Fahne ans Haus. Eingerissen wird erst später.
             attack.Skip = () => _sim.Execute(new PlaceRaidMark(0, _sim.ApproachPoint(_outpost, _sim.TownHall(0).Center)));
 
-            var more = Personal("Verstärkung", "Wenige brauchen lange. Tippt mit dem\nFahnen-Werkzeug auf weitere Errlinge:\nSie laufen mit. Y hilft, Untätige zu\nfinden.",
+            var more = Personal(Loc.T("Verstärkung"), Loc.T("Wenige brauchen lange. Tippt mit dem\nFahnen-Werkzeug auf weitere Errlinge:\nSie laufen mit. Y hilft, Untätige zu\nfinden."),
                 p => (p.Deeds & Deed.Reinforced) != 0);
             more.Skip = () => { var helper = Worker(JobKind.Idle); if (helper != null) _sim.Execute(new JoinRaid(0, helper.Id)); };
             more.Enter = () => Show(_sim.TownHall(0).Center, 18);
 
-            var fall = Add("Bis es fällt", "Jeder Helfer zählt, Raufbolde aber\nviel mehr: Sie werfen doppelt so oft\nund härter. Bildet für große Angriffe\nmehr in der Raufschule aus.",
+            var fall = Add(Loc.T("Bis es fällt"), Loc.T("Jeder Helfer zählt, Raufbolde aber\nviel mehr: Sie werfen doppelt so oft\nund härter. Bildet für große Angriffe\nmehr in der Raufschule aus."),
                 () => _outpost.Destroyed);
             fall.Enter = () => Show(_outpost.Center, 16);
             fall.Skip = () => _sim.RemoveBuilding(_outpost);
 
-            Add("Wer liegt vorn?", "Im Spiel steht unter den Vorräten ein\nBalken: Blau links, Rot rechts. Je länger\neine Farbe, desto stärker das Dorf. Es\nzählen Errlinge, Häuser und vor allem\nRaufbolde.").Enter = () => Show(_sim.TownHall(0).Center);
+            Add(Loc.T("Wer liegt vorn?"), Loc.T("Im Spiel steht unter den Vorräten ein\nBalken: Blau links, Rot rechts. Je länger\neine Farbe, desto stärker das Dorf. Es\nzählen Errlinge, Häuser und vor allem\nRaufbolde.")).Enter = () => Show(_sim.TownHall(0).Center);
             _powerFrom = _steps.Count - 1;
 
-            Add("Gut gerauft!", "Im Spiel gewinnt, wer beim anderen alle\nHäuser und Errlinge vertreibt. Vergesst\ndie Marken nicht wieder. Viel Glück!").Enter = () =>
+            Add(Loc.T("Gut gerauft!"), Loc.T("Im Spiel gewinnt, wer beim anderen alle\nHäuser und Errlinge vertreibt. Vergesst\ndie Marken nicht wieder. Viel Glück!")).Enter = () =>
             {
                 foreach (var m in _sim.Marks.FindAll(m => m.Faction == 0)) _sim.RemoveMark(m);
                 Show(_sim.TownHall(0).Center);

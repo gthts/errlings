@@ -1,8 +1,11 @@
 # Stand, offene Punkte, Fragen
 
-## Vorgemerkt
+## Release 1.1.0
 
-- Sprache im Hauptmenü umstellbar: Deutsch und zwei weitere (vermutlich Englisch und Koreanisch, noch zu bestätigen).
+- Hauptmenü: Wegweiser neben „Tutorial“, Insel mit Fahne neben „Einmal-Spiel“ (vorher Finger und Hand).
+- Sprache im Hauptmenü umstellbar: Deutsch, Englisch, Koreanisch; wird gemerkt. Namen der Errlinge und „Errlings“
+  bleiben, ebenso Meldungen ins Protokoll.
+- Die Übersetzungen hat noch niemand gegengelesen, der die Sprache als Muttersprache spricht.
 
 ## Release 1.0.0
 

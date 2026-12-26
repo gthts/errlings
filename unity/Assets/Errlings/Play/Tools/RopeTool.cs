@@ -35,17 +35,17 @@ namespace Errlings.Play
                 if (building == null || building.Faction != User.Faction)
                 {
                     if (down) User.Refuse();
-                    return "Trigger auf das Gebäude, das liefern soll";
+                    return Loc.T("Trigger auf das Gebäude, das liefern soll");
                 }
                 if (down) _ropeFrom = building;
-                return "von: " + building.Type.Name;
+                return Loc.T("von: ") + building.Type.Name;
             }
             Line = User.Scene.Rope(User.Scene.Terrain.World(_ropeFrom.Door), ground);
             FloatingPanel.SetLayer(Line, User.Layer);
             if (building == null || building.Faction != User.Faction || building == _ropeFrom)
             {
                 if (down) User.Refuse();
-                return "... wohin?";
+                return Loc.T("... wohin?");
             }
             if (down)
             {
@@ -53,10 +53,10 @@ namespace Errlings.Play
                 User.Sound.For(User.Player, Sound.Chime);
                 _ropeFrom = null;
                 Object.Destroy(Line);
-                User.Toast("Faden gespannt. Ein Bote trägt die Waren dorthin.");
+                User.Toast(Loc.T("Faden gespannt. Ein Bote trägt die Waren dorthin."));
                 return "";
             }
-            return "nach: " + building.Type.Name;
+            return Loc.T("nach: ") + building.Type.Name;
         }
     }
 }

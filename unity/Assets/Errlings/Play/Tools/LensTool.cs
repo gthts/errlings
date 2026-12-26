@@ -41,17 +41,17 @@ namespace Errlings.Play
             {
                 bool own = shown.Faction == User.Faction;
                 Inspecting = own;
-                _card.Show(shown.Name, own ? Descriptions.Describe(sim, shown) : "gehört zum Gegner\nist " + Traits.Name(shown.Feeling),
+                _card.Show(shown.Name, own ? Descriptions.Describe(sim, shown) : Loc.T("gehört zum Gegner\nist ") + Traits.Name(shown.Feeling),
                     User.Scene.Terrain.World(shown.Position) + Vector3.up * 1.6f);
                 // Der Balken sitzt über der Karte, damit man sie dabei lesen kann.
                 float goal = _goal();
                 bool wanted = errling != null && errling.Faction == User.Faction && goal > 0 && _look.ErrlingSeconds < goal;
-                _card.Panel.Progress(wanted ? _look.ErrlingSeconds / goal : -1, "Weiter draufhalten");
+                _card.Panel.Progress(wanted ? _look.ErrlingSeconds / goal : -1, Loc.T("Weiter draufhalten"));
                 return "";
             }
             if (building != null)
                 _card.Show(building.Type.Name, building.Faction == User.Faction ? Descriptions.Describe(sim, building)
-                    : $"gehört zum Gegner\nZustand {100 * building.Health / building.Type.Health:0} %",
+                    : Loc.F("gehört zum Gegner\nZustand {0} %", $"{100 * building.Health / building.Type.Health:0}"),
                     User.Scene.Terrain.World(building.Center) + Vector3.up * 1.5f);
             return "";
         }

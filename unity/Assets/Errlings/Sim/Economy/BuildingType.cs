@@ -21,8 +21,10 @@ namespace Errlings.Sim
     public sealed class BuildingType
     {
         public BuildingKind Kind;
-        public string Name;
-        public string Description;
+        private string _name, _description;
+        /// <summary>Anzeigename in der gewählten Sprache.</summary>
+        public string Name { get => Loc.T(_name); set => _name = value; }
+        public string Description { get => Loc.T(_description); set => _description = value; }
         public int Size = 2;
         public GoodsBag Cost = new GoodsBag();
         public float BuildSeconds = 40;

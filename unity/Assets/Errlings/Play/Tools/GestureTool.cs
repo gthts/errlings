@@ -46,10 +46,10 @@ namespace Errlings.Play
                 else _pending -= aim.Dt;
             }
             else Fist(aim, target);
-            if (errling == null) return _charging && _held > BarAfter ? "allen drohen" : "";
-            if (errling.Faction != User.Faction) return "Gegner";
-            string mood = errling.FearSeconds > 0 ? "verängstigt" :
-                          !_tickles && errling.IsWary(User.Game.Time) ? "noch einmal drohen: läuft weg" : Traits.Name(errling.Feeling);
+            if (errling == null) return _charging && _held > BarAfter ? Loc.T("allen drohen") : "";
+            if (errling.Faction != User.Faction) return Loc.T("Gegner");
+            string mood = errling.FearSeconds > 0 ? Loc.T("verängstigt") :
+                          !_tickles && errling.IsWary(User.Game.Time) ? Loc.T("noch einmal drohen: läuft weg") : Traits.Name(errling.Feeling);
             return $"{errling.Name} ({mood})";
         }
 
@@ -116,7 +116,7 @@ namespace Errlings.Play
             if (!User.Game.Execute(new ThreatenErrling(User.Faction, one.Id))) { User.Refuse(one.Position); return; }
             User.Scene.Flinch(one.Id);
             Done(one.Position, 0.8f);
-            if (one.IsWary(User.Game.Time)) User.Toast($"{one.Name} zittert: Noch eine Drohung, und er läuft weg.", 4f);
+            if (one.IsWary(User.Game.Time)) User.Toast(Loc.F("{0} zittert: Noch eine Drohung, und er läuft weg.", one.Name), 4f);
         }
 
         /// <summary>Drohen muss man merken: Faust über dem Kopf und ein Murren, gleich wie weit man weg ist.</summary>

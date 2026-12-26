@@ -15,14 +15,14 @@ namespace Errlings.Logic
         public static string Describe(Simulation sim, Errling e)
         {
             var doing = e.Activity != null ? e.Activity.Label : e.Job.Label;
-            var text = $"Wesen: {Traits.Name(e.Trait)}\nist {Traits.Name(e.Feeling)}\nLaune  {Bar(e.Mood / 100f)}\n" +
-                       $"Kraft   {Bar(1f - e.Tiredness / Balance.WorkHoursUntilTired)}\n{doing}";
-            if (e.IsFighter) text += $"\nRaufbold, Sold für {Math.Max(0.1f, e.PaidSeconds / 60f):0.0} min";
-            if (e.Job is FightJob fight && fight.Mark != null && e.RationSeconds <= 0) text += "\nohne Proviant: halbe Kraft";
-            if (e.IsChild) text += "\nnoch ein Kind";
-            if (e.IsWary(sim.Time)) text += "\nverschreckt: nicht mehr drohen";
-            if (e.Activity == null && e.Monotony > Balance.BoredAfterHours) text += "\nwill mal was anderes tun";
-            if (e.RumorSeconds > 0) text += "\ngrübelt über ein Gerücht";
+            var text = Loc.F("Wesen: {0}\nist {1}\nLaune  {2}\n", Traits.Name(e.Trait), Traits.Name(e.Feeling), Bar(e.Mood / 100f)) +
+                       Loc.F("Kraft   {0}\n{1}", Bar(1f - e.Tiredness / Balance.WorkHoursUntilTired), doing);
+            if (e.IsFighter) text += Loc.F("\nRaufbold, Sold für {0} min", $"{Math.Max(0.1f, e.PaidSeconds / 60f):0.0}");
+            if (e.Job is FightJob fight && fight.Mark != null && e.RationSeconds <= 0) text += Loc.T("\nohne Proviant: halbe Kraft");
+            if (e.IsChild) text += Loc.T("\nnoch ein Kind");
+            if (e.IsWary(sim.Time)) text += Loc.T("\nverschreckt: nicht mehr drohen");
+            if (e.Activity == null && e.Monotony > Balance.BoredAfterHours) text += Loc.T("\nwill mal was anderes tun");
+            if (e.RumorSeconds > 0) text += Loc.T("\ngrübelt über ein Gerücht");
             var complaint = sim.ComplaintOf(e);
             if (complaint != null) text += "\n" + complaint;
             return text;
@@ -34,87 +34,87 @@ namespace Errlings.Logic
         public static string Children(Simulation sim, int faction)
         {
             var look = PopulationSystem.Look(sim, faction);
-            if (look.Possible) return $"Nachwuchs unterwegs: {sim.Population.Progress(faction) * 100:0} %";
-            var text = "Kein Nachwuchs:";
-            if (look.Crowded) return text + "\ndas Volk ist vollzählig";
-            if (look.People < 2) text += "\nzu wenige Errlinge";
-            if (look.NoBed) text += $"\nkein Bett frei ({look.People} von {look.Beds})";
-            if (look.BadMood) text += $"\nLaune zu schlecht ({look.Mood:0} von {Balance.ChildMood})";
-            if (look.Hungry) text += $"\nzu wenig {{Food}} Essen ({look.Food} von {look.FoodNeeded})";
+            if (look.Possible) return Loc.F("Nachwuchs unterwegs: {0} %", $"{sim.Population.Progress(faction) * 100:0}");
+            var text = Loc.T("Kein Nachwuchs:");
+            if (look.Crowded) return text + Loc.T("\ndas Volk ist vollzählig");
+            if (look.People < 2) text += Loc.T("\nzu wenige Errlinge");
+            if (look.NoBed) text += Loc.F("\nkein Bett frei ({0} von {1})", look.People, look.Beds);
+            if (look.BadMood) text += Loc.F("\nLaune zu schlecht ({0} von {1})", $"{look.Mood:0}", Balance.ChildMood);
+            if (look.Hungry) text += Loc.F("\nzu wenig {Food} Essen ({0} von {1})", look.Food, look.FoodNeeded);
             return text;
         }
 
         public static string Describe(Simulation sim, Building b)
         {
             var text = b.Type.Description;
-            if (b.Type.Kind == BuildingKind.Field) text = b.Poor ? "Korn, magerer Boden:\nhalber Ertrag" : "Ein Bauer erntet hier Korn";
+            if (b.Type.Kind == BuildingKind.Field) text = b.Poor ? Loc.T("Korn, magerer Boden:\nhalber Ertrag") : Loc.T("Ein Bauer erntet hier Korn");
             if (b.Type.Kind == BuildingKind.Field && b.IsComplete)
             {
-                if (b.Fenced) text += "\nZaun: Kaningos bleiben draußen";
-                else if (b.Hares > 0) text += $"\nKaningos auf dem Feld: {b.Hares}";
+                if (b.Fenced) text += Loc.T("\nZaun: Kaningos bleiben draußen");
+                else if (b.Hares > 0) text += Loc.F("\nKaningos auf dem Feld: {0}", b.Hares);
             }
-            if (!b.IsComplete) text += $"\nim Bau: {b.Progress * 100:0} %";
-            else if (b.Type.Beds > 0) text += $"\n{b.Type.Beds} Betten";
+            if (!b.IsComplete) text += Loc.F("\nim Bau: {0} %", $"{b.Progress * 100:0}");
+            else if (b.Type.Beds > 0) text += Loc.F("\n{0} Betten", b.Type.Beds);
             if (b.IsComplete && b.Type.Kind == BuildingKind.House) text += "\n" + Children(sim, b.Faction);
             if (b.IsComplete && b.Type.Recipe != null)
             {
                 var recipe = b.Type.Recipe;
                 string needs = "";
                 foreach (var (good, n) in recipe.Inputs.Items()) needs += $"{n} {GoodTokens.Of(good)} ";
-                text += needs.Length > 0 ? $"\n{needs}ergibt {recipe.Amount} {GoodTokens.Of(recipe.Output)}" : "";
+                text += needs.Length > 0 ? Loc.F("\n{0}ergibt {1} {2}", needs, recipe.Amount, GoodTokens.Of(recipe.Output)) : "";
                 foreach (var (good, _) in recipe.Inputs.Items())
-                    text += $"\nEingang: {b.Inputs[good]}/{b.Type.InputCapacity} {GoodTokens.Of(good)}";
-                text += $"\nAusgang: {b.Outputs[recipe.Output]}/{b.Type.OutputCapacity} {GoodTokens.Of(recipe.Output)}";
+                    text += Loc.F("\nEingang: {0}/{1} {2}", b.Inputs[good], b.Type.InputCapacity, GoodTokens.Of(good));
+                text += Loc.F("\nAusgang: {0}/{1} {2}", b.Outputs[recipe.Output], b.Type.OutputCapacity, GoodTokens.Of(recipe.Output));
             }
             if (!b.IsComplete)
             {
-                text += "\nMaterial:";
+                text += Loc.T("\nMaterial:");
                 foreach (var (good, n) in b.Type.Cost.Items()) text += $" {b.Materials[good]}/{n} {GoodTokens.Of(good)}";
             }
             if (b.Type.Kind == BuildingKind.TownHall && b.Level < 2)
             {
-                text += "\nAufwerten kostet:";
+                text += Loc.T("\nAufwerten kostet:");
                 foreach (var (good, n) in UpgradeTownHall.Cost.Items()) text += $" {n} {GoodTokens.Of(good)}";
             }
             if (b.Type.Kind == BuildingKind.Field && b.IsComplete && !b.Fenced)
-                text += $"\nZaun kostet: {Balance.FencePlanks} {GoodTokens.Of(Good.Plank)}";
-            if (b.DeliveryTarget != null) text += "\nLieferfaden: " + b.DeliveryTarget.Type.Name;
+                text += Loc.F("\nZaun kostet: {0} {1}", Balance.FencePlanks, GoodTokens.Of(Good.Plank));
+            if (b.DeliveryTarget != null) text += Loc.T("\nLieferfaden: ") + b.DeliveryTarget.Type.Name;
             if (b.Type.MaxWorkers > 0 && b.IsComplete)
             {
                 var kind = b.Type.Kind == BuildingKind.BrawlSchool ? JobKind.Train :
                            b.Type.Kind == BuildingKind.Watchtower ? JobKind.Guard : JobKind.Workshop;
                 if (b.Type.Kind == BuildingKind.Field)
                 {
-                    text += $"\nBauern: {sim.CountJobs(b, kind)}/{b.Type.MaxWorkers} (zu zweit doppelt so schnell)";
-                    if (!b.Fenced) text += $"\nKaningos-Schreck: {sim.CountJobs(b, JobKind.FieldGuard)}/1";
+                    text += Loc.F("\nBauern: {0}/{1} (zu zweit doppelt so schnell)", sim.CountJobs(b, kind), b.Type.MaxWorkers);
+                    if (!b.Fenced) text += Loc.F("\nKaningos-Schreck: {0}/1", sim.CountJobs(b, JobKind.FieldGuard));
                 }
                 else text += $"\n{(kind == JobKind.Guard ? "Wache" : "Arbeiter")} {sim.CountJobs(b, kind)}/{b.Type.MaxWorkers}";
             }
             if (b.Type.IsStorage)
             {
                 // Knapp halten: Je kürzer die Tafel, desto größer ihre Schrift.
-                text += $"\nBoten im Dorf: {Jobs(sim, b.Faction, JobKind.Carrier)}";
-                text += $"\nLager {b.Stored.Total}/{b.Type.StorageCapacity}";
-                if (b.Type.PerGoodCapacity > 0) text += $" (je Ware {b.Type.PerGoodCapacity})";
+                text += Loc.F("\nBoten im Dorf: {0}", Jobs(sim, b.Faction, JobKind.Carrier));
+                text += Loc.F("\nLager {0}/{1}", b.Stored.Total, b.Type.StorageCapacity);
+                if (b.Type.PerGoodCapacity > 0) text += Loc.F(" (je Ware {0})", b.Type.PerGoodCapacity);
                 int column = 0;
                 foreach (var (good, n) in b.Stored.Items())
                     text += (column++ % 3 == 0 ? "\n" : "   ") + $"{GoodTokens.Of(good)} {n}";
             }
             if (b.Type.Kind == BuildingKind.BrawlSchool)
             {
-                text += "\nAusbildung je:";
+                text += Loc.T("\nAusbildung je:");
                 foreach (var (good, n) in TrainJob.Cost.Items()) text += $" {n} {GoodTokens.Of(good)}";
-                text += "\nSold: 1 {Gold} je Tag";
+                text += Loc.T("\nSold: 1 {Gold} je Tag");
             }
-            if (b.Type.Kind == BuildingKind.Watchtower) text += $"\n1 {{Stone}} = {Balance.ThrowsPerStone} Würfe";
+            if (b.Type.Kind == BuildingKind.Watchtower) text += Loc.F("\n1 {Stone} = {0} Würfe", Balance.ThrowsPerStone);
             if (b.IsComplete && b.Type.Supplies.Total > 0)
             {
-                text += "\nVorrat:";
+                text += Loc.T("\nVorrat:");
                 foreach (var (good, _) in b.Type.Supplies.Items()) text += $" {b.Inputs[good]} {GoodTokens.Of(good)}";
             }
             if (b.IsDamaged)
             {
-                text += $"\nbeschädigt: {100 * b.Health / b.Type.Health:0} %\nReparatur:";
+                text += Loc.F("\nbeschädigt: {0} %\nReparatur:", $"{100 * b.Health / b.Type.Health:0}");
                 foreach (var g in Goods.All)
                     if (b.RepairNeed(g) > 0) text += $" {b.RepairNeed(g)} {GoodTokens.Of(g)}";
             }
@@ -129,7 +129,7 @@ namespace Errlings.Logic
             if (sim.IsUnlocked(type.Kind, faction))
                 foreach (var (good, n) in type.Cost.Items()) text += $"{n} {GoodTokens.Of(good)}  ";
             else
-                text += type.RequiredTownHallLevel > 1 ? "(Rathaus aufwerten)" : $"(erst {BuildingCatalog.Get(type.RequiredBuilding.Value).Name})";
+                text += type.RequiredTownHallLevel > 1 ? Loc.T("(Rathaus aufwerten)") : Loc.F("(erst {0})", BuildingCatalog.Get(type.RequiredBuilding.Value).Name);
             return text;
         }
 
@@ -149,12 +149,12 @@ namespace Errlings.Logic
                 if (e.IsFighter) fighters++;
             }
             int enemy = sim.Errlings.FindAll(e => e.Faction != faction).Count;
-            string people = $"Errlinge: {mine.Count}\nRaufbolde: {fighters}\nohne Arbeit: {idle}\nabgelenkt: {distracted}\n" +
-                            $"schlafen: {asleep}\nschlecht gelaunt: {unhappy}\nLaune  {Bar(mine.Count > 0 ? mood / mine.Count / 100f : 0)}\n" +
-                            $"Essen im Vorrat: {sim.FoodStock(faction)}\nGegner: {enemy}";
-            string work = $"Boten {Jobs(sim, faction, JobKind.Carrier)} · Bau {Jobs(sim, faction, JobKind.Build)}\nHolz {Jobs(sim, faction, JobKind.Lumber)} · Stein {Jobs(sim, faction, JobKind.Mine)}\n \n" +
-                          "{Log} Stämme  {Plank} Bretter\n{Stone} Steine  {Grain} Korn\n{Bread} Brot  {Fish} Fisch\n" +
-                          "{Smoked} Räucherfisch  {Gold} Gold\n{Food} Essen  {Person} Errlinge\n{Idle} ohne Arbeit  {Store} Lager";
+            string people = Loc.F("Errlinge: {0}\nRaufbolde: {1}\nohne Arbeit: {2}\nabgelenkt: {3}\n", mine.Count, fighters, idle, distracted) +
+                            Loc.F("schlafen: {0}\nschlecht gelaunt: {1}\nLaune  {2}\n", asleep, unhappy, Bar(mine.Count > 0 ? mood / mine.Count / 100f : 0)) +
+                            Loc.F("Essen im Vorrat: {0}\nGegner: {1}", sim.FoodStock(faction), enemy);
+            string work = Loc.F("Boten {0} · Bau {1}\nHolz {2} · Stein {3}\n \n", Jobs(sim, faction, JobKind.Carrier), Jobs(sim, faction, JobKind.Build), Jobs(sim, faction, JobKind.Lumber), Jobs(sim, faction, JobKind.Mine)) +
+                          Loc.T("{Log} Stämme  {Plank} Bretter\n{Stone} Steine  {Grain} Korn\n{Bread} Brot  {Fish} Fisch\n") +
+                          Loc.T("{Smoked} Räucherfisch  {Gold} Gold\n{Food} Essen  {Person} Errlinge\n{Idle} ohne Arbeit  {Store} Lager");
             return (people, work);
         }
 

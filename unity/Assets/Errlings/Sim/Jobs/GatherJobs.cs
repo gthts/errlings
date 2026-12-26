@@ -54,7 +54,7 @@ namespace Errlings.Sim
                     {
                         // Sind die Lager voll, geht die Last dorthin, wo sie gebraucht wird.
                         _store = FindStore(sim, e) ?? sim.NearestBuilding(e.Faction, e.Position, b => b.Demand(Product) > 0);
-                        if (_store == null) { sim.Complain(e, "Kein Platz im Lager"); return true; }
+                        if (_store == null) { sim.Complain(e, Loc.T("Kein Platz im Lager")); return true; }
                     }
                     if (sim.MoveTowards(e, _store.Door, Balance.CarrySpeed, dt))
                     {
@@ -79,7 +79,7 @@ namespace Errlings.Sim
         public LumberJob(Vec2 anchor) { _anchor = anchor; }
         public override Job Again(Simulation sim, Errling e) => new LumberJob(_anchor);
         public override JobKind Kind => JobKind.Lumber;
-        public override string Label => "fällt Bäume";
+        public override string Label => Loc.T("fällt Bäume");
         protected override Good Product => Good.Log;
         protected override float Seconds => 7f;
 
@@ -106,7 +106,7 @@ namespace Errlings.Sim
         public MineJob(Vec2 anchor) { _anchor = anchor; }
         public override Job Again(Simulation sim, Errling e) => new MineJob(_anchor);
         public override JobKind Kind => JobKind.Mine;
-        public override string Label => "klopft Steine";
+        public override string Label => Loc.T("klopft Steine");
         protected override Good Product => Good.Stone;
         protected override float Seconds => 9f;
 
@@ -139,7 +139,7 @@ namespace Errlings.Sim
         public FishJob(Vec2 shore, Vec2 water) { _shore = shore; Water = water; }
         public override Job Again(Simulation sim, Errling e) => new FishJob(_shore, Water);
         public override JobKind Kind => JobKind.Fish;
-        public override string Label => "angelt";
+        public override string Label => Loc.T("angelt");
         protected override Good Product => Good.Fish;
         protected override float Seconds => 11f;
 

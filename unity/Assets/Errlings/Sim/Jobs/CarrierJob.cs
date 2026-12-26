@@ -19,7 +19,7 @@ namespace Errlings.Sim
         public override Building Building => _source;
         public override Job Again(Simulation sim, Errling e) =>
             _source != null && _source.Destroyed ? null : new CarrierJob(_source);
-        public override string Label => _source == null ? "bringt Waren" : "trägt aus: " + _source.Type.Name;
+        public override string Label => _source == null ? Loc.T("bringt Waren") : Loc.T("trägt aus: ") + _source.Type.Name;
 
         public override bool Tick(Simulation sim, Errling e, float dt)
         {
@@ -35,7 +35,7 @@ namespace Errlings.Sim
                           // Alles voll: obendrauf legen. Sonst stünde der Bote für immer mit seiner Last da
                           // und belieferte auch keine Baustelle mehr.
                           ?? sim.NearestBuilding(e.Faction, e.Position, b => b.IsComplete && !b.IsDamaged && b.Type.Stores(e.Carried));
-                    if (_to == null) { sim.Complain(e, "Kein Platz im Lager"); return true; }
+                    if (_to == null) { sim.Complain(e, Loc.T("Kein Platz im Lager")); return true; }
                     _good = e.Carried; _amount = e.CarriedCount;
                     _to.Incoming.Add(_good, _amount);
                 }

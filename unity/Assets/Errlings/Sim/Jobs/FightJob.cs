@@ -21,7 +21,7 @@ namespace Errlings.Sim
         public FightJob(RaidMark mark, Job before) { Mark = mark; _post = mark.Position; _before = before; }
 
         public override JobKind Kind => JobKind.Fight;
-        public override string Label => "rauft";
+        public override string Label => Loc.T("rauft");
 
         public override bool Tick(Simulation sim, Errling e, float dt)
         {
@@ -33,7 +33,7 @@ namespace Errlings.Sim
             {
                 _askRation = 10f;
                 if (sim.TakeFood(e.Faction, e.Position, out _)) e.RationSeconds = Balance.RationSeconds;
-                else sim.Complain(e, "Ohne Proviant: halbe Kraft");
+                else sim.Complain(e, Loc.T("Ohne Proviant: halbe Kraft"));
             }
 
             float range = Balance.AttackRange;

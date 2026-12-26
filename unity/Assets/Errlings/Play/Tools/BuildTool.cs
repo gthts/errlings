@@ -36,7 +36,7 @@ namespace Errlings.Play
                     sim.IsUnlocked(kind, User.Faction)));
             }
             foreach (var entry in entries) entry.Hold = true;
-            User.ShowMenu(new FloatingPanel(User.Root, User.Layer, "Was bauen wir?", "", entries), null);
+            User.ShowMenu(new FloatingPanel(User.Root, User.Layer, Loc.T("Was bauen wir?"), "", entries), null);
         }
 
         private void StartPlacing(BuildingKind kind)
@@ -54,7 +54,7 @@ namespace Errlings.Play
             if (_placing == null)
             {
                 if (down) OpenMenu();
-                return "Trigger: Bauplan öffnen";
+                return Loc.T("Trigger: Bauplan öffnen");
             }
             var sim = User.Game;
             var type = BuildingCatalog.Get(_placing.Value);
@@ -75,7 +75,7 @@ namespace Errlings.Play
                 return "";
             }
             if (down) User.Refuse(spot);
-            return far ? "zu weit von euren Häusern" : !fits ? "hier ist kein Platz" : poor ? "Feld: brauner Boden, halber Ertrag" : type.Name + " hier planen";
+            return far ? Loc.T("zu weit von euren Häusern") : !fits ? Loc.T("hier ist kein Platz") : poor ? Loc.T("Feld: brauner Boden, halber Ertrag") : type.Name + Loc.T(" hier planen");
         }
     }
 }

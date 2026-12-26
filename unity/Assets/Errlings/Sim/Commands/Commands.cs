@@ -102,7 +102,7 @@ namespace Errlings.Sim
             foreach (var other in sim.Errlings)
                 if (other.Trait == Trait.Schreckhaft && other.Faction == _faction && other.HeldBy < 0 && other.Activity == null &&
                     Vec2.Distance(other.Position, e.Position) < 2.5f && (other != e || ++other.ScareCount % 2 == 0))
-                    sim.Interrupt(other, new PanicActivity(other.Position + (other.Position - e.Position) * 2f + new Vec2(2, 1), "ist erschrocken"));
+                    sim.Interrupt(other, new PanicActivity(other.Position + (other.Position - e.Position) * 2f + new Vec2(2, 1), Loc.T("ist erschrocken")));
             return true;
         }
 
@@ -114,7 +114,7 @@ namespace Errlings.Sim
             var away = e.Position + new Vec2(sim.Rng.Range(-9f, 9f), sim.Rng.Range(-9f, 9f));
             if (!sim.Map.InBounds(away.ToCell()) || !sim.Map.IsWalkable(away.ToCell())) away = e.Position;
             sim.SetJob(e, new IdleJob());
-            sim.Interrupt(e, new PanicActivity(away, "läuft vor Angst davon", Balance.FleeSeconds));
+            sim.Interrupt(e, new PanicActivity(away, Loc.T("läuft vor Angst davon"), Balance.FleeSeconds));
             sim.Emit(SimEventKind.Scare, e.Position, e.Faction, e.Id);
         }
     }

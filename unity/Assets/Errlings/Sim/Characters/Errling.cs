@@ -12,16 +12,16 @@ namespace Errlings.Sim
         {
             switch (t)
             {
-                case Trait.Tierliebhaber: return "tierlieb";
-                case Trait.Tratschtante: return "verrückt nach Tratsch";
-                case Trait.Schreckhaft: return "schreckhaft";
-                case Trait.Traeumer: return "verträumt";
-                case Trait.Fleissig: return "fleißig";
-                case Trait.Schlafmuetze: return "Schlafmütze";
-                case Trait.Fruehaufsteher: return "Frühaufsteher";
-                case Trait.Naschkatze: return "Naschkatze";
-                case Trait.Kitzlig: return "kitzlig";
-                default: return "sensibel";
+                case Trait.Tierliebhaber: return Loc.T("tierlieb");
+                case Trait.Tratschtante: return Loc.T("verrückt nach Tratsch");
+                case Trait.Schreckhaft: return Loc.T("schreckhaft");
+                case Trait.Traeumer: return Loc.T("verträumt");
+                case Trait.Fleissig: return Loc.T("fleißig");
+                case Trait.Schlafmuetze: return Loc.T("Schlafmütze");
+                case Trait.Fruehaufsteher: return Loc.T("Frühaufsteher");
+                case Trait.Naschkatze: return Loc.T("Naschkatze");
+                case Trait.Kitzlig: return Loc.T("kitzlig");
+                default: return Loc.T("sensibel");
             }
         }
 
@@ -29,14 +29,14 @@ namespace Errlings.Sim
         {
             switch (f)
             {
-                case Feeling.Gluecklich: return "glücklich";
-                case Feeling.Zufrieden: return "zufrieden";
-                case Feeling.Gelangweilt: return "gelangweilt";
-                case Feeling.Genervt: return "genervt";
-                case Feeling.Traurig: return "traurig";
-                case Feeling.Veraengstigt: return "verängstigt";
-                case Feeling.Abgelenkt: return "abgelenkt";
-                default: return "müde";
+                case Feeling.Gluecklich: return Loc.T("glücklich");
+                case Feeling.Zufrieden: return Loc.T("zufrieden");
+                case Feeling.Gelangweilt: return Loc.T("gelangweilt");
+                case Feeling.Genervt: return Loc.T("genervt");
+                case Feeling.Traurig: return Loc.T("traurig");
+                case Feeling.Veraengstigt: return Loc.T("verängstigt");
+                case Feeling.Abgelenkt: return Loc.T("abgelenkt");
+                default: return Loc.T("müde");
             }
         }
     }

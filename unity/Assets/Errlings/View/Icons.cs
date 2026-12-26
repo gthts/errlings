@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Errlings.View
 {
     public enum IconKind { Hand, Fist, Finger, Grab, Build, Rope, Lens, Cloud, Sleep, Alarm, Heart, Talk, Dream, Animal, Angry, Food, Dot, Ring, Card,
-        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing, DialDay, DialNight, Sun, Moon, Flag, Mud, MudFast, FoeFlag, NoStop, PlayerOne, PlayerTwo, Pointer, Check, Hold, Raider, RaiderBlue }
+        Log, Plank, Stone, Grain, Bread, Fish, Smoked, Gold, Person, Idle, StickPan, StickTurn, Store, Missing, DialDay, DialNight, Sun, Moon, Flag, Mud, MudFast, FoeFlag, NoStop, PlayerOne, PlayerTwo, Pointer, Check, Hold, Raider, RaiderBlue, Signpost, Island }
 
     /// <summary>
     /// Zeichnet Symbole zur Laufzeit: Formen werden als Abstandsfelder vereinigt, mit Tuscherand und
@@ -146,6 +146,17 @@ namespace Errlings.View
                 case IconKind.PlayerTwo:
                     Cap(32, 24, 68, 24, 20, Style.Gold); Disc(50, 66, 22, Style.Gold);
                     Disc(38, 24, 7, Style.Ink); Disc(62, 24, 7, Style.Ink);
+                    break;
+                case IconKind.Signpost: // Wegweiser: hier geht es zum Tutorial
+                    Cap(50, 8, 50, 84, 6, Style.WoodDark);
+                    Cap(30, 72, 68, 72, 11, Style.Gold); Cap(68, 72, 80, 72, 6, Style.Gold); Cap(80, 72, 89, 72, 2, Style.Gold);
+                    Cap(70, 46, 32, 46, 11, Style.LeafLight); Cap(32, 46, 20, 46, 6, Style.LeafLight); Cap(20, 46, 11, 46, 2, Style.LeafLight);
+                    break;
+                case IconKind.Island: // Insel mit roter Fahne: ein Einmal-Spiel
+                    Cap(20, 18, 80, 18, 14, Style.Water);
+                    Cap(34, 27, 66, 27, 13, Style.Grass); Cap(44, 34, 56, 34, 11, Style.Grass);
+                    Cap(48, 34, 48, 90, 3.5f, Style.WoodDark);
+                    Cap(55, 82, 76, 76, 6, Style.Bad); Cap(55, 72, 66, 74, 6, Style.Bad);
                     break;
                 case IconKind.Store: // Kiste: Lagerplatz
                     Cap(30, 30, 70, 30, 14, Style.WoodDark); Cap(30, 66, 70, 66, 14, Style.WoodDark);
