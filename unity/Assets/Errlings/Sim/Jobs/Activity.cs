@@ -74,9 +74,20 @@ namespace Errlings.Sim
         {
             _left -= dt;
             if (Vec2.Distance(e.Position, _animal.Position) > 1f && !_animal.Gone)
-                sim.MoveTowards(e, _animal.Position, Balance.WalkSpeed * 0.8f, dt);
+                Follow(sim, e, dt);
             e.ChangeMood(dt * 0.3f);
             return _left > 0 && !_animal.Gone;
+        }
+
+        /// <summary>Tiere fliegen, Errlinge nicht: Am Ufer bleibt er stehen und guckt nur noch.</summary>
+        private void Follow(Simulation sim, Errling e, float dt)
+        {
+            var before = e.Position;
+            sim.MoveTowards(e, _animal.Position, Balance.WalkSpeed * 0.8f, dt);
+            if (sim.Map.IsWalkable(e.Position.ToCell()) || !sim.Map.IsWalkable(before.ToCell())) return;
+            e.Position = before;
+            e.Path = null;
+            e.Moving = false;
         }
     }
 

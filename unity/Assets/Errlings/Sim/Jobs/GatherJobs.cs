@@ -34,6 +34,8 @@ namespace Errlings.Sim
                     return true;
                 case Step.Work:
                     if (!SpotStillValid(sim)) { _step = Step.Find; return true; }
+                    // Wer inzwischen woanders steht (abgelenkt, zurückgestupst), geht erst wieder hin.
+                    if (Vec2.Distance(e.Position, Spot) > 0.3f) { _step = Step.Walk; return true; }
                     e.Working = true;
                     Working(e);
                     _work += dt * e.Efficiency;

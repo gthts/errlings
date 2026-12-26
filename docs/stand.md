@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 54
+
+- Wer einem Tier nachläuft, bleibt am Ufer stehen statt übers Wasser zu laufen.
+- Zurückgestupste Sammler gehen erst wieder an ihren Platz, bevor sie weiterarbeiten (Angel nicht mehr an Land).
+
 ## Prototyp 53
 
 - Weicherer Platscher (der vorige knallte beim Angeln), an allen drei Stellen etwa halb so laut.

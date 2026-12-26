@@ -45,6 +45,7 @@ internal static class Program
         Run("Warnung bei knappem Essen und stillstehender Baustelle", SupplyWarnings);
         Run("Drohen: zurück an die Arbeit, Angst, Gruppe", Threats);
         Run("Zaunbau sperrt keine Kaningos ein", FenceFreesHares);
+        Run("Abgelenkte bleiben an Land und angeln erst wieder am Ufer", AnglerStaysAshore);
         Run("Verhalten unverändert", () => Verhalten.Check("tests/verhalten.txt"));
         Console.WriteLine(_failed == 0 ? "ALLE TESTS BESTANDEN" : _failed + " Test(s) fehlgeschlagen");
         return _failed;
@@ -682,6 +683,49 @@ internal static class Program
         Check(!sim.Marks.Exists(m => m.Faction == 1), "Marke bleibt stehen");
         Check(sim.Errlings.Count(e => e.Faction == 1 && e.Job.Kind == JobKind.Fight) == 0, "Trupp zieht nicht heim");
         Console.WriteLine($"    Überfall {lasted:0} s, {most} Mann, Häuser {before} -> {sim.Buildings.Count(b => b.Faction == 0 && !b.Destroyed)}");
+    }
+
+    private static void AnglerStaysAshore()
+    {
+        var sim = NewSim();
+        Calm(sim);
+        var home = sim.TownHall(0).Center.ToCell();
+        bool Open(Cell c)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    if (!sim.Map.InBounds(new Cell(c.X + dx, c.Y + dy)) || sim.Map[new Cell(c.X + dx, c.Y + dy)].Terrain != TerrainKind.Water) return false;
+            return true;
+        }
+        var deep = sim.Map.FindNear(home, 30, Open).Value;
+        var shore = sim.Map.FindNear(deep, 8, sim.Map.IsWalkable).Value.Center;
+        var e = sim.Errlings.First(x => x.Faction == 0);
+
+        e.Position = shore;
+        e.Activity = null;
+        var stork = new Animal(999, AnimalKind.Storch, deep.Center, new Vec2(0, 0), 60f);
+        sim.Animals.Animals.Add(stork);
+        e.Activity = new WatchAnimalActivity(stork);
+        for (int t = 0; t < 100; t++)
+        {
+            sim.Advance(0.1f);
+            Check(sim.Map.IsWalkable(e.Position.ToCell()), "läuft aufs Wasser: " + e.Position.X + "/" + e.Position.Y);
+        }
+
+        e.Activity = null;
+        e.Path = null;
+        sim.SetJob(e, new FishJob(shore, deep.Center));
+        for (int t = 0; t < 100 && !e.Working; t++) sim.Advance(0.1f);
+        Check(e.Working, "angelt nicht");
+        e.Position = sim.TownHall(0).Door; // abgelenkt fortgelaufen, dann gestupst
+        e.Path = null;
+        for (int t = 0; t < 300; t++)
+        {
+            sim.Advance(0.1f);
+            Check(!e.Working || Vec2.Distance(e.Position, shore) < 0.35f, "angelt fern vom Ufer");
+            if (e.Working) return;
+        }
+        throw new Exception("kehrt nicht ans Wasser zurück");
     }
 
     private static void Hunt()
