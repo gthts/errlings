@@ -62,4 +62,4 @@ Wer zuerst fertig ist, schaut von selbst beim anderen zu. X halten zeigt dann da
 ## Halten
 
 - Faust: kurz antippen droht einem (beim Loslassen), 1 s halten droht allen im Umkreis.
-- Raufmarke: setzen und entfernen mit 2 s Halten; einen Errling zum Mitgehen antippen geht sofort.
+- Raufmarke: setzen und entfernen mit 1 s Halten; einen Errling zum Mitgehen antippen geht sofort.

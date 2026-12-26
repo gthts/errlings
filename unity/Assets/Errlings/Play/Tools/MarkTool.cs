@@ -11,7 +11,7 @@ namespace Errlings.Play
     public sealed class MarkTool : PlayerTool
     {
         /// <summary>Fahnen setzen und entfernen verlangt Halten: So entsteht keine, wenn man nur knapp danebentippt.</summary>
-        public const float HoldSeconds = 2f;
+        public const float HoldSeconds = 1f;
 
         private bool _charging;
         private float _held;

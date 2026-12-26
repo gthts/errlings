@@ -1,5 +1,9 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 51
+
+- Fahnen setzen und entfernen braucht nur noch 1 s Halten statt 2.
+
 ## Prototyp 50
 
 - Neue Klänge und Tagesmusik (vom Nutzer im Player ausgewählt), dazu Nachtmusik.

@@ -1102,7 +1102,7 @@ namespace Errlings.Play
             yield return Frames(90);
             yield return Shot("16-essen-knapp");
 
-            // Eine Fahne steht erst nach zwei Sekunden Halten; kurzes Antippen setzt keine.
+            // Eine Fahne steht erst nach einer Sekunde Halten; kurzes Antippen setzt keine.
             P.CloseMenu();
             P.SelectTool(Tool.Mark);
             P.View.Center = Ground(hall.Center);
@@ -1114,13 +1114,13 @@ namespace Errlings.Play
             Check(sim.Marks.Count(m => m.Faction == 0) == marks, "Antippen setzt keine Fahne");
             Aim(spot);
             _wand.State.Trigger = 1;
-            yield return new WaitForSeconds(1f);
+            yield return new WaitForSeconds(0.5f);
             Check(P.Hold.Fraction > 0.3f && P.Hold.Fraction < 0.8f, $"Ladebalken läuft ({P.Hold.Fraction:0.00})");
             yield return Shot("17-fahne-halten");
-            yield return new WaitForSeconds(1.5f);
+            yield return new WaitForSeconds(0.9f);
             _wand.State.Trigger = 0;
             yield return Frames(3);
-            Check(sim.Marks.Count(m => m.Faction == 0) == marks + 1, "nach 2 s steht die Fahne");
+            Check(sim.Marks.Count(m => m.Faction == 0) == marks + 1, "nach 1 s steht die Fahne");
             foreach (var m in sim.Marks.Where(m => m.Faction == 0).ToList()) sim.RemoveMark(m);
             App.Sound.Requested = null;
         }
