@@ -1175,11 +1175,15 @@ namespace Errlings.Play
             foreach (var m in sim.Marks.Where(m => m.Faction == 0).ToList()) sim.RemoveMark(m);
             // Drohen und Kitzeln: hörbar, und auch mit verrutschtem Zeiger.
             P.SelectTool(Tool.Fist);
-            var victim = sim.Errlings.First(e => e.Faction == 0 && !e.IsChild && !e.IsAsleep && e.HeldBy < 0 && e.FearSeconds <= 0);
+            // Möglichst einer, der für sich steht: Im Gedränge trifft die Geste sonst den Nachbarn.
+            var victim = sim.Errlings.Where(e => e.Faction == 0 && !e.IsChild && !e.IsAsleep && e.HeldBy < 0 && e.FearSeconds <= 0)
+                .OrderByDescending(e => sim.Errlings.Where(o => o != e && !o.Gone).Min(o => Errlings.Sim.Vec2.Distance(o.Position, e.Position))).First();
             victim.Forgive();
             heard.Clear();
             yield return Slip(victim);
-            Check(victim.RecentFrights(sim.Time) == 1 && heard.Contains(Audio.Sound.Grumble), "Drohen trifft trotz Verrutschen und ist zu hören");
+            Check(victim.RecentFrights(sim.Time) == 1 && heard.Contains(Audio.Sound.Grumble), $"Drohen trifft trotz Verrutschen und ist zu hören (Opfer {victim.RecentFrights(sim.Time)}, bedroht: " +
+                $"{string.Join(",", sim.Errlings.Where(e => e.RecentFrights(sim.Time) > 0).Select(e => e.Id))}, Opfer ist {victim.Id}, " +
+                $"Nachbar in {sim.Errlings.Where(o => o != victim && !o.Gone).Min(o => Errlings.Sim.Vec2.Distance(o.Position, victim.Position)):0.0}, gehört: {string.Join(",", heard)})");
             P.SelectTool(Tool.Finger);
             heard.Clear();
             yield return Slip(victim);

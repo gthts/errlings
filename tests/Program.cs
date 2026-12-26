@@ -543,6 +543,7 @@ internal static class Program
 
     private static void UniqueNames()
     {
+        Check(Names.Count >= 2 * Balance.MaxErrlingsPerFaction, "weniger Namen als Errlinge: " + Names.Count);
         foreach (var language in new[] { Language.Deutsch, Language.English, Language.Korean })
         {
             Loc.Current = language;

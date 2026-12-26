@@ -1,5 +1,9 @@
 # Stand, offene Punkte, Fragen
 
+## Release 1.1.2
+
+- Je 96 Namen statt 72: Zwei volle Völker haben zusammen 80 Errlinge.
+
 ## Release 1.1.1
 
 - Zwei lebende Errlinge heißen nicht mehr gleich (vorher reiner Zufall aus 40 Namen).
