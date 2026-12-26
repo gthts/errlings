@@ -290,7 +290,8 @@ namespace Errlings.Audio
             switch (ev.Kind)
             {
                 case SimEventKind.Splash: At(Sound.Splash, ev.Position, 0.45f); break;
-                case SimEventKind.Giggle: At(Sound.Giggle, ev.Position); break;
+                // Wer selbst kitzelt, hört es vom Werkzeug, auch von weit weg.
+                case SimEventKind.Giggle: if (Owners(ev.Faction) == 0) At(Sound.Giggle, ev.Position); break;
                 case SimEventKind.Grumble: At(Sound.Grumble, ev.Position); break;
                 case SimEventKind.Scare: At(Sound.Eek, ev.Position); break;
                 case SimEventKind.WakeUp: At(Sound.PopWake, ev.Position); break;

@@ -94,6 +94,9 @@ namespace Errlings.View
             if (_pin != null) _pin.transform.localPosition = new Vector3(0, 1.3f + Mathf.Abs(Mathf.Sin(Time.time * 4f)) * 0.1f, 0);
         }
 
+        /// <summary>Restzeit des Zusammenzuckens nach einer Drohung.</summary>
+        public float Flinch;
+
         /// <summary>Ihm wurde schon zweimal gedroht (setzt die Welt).</summary>
         public bool Wary;
 
@@ -188,6 +191,17 @@ namespace Errlings.View
                 bodyRot *= Quaternion.Euler(0, 0, Mathf.Sin(Tickle * 40f) * 16f * Tickle);
                 bodyPos.y += Mathf.Abs(Mathf.Sin(Tickle * 14f)) * 0.08f;
                 armL = -100; armR = 100;
+            }
+
+            // Bedroht: ducken, Arme hoch, schlottern.
+            if (Flinch > 0)
+            {
+                Flinch = Mathf.Max(0, Flinch - dt);
+                float fear = Flinch / 0.8f;
+                bodyPos.x += Mathf.Sin(Time.time * 55f) * 0.05f * fear;
+                bodyPos.y -= 0.09f * fear;
+                bodyRot *= Quaternion.Euler(24f * fear, 0, 0);
+                armL = -150; armR = 150;
             }
 
             // Ein Treffer: zusammenzucken und wackeln.

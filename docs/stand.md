@@ -1,5 +1,13 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 55
+
+- Drohen ist zu merken: Murren beim Spieler (auch aus der Ferne), Faust über dem Kopf, der Errling duckt sich.
+  Zittert er, sagt es eine Meldung: Noch eine Drohung, und er läuft weg.
+- Ein Druck mit der Faust zählt jetzt bis 0,6 s als Drohen (vorher 0,3 s, längere verpufften stumm).
+- Kitzeln und Drohen treffen auch, wenn der Zeiger beim Abziehen leicht wegruckt (0,35 s Nachsicht).
+- Das eigene Kitzeln kichert immer hörbar, das Herz ist größer.
+
 ## Prototyp 54
 
 - Wer einem Tier nachläuft, bleibt am Ufer stehen statt übers Wasser zu laufen.

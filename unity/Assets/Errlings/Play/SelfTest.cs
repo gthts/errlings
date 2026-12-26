@@ -240,6 +240,12 @@ namespace Errlings.Play
             yield return Read();
         }
 
+        /// <summary>Wartet Spielzeit ab, nicht Uhrzeit: Unter Last stockt das Bild.</summary>
+        private IEnumerator Played(float seconds)
+        {
+            for (float t = 0; t < seconds; t += Mathf.Min(Time.deltaTime, 0.1f)) yield return null;
+        }
+
         /// <summary>Wartet die Lesepause einer neuen Tutorialtafel ab.</summary>
         private IEnumerator Read()
         {
@@ -757,7 +763,7 @@ namespace Errlings.Play
             _wand.State.Trigger = 1;
             yield return new WaitForSeconds(0.5f);
             yield return Shot("05-halten");
-            yield return new WaitForSeconds(0.8f);
+            for (float t = 0; t < 3f && P.ShownMenu != null; t += Mathf.Min(Time.deltaTime, 0.1f)) yield return null; // Spielzeit: unter Last stockt das Bild
             Check(P.ShownMenu == null, "Eine Sekunde halten wählt aus");
             _wand.State.Trigger = 0;
             yield return Frames(3);
@@ -1114,15 +1120,39 @@ namespace Errlings.Play
             Check(sim.Marks.Count(m => m.Faction == 0) == marks, "Antippen setzt keine Fahne");
             Aim(spot);
             _wand.State.Trigger = 1;
-            yield return new WaitForSeconds(0.5f);
+            yield return Played(0.5f);
             Check(P.Hold.Fraction > 0.3f && P.Hold.Fraction < 0.8f, $"Ladebalken läuft ({P.Hold.Fraction:0.00})");
             yield return Shot("17-fahne-halten");
-            yield return new WaitForSeconds(0.9f);
+            yield return Played(0.9f);
             _wand.State.Trigger = 0;
             yield return Frames(3);
             Check(sim.Marks.Count(m => m.Faction == 0) == marks + 1, "nach 1 s steht die Fahne");
             foreach (var m in sim.Marks.Where(m => m.Faction == 0).ToList()) sim.RemoveMark(m);
+            // Drohen und Kitzeln: hörbar, und auch mit verrutschtem Zeiger.
+            P.SelectTool(Tool.Fist);
+            var victim = sim.Errlings.First(e => e.Faction == 0 && !e.IsChild && !e.IsAsleep && e.HeldBy < 0 && e.FearSeconds <= 0);
+            victim.Forgive();
+            heard.Clear();
+            yield return Slip(victim);
+            Check(victim.RecentFrights(sim.Time) == 1 && heard.Contains(Audio.Sound.Grumble), "Drohen trifft trotz Verrutschen und ist zu hören");
+            P.SelectTool(Tool.Finger);
+            heard.Clear();
+            yield return Slip(victim);
+            Check(heard.Contains(Audio.Sound.Giggle), "Kitzeln trifft beim ersten Druck");
             App.Sound.Requested = null;
+        }
+
+        /// <summary>Zielt auf den Errling und drückt dann ein Stück daneben ab, wie beim Rucken des Wands.</summary>
+        private IEnumerator Slip(Errlings.Sim.Errling victim)
+        {
+            victim.Activity = null;
+            Aim(Ground(victim.Position));
+            yield return Frames(3);
+            Aim(Ground(victim.Position + new Errlings.Sim.Vec2(0.8f, 0)));
+            _wand.State.Trigger = 1;
+            yield return Frames(3);
+            _wand.State.Trigger = 0;
+            yield return Frames(3);
         }
     }
 }

@@ -61,5 +61,6 @@ Wer zuerst fertig ist, schaut von selbst beim anderen zu. X halten zeigt dann da
 
 ## Halten
 
-- Faust: kurz antippen droht einem (beim Loslassen), 1 s halten droht allen im Umkreis.
+- Faust: antippen (bis 0,6 s) droht einem beim Loslassen, 1 s halten droht allen im Umkreis. Murren, Faustzeichen
+  und Ducken zeigen, dass es gewirkt hat. Finger und Faust verzeihen 0,35 s, wenn der Zeiger beim Abziehen wegruckt.
 - Raufmarke: setzen und entfernen mit 1 s Halten; einen Errling zum Mitgehen antippen geht sofort.

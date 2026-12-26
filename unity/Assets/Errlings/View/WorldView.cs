@@ -248,6 +248,12 @@ namespace Errlings.View
                 if (pair.Key.Id == errlingId) pair.Value.Tickle = 0.9f;
         }
 
+        public void Flinch(int errlingId)
+        {
+            foreach (var pair in _errlings)
+                if (pair.Key.Id == errlingId) pair.Value.Flinch = 0.8f;
+        }
+
         private void UpdateAnimals()
         {
             foreach (var a in _sim.Animals.Animals)
