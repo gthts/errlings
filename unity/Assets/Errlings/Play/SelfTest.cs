@@ -591,6 +591,7 @@ namespace Errlings.Play
             sim.SkipTo(9.8f);
             yield return Frames(10);
             yield return Shot("w08-nacht");
+            Check(App.Sound.Track == Audio.Sound.MusicNight, "nachts läuft die Nachtmusik");
             var sleeper = sim.Errlings.First(e => e.Faction == 0 && e.IsAsleep);
             sim.Execute(new PokeErrling(0, sleeper.Id));
             P.Record(Deed.Woke);

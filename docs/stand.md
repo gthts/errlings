@@ -1,5 +1,13 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 50
+
+- Neue Klänge und Tagesmusik (vom Nutzer im Player ausgewählt), dazu Nachtmusik.
+- Horn und Pop sind geteilt: Karawane / Angriffsalarm, Gebäude abgesetzt / Aufwachen.
+- „oh-oh“, wenn eine neue Gewitterwolke entsteht (höchstens alle 20 s).
+- Beim Alten bleiben `chop`, `click`, `tick`, `coin`, `nope`, `stork` und das Gerangel.
+- Im Spiel noch nicht angehört.
+
 ## Prototyp 49
 
 - Computer „leicht“: eine Aktion alle 12 s (vorher 7), erster Angriff nach 35 min (vorher 24), 3 Raufbolde

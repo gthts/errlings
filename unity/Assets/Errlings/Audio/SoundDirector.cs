@@ -19,6 +19,7 @@ namespace Errlings.Audio
     public sealed class SoundDirector
     {
         private const float Master = 0.7f, MusicVolume = 0.35f;
+        private const float FadeSeconds = 1.5f;
         /// <summary>Die aufgenommene Musik ist von sich aus lauter als die gerechnete Spieluhr.</summary>
         private const float TitleVolume = 0.2f;
         private readonly bool _mute;
@@ -34,7 +35,7 @@ namespace Errlings.Audio
             public float Work, Scuffle;
             public bool Night;
             /// <summary>Wann aus einem verstopften Haus wieder gemeckert bzw. gegrollt wird (je Gebäude-Id).</summary>
-            public float MoanGap;
+            public float MoanGap, UhohGap;
             public readonly Dictionary<int, float> Moan = new Dictionary<int, float>(), Rumble = new Dictionary<int, float>();
             /// <summary>Gähner mit Restzeit, damit abends nicht alle im selben Augenblick gähnen.</summary>
             public readonly List<(float wait, Vec2 at, int voice)> Yawns = new List<(float, Vec2, int)>();
@@ -140,26 +141,34 @@ namespace Errlings.Audio
 
         /// <summary>Vor der Partie (Start, Lektionswahl, Einrichtung) läuft die Startmusik.</summary>
         public bool AtStart;
+        /// <summary>In der Welt ist gerade Nacht.</summary>
+        public bool AtNight;
 
-        public Sound Track => AtStart ? Sound.TitleMusic : Sound.Music;
+        public Sound Track => AtStart ? Sound.TitleMusic : AtNight ? Sound.MusicNight : Sound.Music;
+
+        private Sound _playing;
+        private float _fade = 1;
 
         /// <summary>Musik und Tongeräte; einmal je Bild.</summary>
         public void Update(float dt)
         {
             if (_mute) return;
-            var track = Clip(Track);
-            float volume = AtStart ? TitleVolume : MusicVolume;
-            if (_music.clip != track)
+            // Ein anderes Stück wird erst leise ausgeblendet.
+            bool change = _music.clip == null || _playing != Track;
+            _fade = Mathf.Clamp01(_fade + (change ? -dt : dt) / FadeSeconds);
+            if (change && (_fade <= 0 || _music.clip == null))
             {
-                _music.clip = track;
+                _playing = Track;
+                _music.clip = Clip(_playing);
                 _music.Play();
             }
+            float volume = (_playing == Sound.TitleMusic ? TitleVolume : MusicVolume) * _fade;
             _music.volume = UsesGlasses ? 0 : volume;
             if (_glasses != null)
             {
                 _scan -= dt;
                 if (_scan <= 0) { _scan = 3f; _glasses.Scan(); }
-                for (int p = 0; p < 2; p++) _glasses.Music(p, SoundBank.Get(Track), volume * Master);
+                for (int p = 0; p < 2; p++) _glasses.Music(p, SoundBank.Get(_playing), volume * Master);
             }
         }
 
@@ -224,10 +233,21 @@ namespace Errlings.Audio
         /// <summary>Über eigenen Gewitterwolken grollt es ab und zu leise.</summary>
         private void Rumble(Simulation sim, float dt)
         {
+            _here.UhohGap -= dt;
             foreach (var b in sim.Buildings)
             {
-                if (Owners(b.Faction) == 0 || b.StuckSeconds < Balance.StuckCloudSeconds) continue;
-                _here.Rumble.TryGetValue(b.Id, out float wait);
+                if (Owners(b.Faction) == 0) continue;
+                if (b.StuckSeconds < Balance.StuckCloudSeconds) { _here.Rumble.Remove(b.Id); continue; }
+                if (!_here.Rumble.TryGetValue(b.Id, out float wait))
+                {
+                    // Eine neue Wolke: erst „oh-oh“, das Grollen folgt.
+                    if (_here.UhohGap <= 0)
+                    {
+                        Tell(Owners(b.Faction), Sound.Uhoh, 0.7f);
+                        _here.UhohGap = 20f;
+                    }
+                    wait = 3f;
+                }
                 if ((wait -= dt) <= 0)
                 {
                     At(Owners(b.Faction), Sound.Thunder, b.Center, 0.7f);
@@ -273,10 +293,10 @@ namespace Errlings.Audio
                 case SimEventKind.Giggle: At(Sound.Giggle, ev.Position); break;
                 case SimEventKind.Grumble: At(Sound.Grumble, ev.Position); break;
                 case SimEventKind.Scare: At(Sound.Eek, ev.Position); break;
-                case SimEventKind.WakeUp: At(Sound.Pop, ev.Position); break;
+                case SimEventKind.WakeUp: At(Sound.PopWake, ev.Position); break;
                 case SimEventKind.TreeFelled: At(Sound.Crumble, ev.Position, 0.5f); break;
                 case SimEventKind.BuildingDestroyed: At(Sound.Crumble, ev.Position); break;
-                case SimEventKind.BuildingPlaced: At(Sound.Pop, ev.Position); break;
+                case SimEventKind.BuildingPlaced: At(Sound.PopSite, ev.Position); break;
                 case SimEventKind.BuildingFinished:
                 case SimEventKind.Upgrade: Tell(Owners(ev.Faction), Sound.Bell); break;
                 case SimEventKind.Born: Tell(Owners(ev.Faction), Sound.Baby); break;
@@ -295,7 +315,7 @@ namespace Errlings.Audio
                 case SimEventKind.Produced:
                 case SimEventKind.Delivered: At(Owners(ev.Faction), Sound.Done, ev.Position, 0.35f); break;
                 case SimEventKind.Gold: Tell(Owners(ev.Faction), Sound.Coin); break;
-                case SimEventKind.ShipHorn: At(Sound.Horn, ev.Position); break;
+                case SimEventKind.ShipHorn: At(Sound.HornCaravan, ev.Position); break;
                 case SimEventKind.Victory:
                     if (!_versus) { For(-1, ev.Faction == 0 ? Sound.Fanfare : Sound.Grumble); break; }
                     For(ev.Faction, Sound.Fanfare);

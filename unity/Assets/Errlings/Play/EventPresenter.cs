@@ -75,7 +75,7 @@ namespace Errlings.Play
                         if (n.Alarm > 0) continue;
                         n.Alarm = 45f;
                         _players[p].Toast(s.Sim.ColorOf(ev.Faction) == 1 ? "Die Roten greifen an!" : "Die Blauen greifen an!", 4f);
-                        _sound.For(p, Audio.Sound.Horn);
+                        _sound.For(p, Audio.Sound.HornAlarm);
                     }
                     break;
                 case SimEventKind.BuildingFinished:

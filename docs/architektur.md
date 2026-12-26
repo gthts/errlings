@@ -71,10 +71,13 @@ Werkzeugtabelle des `PlayerController`. Neue Weltregel: Klasse mit `ISimSystem`,
 ## Ton
 
 Unity bedient nur ein Audiogerät. Jede Brille ist ein eigenes Windows-Gerät („Tilt F…“), deshalb mischt
-`GlassesMixer` selbst über `winmm` (Verfahren aus Forest-Koop). Die Klänge rechnet `SoundBank` beim ersten Gebrauch.
+`GlassesMixer` selbst über `winmm` (Verfahren aus Forest-Koop). `SoundBank` liefert alle Klänge: die meisten aus `Resources/Klang` (vom Nutzer im Player von `voice-magic`
+ausgewählt; `tools/klaenge-uebernehmen.py` holt sie aus `audio-vergleich/neu`), dazu gerechnet `chop`, `click`,
+`tick`, `coin`, `nope`, `stork` und das Gerangel. Dateiname = Klangname, bei Errling-Lauten mit Stimmlage
+(`lift-0`).
 
-Musik: Start, Lektionswahl und Einrichtung spielen `Resources/Musik/startbild.wav` (Schleife, aus `voice-magic`,
-`ausgabe/errlings-musik/startbild-tanzvariante.wav`), die Partie die gerechnete Spieluhr (`SoundDirector.Track`).
+Musik: Start, Lektionswahl und Einrichtung spielen `Resources/Musik/startbild.wav`, die Partie `music`, nachts
+`music-nacht` (`SoundDirector.Track`, weich übergeblendet).
 
 ## Tilt-Five-SDK
 
@@ -106,7 +109,7 @@ in `Tutorial.Grundlagen.cs`, `Tutorial.Handel.cs`, `Tutorial.Streit.cs`. Die vor
 
 ## Stimmen und Bewegung
 
-Die Errling-Stimmen sind Tondateien in `Resources/Stimmen` (drei Stimmlagen, `Errling.Id % 3`), erzeugt mit
+Errling-Laute haben drei Stimmlagen (`Errling.Id % 3`). Nur das Gerangel nutzt noch `Resources/Stimmen`, erzeugt mit
 `tools/stimmen/bauen.ps1` aus der Windows-Stimme Hedda; vor einer Weitergabe des Spiels deren Nutzungsrecht klären
 oder eigene Aufnahmen einsetzen. Gemeckert wird,
 solange `Building.Jammed` gilt und jemand dort arbeiten will. Bäume wiegen sich im Shader (`_Sway`,

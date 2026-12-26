@@ -273,6 +273,7 @@ namespace Errlings.Play
                 Sound.Ambient(s.Sim, Playing, dt);
             }
             Sound.AtStart = Phase == Phase.Title || Phase == Phase.Lessons || Phase == Phase.Setup;
+            Sound.AtNight = !Sound.AtStart && DayCycle.IsNight(Sim.Hour);
             Sound.Update(dt);
         }
 
