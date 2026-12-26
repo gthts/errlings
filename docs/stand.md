@@ -1,5 +1,10 @@
 # Stand, offene Punkte, Fragen
 
+## Prototyp 52
+
+- Trockene, dumpfere Laute beim Hochheben und Loslassen (klangen im Spiel hohl). Zum Anhören; die vorige
+  Fassung steht in Prototyp 51.
+
 ## Prototyp 51
 
 - Fahnen setzen und entfernen braucht nur noch 1 s Halten statt 2.
