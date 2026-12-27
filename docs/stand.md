@@ -1,5 +1,9 @@
 # Stand, offene Punkte, Fragen
 
+## Release 1.1.4
+
+- Die große Karte ist gestrichen; zur Wahl stehen klein (40 Felder Kantenlänge) und mittel (56).
+
 ## Release 1.1.3
 
 - Behoben: Die Tagesanzeige unter der Uhr behielt nach dem Sprachwechsel das alte Wort.

@@ -2,7 +2,7 @@
 
 ## Partie-Einstellungen (`MatchSettings`)
 
-`Size` (Klein 40², Mittel 56², Groß 72² Felder), `Difficulty`, `Seed`, `StartErrlings` (7). Gleiche Werte ergeben
+`Size` (Klein 40², Mittel 56² Felder), `Difficulty`, `Seed`, `StartErrlings` (7). Gleiche Werte ergeben
 dieselbe Landschaft.
 
 ## Koordinaten

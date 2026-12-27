@@ -18,7 +18,7 @@ namespace Errlings.Sim
     /// </summary>
     public static class MapGenerator
     {
-        public static int Side(MapSize size) => size == MapSize.Klein ? 40 : size == MapSize.Mittel ? 56 : 72;
+        public static int Side(MapSize size) => size == MapSize.Klein ? 40 : 56;
 
         public static GeneratedMap Generate(MapSize size, int seed)
         {

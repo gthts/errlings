@@ -211,7 +211,6 @@ namespace Errlings.Sim
             { "Zum Start", new[] { "To the title", "처음으로" } },
             { "klein", new[] { "small", "작음" } },
             { "mittel", new[] { "medium", "보통" } },
-            { "groß", new[] { "large", "큼" } },
             { "Kein Mitspieler da.", new[] { "No other player here.", "다른 플레이어가 없어요." } },
             { "Gegeneinander schaut man sich nicht zu.", new[] { "No peeking when playing against each other.", "대결 중에는 서로 엿볼 수 없어요." } },
             { "Alle sind beschäftigt!", new[] { "Everyone is busy!", "모두 바빠요!" } },

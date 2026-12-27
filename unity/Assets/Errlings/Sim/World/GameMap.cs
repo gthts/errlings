@@ -5,7 +5,7 @@ namespace Errlings.Sim
 {
     public enum TerrainKind { Water, Sand, Grass, Meadow, Hill }
     public enum NodeKind { Tree, Rock }
-    public enum MapSize { Klein, Mittel, Gross }
+    public enum MapSize { Klein, Mittel }
 
     /// <summary>Abbaubares Naturobjekt (Baum oder Felsen) auf einem Feld.</summary>
     public sealed class ResourceNode

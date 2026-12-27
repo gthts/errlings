@@ -90,7 +90,7 @@ namespace Errlings.Play
                     {
                         new MenuEntry(Loc.T("Karte: ") + Name(_flow.Settings.Size), () =>
                         {
-                            _flow.Settings.Size = (MapSize)(((int)_flow.Settings.Size + 1) % 3);
+                            _flow.Settings.Size = (MapSize)(((int)_flow.Settings.Size + 1) % 2);
                             _flow.NewLandscape(_flow.Settings.Seed);
                         }),
                         new MenuEntry(_wantVersus ? against : together, () =>
@@ -141,6 +141,6 @@ namespace Errlings.Play
             }
         }
 
-        private static string Name(MapSize s) => s == MapSize.Klein ? Loc.T("klein") : s == MapSize.Mittel ? Loc.T("mittel") : Loc.T("groß");
+        private static string Name(MapSize s) => s == MapSize.Klein ? Loc.T("klein") : Loc.T("mittel");
     }
 }

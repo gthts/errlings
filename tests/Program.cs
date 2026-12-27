@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Linq;
 using Errlings.Sim;
 
-/// <summary>Tests der Simulation ohne Unity. Aufruf: tools\test.ps1 [balance [klein|gross]|oekonomie]</summary>
+/// <summary>Tests der Simulation ohne Unity. Aufruf: tools\test.ps1 [balance [klein]|oekonomie]</summary>
 internal static class Program
 {
     private static int _failed;
@@ -12,7 +12,7 @@ internal static class Program
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         if (args.Contains("oekonomie")) { Oekonomie.Run(); return 0; }
-        if (args.Contains("balance")) { Balancing.Verbose = args.Contains("-v"); Balancing.Size = args.Contains("gross") ? MapSize.Gross : args.Contains("klein") ? MapSize.Klein : MapSize.Mittel; Balancing.Run(); return 0; }
+        if (args.Contains("balance")) { Balancing.Verbose = args.Contains("-v"); Balancing.Size = args.Contains("klein") ? MapSize.Klein : MapSize.Mittel; Balancing.Run(); return 0; }
         Run("Karten sind reproduzierbar und begehbar", Maps);
         Run("Absetzen bestimmt die Arbeit", Drops);
         Run("Holzfäller liefert Stämme", Lumber);
