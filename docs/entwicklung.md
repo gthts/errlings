@@ -31,3 +31,10 @@ Voraussetzungen: Unity 6000.7.1f1, Tilt-Five-Treiber 1.4.x, .NET-8-Laufzeit, `..
 - [Datenformate](datenformate.md)
 - [Schnittstellen](schnittstellen.md)
 - [Stand, offene Punkte und Fragen](stand.md)
+
+## Veröffentlichen (GitHub: gthts/errlings)
+
+Nach Bau, Selbsttest, Commit und Tag `release-x.y.z`: `powershell -ExecutionPolicy Bypass -File tools\veroeffentlichen.ps1`.
+Das Skript baut Portable-ZIP und Installer (`werkzeuge\innosetup`), schiebt `main` samt Tag hoch und legt das
+GitHub-Release an (`werkzeuge\gh`, angemeldet mit `gh auth login`). Die Download-Links der Startseite zeigen immer auf
+das neueste Release. Commits tragen die Dummy-Adresse `dummy@example.com`.
