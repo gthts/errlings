@@ -5,8 +5,8 @@
 A cosy little settlement builder on your tabletop: one or two players look after a village of cuddly, hopelessly
 absent-minded Errlings, and see off the red neighbours.
 
-[**Download installer**](https://github.com/gthts/errlings/releases/latest/download/Errlings-Setup.exe) ·
-[**Download portable version**](https://github.com/gthts/errlings/releases/latest/download/Errlings-portable.zip)
+[**Download installer**](https://github.com/gthts/errlings/releases/download/release-1.1.4/Errlings-1.1.4-Setup.exe) ·
+[**Download portable version**](https://github.com/gthts/errlings/releases/download/release-1.1.4/Errlings-1.1.4-portable.zip)
 
 ![A village up close](docs/screenshots/village.png)
 
