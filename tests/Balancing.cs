@@ -7,6 +7,7 @@ using Errlings.Sim;
 internal static class Balancing
 {
     public static bool Verbose;
+    public static MapSize Size = MapSize.Mittel;
 
     public static void Run()
     {
@@ -14,7 +15,7 @@ internal static class Balancing
         foreach (var (da, db) in pairs)
             for (int seed = 1; seed <= 6; seed++)
             {
-                var sim = new Simulation(new MatchSettings { Seed = seed, Size = MapSize.Mittel });
+                var sim = new Simulation(new MatchSettings { Seed = seed, Size = Size });
                 var ai = new[] { new AiController(0, da), new AiController(1, db) };
                 var clock = Stopwatch.StartNew();
                 Console.WriteLine($"--- {da} gegen {db}, Karte {seed}");
