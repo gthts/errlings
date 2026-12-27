@@ -65,8 +65,8 @@ namespace Errlings.Play
             bool mute = _testRun || args.Contains("-stumm");
             // Testläufe belegen keine Brillen; -mitbrillen nur für die Prüfung des SDK-Starts ohne angesteckte Brille.
             bool glasses = !args.Contains("-ohnebrille") && (!_testRun || args.Contains("-mitbrillen"));
-            // Testläufe prüfen die deutschen Texte, was auch immer gemerkt ist.
-            Loc.Current = _testRun ? Language.Deutsch : (Language)Mathf.Clamp(PlayerPrefs.GetInt(LanguageKey, 0), 0, 2);
+            // Testläufe prüfen die deutschen Texte, was auch immer gemerkt ist; -englisch für die Bilder der Projektseite.
+            Loc.Current = _testRun ? (args.Contains("-englisch") ? Language.English : Language.Deutsch) : (Language)Mathf.Clamp(PlayerPrefs.GetInt(LanguageKey, 0), 0, 2);
             Application.targetFrameRate = 60;
             QualitySettings.antiAliasing = 4;
             QualitySettings.shadows = ShadowQuality.Disable;

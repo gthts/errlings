@@ -1,33 +1,59 @@
 # Errlings
 
-Kooperatives Wusel-Aufbauspiel für Tilt Five (1–2 Brillen und Wands). Zwei Spieler führen gemeinsam ein Volk
-knuddeliger, ziemlich zerstreuter Errlinge und vertreiben das rote Nachbarvolk, das der Computer führt.
+**A fully vibe coded game for the Tilt Five AR glasses.**
 
-## Starten
+A cosy little settlement builder on your tabletop: one or two players look after a village of cuddly, hopelessly
+absent-minded Errlings, and see off the red neighbours.
 
-`releases\release-<x.y.z>\Errlings.exe`. Ohne Brille läuft das Spiel mit Maus und Tastatur im Fenster.
+[**Download installer**](https://github.com/gthts/errlings/releases/latest/download/Errlings-Setup.exe) ·
+[**Download portable version**](https://github.com/gthts/errlings/releases/latest/download/Errlings-portable.zip)
 
-| Schalter | Wirkung |
+![A village up close](docs/screenshots/village.png)
+
+## How it plays
+
+- **Pick them up, put them to work.** Grab an Errling with the wand and drop it on a tree, a rock, the water or a
+  building site. That is its job now.
+- **Keep their minds on it.** Every Errling has a character. They gossip, daydream, pet animals and fall asleep.
+  Tickle them to cheer them up, or shake your fist and hope they do not run away.
+- **Build an economy.** Logs become planks, grain becomes bread, fish gets smoked, caravans sail for gold.
+- **Defend yourselves.** Train brawlers, raise watchtowers and plant a raid flag to drive the Reds away.
+- **Together or against each other.** Two players with their own glasses and wands can run one village side by side,
+  or face off.
+
+There is a built-in tutorial. Languages: English, German, Korean.
+
+## Screenshots
+
+| | |
 |---|---|
-| `-stumm` | kein Ton |
-| `-ohnebrille` | Tilt Five nicht ansprechen |
-| `-selftest <Ordner>` | automatischer Durchlauf mit Bildern (stumm, ohne Brille) |
+| ![Planning a bakery](docs/screenshots/building.png) | ![The Reds are attacking](docs/screenshots/raid.png) |
+| ![Night falls](docs/screenshots/night.png) | ![Main menu](docs/screenshots/title.png) |
 
-## Entwickeln
+## Requirements
 
-| Befehl | Zweck |
-|---|---|
-| `powershell -ExecutionPolicy Bypass -File tools\test.ps1` | Tests der Simulation (ohne Unity, Sekunden) |
-| `... tools\test.ps1 balance [-v]` | 18 Partien Computer gegen Computer |
-| `... tools\build.ps1 -Name dev -Test` | Unity-Build nach `releases\dev` und Selbsttest |
+- Windows 10 or 11 (64 bit)
+- Tilt Five glasses with wand and the Tilt Five driver. Without glasses the game runs in a window with mouse and
+  keyboard.
 
-Voraussetzungen: Unity 6000.7.1f1, Tilt-Five-Treiber 1.4.x, .NET-8-Laufzeit, `..\werkzeuge\roslyn`.
+The installer and the program are not code-signed, so Windows SmartScreen may warn you on first start.
 
-## Dokumentation
+## Controls
 
-- [Architektur](docs/architektur.md)
-- [Spielregeln und Balancing](docs/spielregeln.md)
-- [Steuerung](docs/steuerung.md)
-- [Datenformate](docs/datenformate.md)
-- [Schnittstellen](docs/schnittstellen.md)
-- [Stand, offene Punkte und Fragen](docs/stand.md)
+| Wand | Mouse / keyboard | Action |
+|---|---|---|
+| Aim | mouse | pointer |
+| Trigger | left button | use tool / choose entry |
+| Stick | W A S D | move the map |
+| 1 / 2 | 1 / 2, Q / E | switch tool |
+| A | right button, space | cancel, close |
+| B | B | village overview |
+| Y | Y, Tab | jump to the next idle Errling |
+| T5 | Esc | pause |
+
+## About this project
+
+All code, graphics and texts were written by an AI (Claude) from the wishes and play-testing feedback of one human.
+The developer documentation is in German: [docs/entwicklung.md](docs/entwicklung.md).
+
+Errlings is a fan project and is not affiliated with Tilt Five.
