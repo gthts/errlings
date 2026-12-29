@@ -1,9 +1,9 @@
 # Errlings
 
-**A fully vibe coded game for the Tilt Five AR glasses.**
+**A fully vibe coded game for the Tilt Five (tilt5) AR glasses.**
 
-A cosy little settlement builder on your tabletop: one or two players look after a village of cuddly, hopelessly
-absent-minded Errlings, and see off the red neighbours.
+A cosy little cooperative (co-op) settlement builder on your tabletop: one or two players look after a village of
+cuddly, hopelessly absent-minded Errlings, and see off the red neighbours. Two players can also play against each other.
 
 [**Download installer**](https://github.com/gthts/errlings/releases/download/release-1.1.4/Errlings-1.1.4-Setup.exe) ·
 [**Download portable version**](https://github.com/gthts/errlings/releases/download/release-1.1.4/Errlings-1.1.4-portable.zip)
